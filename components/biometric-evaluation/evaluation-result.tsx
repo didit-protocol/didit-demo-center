@@ -204,7 +204,12 @@ export function EvaluationResult() {
   }
 
   return (
-    <div className="container mx-auto max-w-3xl space-y-8 px-4 py-8">
+    // 56rem, not 48rem: the log's five fixed columns take 599px, so at 48rem a
+    // row with a warning code (LOW_LIVENESS_SCORE needs 161px) made the table
+    // 26px wider than its card and clipped the last column behind a scrollbar.
+    // At 56rem the Warnings column has 263px, enough for the longest codes this
+    // workflow raises (32 characters); several codes wrap at their commas.
+    <div className="container mx-auto max-w-4xl space-y-8 px-4 py-8">
       <div className="flex flex-col items-center space-y-4 py-4 text-center">
         <Icon className={`h-14 w-14 ${color}`} />
         <h1
