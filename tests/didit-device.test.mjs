@@ -9,17 +9,22 @@ test("readDevice preserves details from the installed Signals SDK without an aut
   const storage = new Map();
 
   t.mock.method(navigator, "userAgent", () => "Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0", { getter: true });
-  t.mock.property(globalThis, "localStorage", {
-    getItem: (key) => storage.get(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
-  });
-
-  const restore = [];
-  for (const [key, value] of Object.entries({ window: {}, document: { cookie: "" } })) {
+  const browserGlobals = {
+    window: {},
+    document: { cookie: "" },
+    localStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+    },
+  };
+  for (const [key, value] of Object.entries(browserGlobals)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
     Object.defineProperty(globalThis, key, { value, configurable: true });
-    restore.push(key);
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, key, original);
+      else delete globalThis[key];
+    });
   }
-  t.after(() => restore.forEach((key) => delete globalThis[key]));
 
   const summary = await readDevice();
   const payload = await getDeviceFingerprintPayload();
