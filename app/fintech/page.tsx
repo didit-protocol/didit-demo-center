@@ -6,6 +6,7 @@ import "@/styles/demos/live.css";
 import "@/styles/demos/alder.css";
 
 import { AlderDemo } from "@/components/fintech/alder-demo";
+import { HUB_AND_INDUSTRY_DEMOS } from "@/lib/seo";
 
 /** Alder's own type: the bank's brand, never Didit's. */
 const manrope = Manrope({
@@ -16,9 +17,8 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Fintech demo: Alder",
-  description:
-    "A fictional neobank running Didit end to end: a passkey sign-up, KYC and AML before the IBAN, a 5,000 EUR transfer to a new payee confirmed with a passkey and released by a selfie, and an account takeover blocked at sign-in.",
+  title: HUB_AND_INDUSTRY_DEMOS.fintech.title,
+  description: HUB_AND_INDUSTRY_DEMOS.fintech.description,
   alternates: { canonical: "/fintech" },
 };
 
