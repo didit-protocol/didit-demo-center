@@ -216,7 +216,7 @@ test("the CAPTCHA decision read takes a session id only, and only its own decisi
     assert.equal(calls.length, 0);
   }
 
-  const own = recorder(() => ({ status: 200, body: { session_id: SESSION, status: "Approved" } }));
+  const own = recorder(() => ({ status: 200, body: { session_id: SESSION, workflow_id: catalogue.CAPTCHA_WORKFLOW_ID, status: "Approved" } }));
   const result = await catalogue.captchaDecision(SESSION, own.env);
 
   assert.equal(own.calls[0].url, `https://api.test/v2/session/${SESSION}/decision/`);
@@ -225,6 +225,17 @@ test("the CAPTCHA decision read takes a session id only, and only its own decisi
   const other = recorder(() => ({ status: 200, body: { session_id: OTHER, status: "Approved" } }));
 
   assert.equal((await catalogue.captchaDecision(SESSION, other.env)).ok, false);
+});
+
+test("the CAPTCHA decision read refuses a session of another workflow, such as an evaluation run", async () => {
+  for (const workflow_id of ["9bdcb1c2-4d9f-435f-96d7-4093daa38cc1", "75d07f93-f91a-4cee-9f28-4a5d7a2e07aa", undefined]) {
+    const run = recorder(() => ({ status: 200, body: { session_id: SESSION, workflow_id, status: "Approved" } }));
+    const result = await catalogue.captchaDecision(SESSION, run.env);
+
+    assert.equal(result.ok, false, String(workflow_id));
+    assert.equal(result.status, 502);
+    assert.equal(result.data, null);
+  }
 });
 
 // --- The boundary, checked on the source itself ---------------------------

@@ -211,7 +211,13 @@ export async function captchaDecision(
     env,
   );
 
-  return result.ok && !isDecisionOf(result.data, sessionId)
+  // Only a CAPTCHA session's decision is this reader's to hand out: a session
+  // of any other workflow (an evaluation run, for one) is refused like a
+  // decision of another session.
+  return result.ok &&
+    (!isDecisionOf(result.data, sessionId) ||
+      (result.data as Record<string, unknown>).workflow_id !==
+        CAPTCHA_WORKFLOW_ID)
     ? { ...result, ok: false, status: 502, data: null }
     : result;
 }
