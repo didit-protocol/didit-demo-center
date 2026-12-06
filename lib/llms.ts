@@ -14,7 +14,9 @@ const DOCS = "https://docs.didit.me";
 
 function line(page: IndexablePage, origin: string): string {
   const url = new URL(page.path, origin).toString();
-  const guide = page.docs ? ` Guide: [${page.title} documentation](${page.docs})` : "";
+  const guide = page.docs
+    ? ` Guide: [${page.title} documentation](${page.docs})`
+    : "";
 
   return `- [${page.title}](${url}): ${page.description}${guide}`;
 }
@@ -22,14 +24,18 @@ function line(page: IndexablePage, origin: string): string {
 /** The llms.txt document for `origin`, listing every indexable page. */
 export function llmsTxt(origin: string = PRODUCTION_URL): string {
   const pages = indexablePages();
-  const products = pages.filter((page) => page.path.startsWith("/product-demos/"));
+  const products = pages.filter((page) =>
+    page.path.startsWith("/product-demos/"),
+  );
   const hub = pages.filter((page) => page.path === "/");
-  const industries = pages.filter((page) => page.path !== "/" && !products.includes(page));
+  const industries = pages.filter(
+    (page) => page.path !== "/" && !products.includes(page),
+  );
 
   return [
     "# Didit Demo Center",
     "",
-    `> Live demos of Didit identity verification, authentication, business verification and transaction monitoring: ${industries.length} fictional businesses running Didit end to end, and ${products.length} product demos, one per Didit product.`,
+    `> Live demos of Didit identity verification, authentication, business verification and transaction monitoring: ${industries.length} fictional businesses running Didit end to end, and ${products.length} product demos that each show a single Didit product.`,
     "",
     "Each industry demo walks through sign-up, verification, transactions and fraud on the Didit sandbox. Each product demo runs a real hosted Didit session or shows a sample decision with the API request that created it.",
     "",

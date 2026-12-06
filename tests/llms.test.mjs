@@ -37,7 +37,7 @@ test("each product demo in llms.txt links its docs.didit.me guide", () => {
 });
 
 test("the counts in the llms.txt summary come from the page list", () => {
-  assert.match(llmsTxt(), new RegExp(`: 4 fictional businesses .* and ${PRODUCT_DEMOS.length} product demos`));
+  assert.match(llmsTxt(), new RegExp(`: 4 fictional businesses .* and ${PRODUCT_DEMOS.length} product demos that`));
 });
 
 test("staging llms.txt answers 404 and lists none of the demos", async () => {
