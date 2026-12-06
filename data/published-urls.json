@@ -28,12 +28,9 @@
     "/product-demos/transaction-monitoring",
     "/product-demos/wallet-screening",
     "/product-demos/aml-screening",
-<<<<<<< HEAD
-    "/llms.txt"
-=======
     "/biometric-evaluation",
-    "/biometric-evaluation/result"
->>>>>>> origin/main
+    "/biometric-evaluation/result",
+    "/llms.txt"
   ],
   "legacyDemoIds": [
     "accs-estimation",
