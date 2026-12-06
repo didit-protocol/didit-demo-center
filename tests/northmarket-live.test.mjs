@@ -101,7 +101,7 @@ test("the console view's Business page: registry, key people and the linked shop
     transactions: [tx("signup-held"), tx("order-awaiting-user")],
     events: [],
     email: "marta@ruizvintage.example",
-    device: { persistentId: "pid-0123456789abcdef", botScore: 0.04, browser: "Chrome", os: "macOS" },
+    device: { persistentId: "pid-0123456789abcdef", browser: "Chrome", os: "macOS" },
     signIn: "Passkey",
     now: Date.UTC(2026, 9, 27),
   });

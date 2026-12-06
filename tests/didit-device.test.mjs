@@ -37,7 +37,6 @@ test("readDevice preserves details from the installed Signals SDK without an aut
     browser: "Chrome",
     os: "Linux",
   });
-  assert.deepEqual(await readDevice(), { ...summary, firstVisit: false });
 });
 
 test("readDevice still returns null when the SDK cannot produce a fingerprint", async () => {

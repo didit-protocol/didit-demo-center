@@ -133,7 +133,7 @@ test("the console view opens the declined withdrawal with the wallet risk and th
     account,
     activity,
     events: [],
-    device: { persistentId: "d_9b20aa11", firstVisit: false, botScore: 0.05, browser: "Chrome", os: "macOS" },
+    device: { persistentId: "d_9b20aa11", firstVisit: false, browser: "Chrome", os: "macOS" },
     signIn: null,
     now: Date.parse("2026-10-27T12:00:00.000Z"),
   });
@@ -282,7 +282,7 @@ test("a signed-in visitor with no email and no name yet is still the Person, in 
     account: open,
     activity: [],
     events: [],
-    device: { persistentId: "d_9b20aa11", firstVisit: true, botScore: 0.05, browser: "Chrome", os: "macOS" },
+    device: { persistentId: "d_9b20aa11", firstVisit: true, browser: "Chrome", os: "macOS" },
     signIn: "Passkey",
     now: Date.parse("2026-10-13T22:00:00.000Z"),
   });
