@@ -8,11 +8,11 @@ import "@/styles/demos/northmarket.css";
 import { fontDmSans, fontFraunces } from "./fonts";
 
 import { NorthmarketDemo } from "@/components/northmarket/northmarket-demo";
+import { HUB_AND_INDUSTRY_DEMOS } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Marketplace demo: Northmarket",
-  description:
-    "A fictional resale marketplace running Didit end to end: a passkey seller sign-up, KYB with each owner's ID before the first payout, a 1,497 EUR order waiting for a buyer age check and a second shop on the same device paused.",
+  title: HUB_AND_INDUSTRY_DEMOS.marketplace.title,
+  description: HUB_AND_INDUSTRY_DEMOS.marketplace.description,
   alternates: { canonical: "/marketplace" },
 };
 
