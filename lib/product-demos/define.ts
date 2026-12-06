@@ -42,6 +42,11 @@ interface Base {
   title: string;
   /** The one line on the hub card. */
   blurb: string;
+  /**
+   * The page's meta description and its llms.txt line: 120 to 160
+   * characters, saying what the demo shows (CLAUDE.md, "Canonical and metadata").
+   */
+  description: string;
   lede: string;
   /** /icons/modules/<icon>.svg */
   icon: string;

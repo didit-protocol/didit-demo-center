@@ -30,6 +30,8 @@ export const coreKyc = defineProductDemo({
   mode: "live",
   title: "Core KYC",
   blurb: "ID, passive liveness and face match, decided in seconds.",
+  description:
+    "Core KYC demo: scan an ID and take a selfie on the Didit sandbox. The document is read and checked, passive liveness runs and the face is matched to the ID.",
   lede: "Scan an ID, take a selfie and get a decision: the document is read and checked, the selfie is a live person and the face matches the ID portrait.",
   icon: "id-scan",
   glyph: "identity",
@@ -79,6 +81,8 @@ export const kycAndAml = defineProductDemo({
   mode: "live",
   title: "KYC and AML",
   blurb: "Core KYC plus sanctions, PEP and adverse media.",
+  description:
+    "KYC and AML demo: Didit Core KYC with an ID and a selfie, then the person on the ID is screened against sanctions, PEP and adverse media with no extra step.",
   lede: "Core KYC, then the person on the ID is screened against sanctions, PEP and adverse media in the background, with no extra step for them.",
   icon: "aml-screening",
   glyph: "txn",
@@ -127,6 +131,8 @@ export const liveness = defineProductDemo({
   mode: "live",
   title: "Liveness",
   blurb: "A selfie and nothing else, for resets and step-ups.",
+  description:
+    "Liveness demo: one selfie and nothing else. Didit passive liveness tells a real, present person from a photo, a screen, a mask or an injected video.",
   lede: "A selfie and nothing else: passive liveness tells a real, present person from a photo, a screen, a mask or an injected video, in about two seconds.",
   icon: "liveness",
   glyph: "data",
@@ -170,6 +176,8 @@ export const adaptiveAge = defineProductDemo({
   mode: "live",
   title: "Adaptive age check",
   blurb: "A selfie first; an ID only inside the buffer zone.",
+  description:
+    "Adaptive age check demo: Didit estimates the age from a selfie, passes or declines clear cases at once and asks for an ID only inside the buffer zone.",
   lede: "A selfie estimates the age. Clearly over the line passes at once, clearly under is declined, and only the buffer zone in between is asked for an ID.",
   icon: "age-estimation-18",
   glyph: "identity",
@@ -217,6 +225,8 @@ export const ageEstimation = defineProductDemo({
   mode: "live",
   title: "Age estimation, ISO 27566",
   blurb: "An age band from a selfie. No document, no identity.",
+  description:
+    "Age estimation demo to ISO/IEC 27566: a selfie gives an age band with Didit passive liveness, and no document or identity is collected from the person.",
   lede: "Facial age estimation to ISO/IEC 27566: a selfie gives an age band with passive liveness, and no document or identity is collected.",
   icon: "age-estimation-18",
   glyph: "identity",
@@ -255,6 +265,8 @@ export const ageVerification = defineProductDemo({
   mode: "live",
   title: "Age verification, ISO 27566",
   blurb: "Age proven by a trusted source, shared as yes or no.",
+  description:
+    "Age verification demo to ISO/IEC 27566: Didit reads the age from an ID matched to a live selfie, and your service only learns if the person is over the limit.",
   lede: "Age verification to ISO/IEC 27566: the age comes from an ID document, matched to a live selfie, and your service only learns whether the person is over the limit.",
   icon: "id-scan",
   glyph: "data",
@@ -296,6 +308,8 @@ export const proofOfAddress = defineProductDemo({
   mode: "live",
   title: "Proof of address",
   blurb: "A bill or statement, parsed and tamper-checked.",
+  description:
+    "Proof of address demo: upload a utility bill or bank statement and Didit reads the address, the issuer and the date, then checks the document for edits.",
   lede: "Upload a utility bill or bank statement: the address, the issuer and the date are read from it, and the document is checked for edits.",
   icon: "proof-of-address",
   glyph: "identity",
@@ -342,6 +356,8 @@ export const questionnaires = defineProductDemo({
   mode: "live",
   title: "Questionnaires",
   blurb: "Source of funds or risk questions in the same session.",
+  description:
+    "Questionnaires demo: Didit asks the questions your policy needs, such as source of funds or a PEP declaration, in the session and returns the answers.",
   lede: "Ask the questions your policy needs, such as source of funds or a PEP declaration, inside the same session; the answers come back with the decision.",
   icon: "questionnaires",
   glyph: "identity",
@@ -383,6 +399,8 @@ export const faceSearch = defineProductDemo({
   mode: "sample",
   title: "Face search 1:N",
   blurb: "A new face against everyone you onboarded.",
+  description:
+    "Face search 1:N demo: a sample Didit decision that searches a new selfie against every face your application approved or blocked, to catch duplicates.",
   lede: "Search a new selfie against every face your application has approved or blocked, to catch duplicate accounts and returning banned users. This sample shows a decision without sending anything.",
   icon: "face-search",
   glyph: "data",
@@ -433,6 +451,8 @@ export const ipAndDevice = defineProductDemo({
   mode: "sample",
   title: "IP and device",
   blurb: "VPN, data centre and distance signals on every check.",
+  description:
+    "IP and device demo: a sample Didit decision with the network and device signals of a session: VPN or Tor, data centre ranges and distance from the document.",
   lede: "Every session reads the network and the device: VPN or Tor, data centre ranges, and how far the IP is from the document's country. This sample shows a decision without sending anything; the Aurora Play demo runs signals live.",
   icon: "ip-analysis",
   glyph: "data",
@@ -482,6 +502,8 @@ export const biometricAuth = defineProductDemo({
   mode: "live",
   title: "Biometric authentication",
   blurb: "A fresh selfie against the verified portrait.",
+  description:
+    "Biometric authentication demo: a fresh selfie with Didit liveness, matched against a verified portrait, to confirm it is still the same person.",
   lede: "Confirm it is still the same person: a fresh selfie with liveness, matched against the portrait you verified before. Choose a photo of yourself to stand in for that portrait.",
   icon: "biometric-authentication",
   glyph: "auth",
@@ -524,6 +546,8 @@ export const multiFactor = defineProductDemo({
   mode: "live",
   title: "Multi-factor",
   blurb: "A live face bound to a phone the user controls.",
+  description:
+    "Multi-factor demo: two factors in one Didit session, a live selfie with passive liveness and then a one-time code sent to a phone the person controls.",
   lede: "Two factors in one session: a live selfie, then a code sent to a phone number the person controls.",
   icon: "phone-verification",
   glyph: "auth",
@@ -565,6 +589,8 @@ export const captcha = defineProductDemo({
   mode: "sample",
   title: "Didit CAPTCHA",
   blurb: "One face check instead of a grid of traffic lights.",
+  description:
+    "Didit CAPTCHA demo: a sample decision for one passive face check instead of a puzzle, verified by your server before the form is accepted.",
   lede: "A bot wall people do not mind: one passive face check instead of a puzzle, verified by your server before the form is accepted. This sample shows a decision without sending anything.",
   icon: "liveness",
   glyph: "auth",
@@ -613,6 +639,8 @@ export const businessVerification = defineProductDemo({
   mode: "sample",
   title: "Business verification",
   blurb: "The company from the registry, documents and a score.",
+  description:
+    "Business verification demo: a sample Didit KYB decision with the company read from its registry, its documents checked and a risk score.",
   lede: "The company is read from its registry, its documents are checked and it gets a risk score, in one session. This sample shows a decision without sending anything; the Northmarket demo runs it live.",
   icon: "kyb",
   glyph: "business",
@@ -673,6 +701,8 @@ export const keyPeople = defineProductDemo({
   mode: "sample",
   title: "Key people and UBOs",
   blurb: "The ownership chain to the people, then KYC on each.",
+  description:
+    "Key people and UBOs demo: a sample Didit decision that follows the ownership chain to the people who own and run a company, then verifies each.",
   lede: "Follow the ownership chain to the people who own and run the company, then verify each of them. This sample shows a decision without sending anything; the Northmarket demo runs it live.",
   icon: "key-people",
   glyph: "business",
@@ -721,6 +751,8 @@ export const transactionMonitoring = defineProductDemo({
   mode: "sample",
   title: "Transaction monitoring",
   blurb: "Your rules on every payment, a case past the line.",
+  description:
+    "Transaction monitoring demo: a sample Didit decision for a 5,000 EUR transfer to a new payee, with the rules and risk scores applied to the payment.",
   lede: "Rules and risk scores on every payment, deposit, withdrawal and payout. This sample shows a real decision without sending anything; the Alder demo runs it live.",
   icon: "transactions",
   glyph: "txn",
@@ -783,6 +815,8 @@ export const walletScreening = defineProductDemo({
   mode: "sample",
   title: "Wallet screening",
   blurb: "Direct and indirect exposure of an address, by hop.",
+  description:
+    "Wallet screening demo: a sample Didit decision for a crypto address, with its direct and indirect exposure to risky sources shown hop by hop.",
   lede: "Screen a wallet before you accept its funds: direct and indirect exposure to risky sources, hop by hop. This sample shows a decision without sending anything; the Kestrel demo runs it live.",
   icon: "wallet-screening",
   glyph: "txn",
@@ -839,6 +873,8 @@ export const amlScreening = defineProductDemo({
   mode: "sample",
   title: "AML screening",
   blurb: "A name you hold against sanctions, PEP and media.",
+  description:
+    "AML screening demo: a sample Didit decision that screens a name you hold against sanctions, PEP and adverse media without a verification session.",
   lede: "Screen a name you already hold against sanctions, PEP and adverse media, without a verification session. This sample shows a decision without sending anything; the Kestrel demo runs screening live.",
   icon: "aml-screening",
   glyph: "txn",

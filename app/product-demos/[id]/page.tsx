@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: `${demo.title}: product demo`,
-    description: demo.blurb,
+    description: demo.description,
     alternates: { canonical: `/product-demos/${demo.id}` },
   };
 }
