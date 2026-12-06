@@ -116,7 +116,9 @@ export function createLiveStore(
 
     if (parsed && Array.isArray(parsed.events)) {
       // Signals 0.3.0 moved scoring to the server. Drop cached browser verdicts.
-      state = { events: parsed.events.filter((event) => event.id !== "sig-bot") };
+      state = {
+        events: parsed.events.filter((event) => event.id !== "sig-bot"),
+      };
     }
   } catch {
     // A corrupt entry starts the feed empty.

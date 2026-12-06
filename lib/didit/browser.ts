@@ -194,8 +194,8 @@ export function describeAgent(userAgent: string): {
 
 /**
  * What signals knows about this device right now: the persistent id it
- * attaches to events and transactions, when it was first seen, and the
- * browser and OS. Null where the fingerprint cannot run.
+ * attaches to events and transactions, whether this is its first visit,
+ * and the browser and OS. Null where the fingerprint cannot run.
  */
 export async function readDevice(): Promise<DeviceSummary | null> {
   try {

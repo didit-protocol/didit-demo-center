@@ -166,7 +166,6 @@ test("the console view opens the declined withdrawal with the wallet risk and th
       ["hit", "High-risk exposure"],
       ["passed", "Travel Rule"],
       ["passed", "Customer risk"],
-      ["passed", "Device"],
     ],
   );
   assert.match(page.blocks[0].text, /scores 95 of 100, with direct exposure to a sanctioned entity/);
@@ -174,6 +173,8 @@ test("the console view opens the declined withdrawal with the wallet risk and th
   assert.match(tabs[1].note, /The ETH withdrawal Kestrel just declined is here/);
   assert.equal(tabs[0].page.head.title, "Avery Quinn");
   assert.equal(tabs[2].page.head.title, "KYC and AML");
+  assert.equal(tabs[3].page.head.title, "Chrome on macOS");
+  assert.deepEqual(tabs[3].page.kpis.map(({ label, value }) => [label, value]), [["Visits", "Returning"]]);
 });
 
 test("an open KYC session reads as in progress with its started time, never as not started", () => {
