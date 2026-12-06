@@ -19,13 +19,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const published = JSON.parse(readFileSync(path.join(ROOT, "data/published-urls.json"), "utf8"));
 const demoIds = new Set(PRODUCT_DEMOS.map((demo) => demo.id));
 
-/** True when a page file serves `urlPath`, through the (site) route group too. */
+/** True when a page or route handler serves `urlPath`, through the (site) route group too. */
 function served(urlPath) {
   const productDemo = urlPath.match(/^\/product-demos\/([^/]+)$/);
   if (productDemo) {
     return existsSync(path.join(ROOT, "app/product-demos/[id]/page.tsx")) && demoIds.has(productDemo[1]);
   }
-  return ["app", "app/(site)"].some((dir) => existsSync(path.join(ROOT, dir, urlPath, "page.tsx")));
+  return ["app", "app/(site)"].some((dir) =>
+    ["page.tsx", "route.ts"].some((file) => existsSync(path.join(ROOT, dir, urlPath, file))),
+  );
 }
 
 test("every published path still has its page", () => {

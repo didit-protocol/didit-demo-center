@@ -3,6 +3,7 @@
  * (CLAUDE.md, "URLs are permanent"). No `@/` imports: `npm test` loads it
  * straight from Node.
  */
+import { docs } from "./docs";
 import { PRODUCT_DEMOS } from "./product-demos/demos";
 
 /** Flow plumbing, not pages: hosted-flow returns, Didit Authentication and the API. */
@@ -20,6 +21,8 @@ export interface IndexablePage {
   path: string;
   title: string;
   description: string;
+  /** The docs.didit.me guide for the product a demo shows. */
+  docs?: string;
 }
 
 /**
@@ -59,12 +62,13 @@ export const HUB_AND_INDUSTRY_DEMOS = {
   },
 } as const satisfies Record<string, IndexablePage>;
 
-/** Every product demo page, with the title and blurb its metadata uses. */
+/** Every product demo page, with the title and blurb its metadata uses and its docs guide. */
 export function productDemoPages(): IndexablePage[] {
   return PRODUCT_DEMOS.map((demo) => ({
     path: `/product-demos/${demo.id}`,
     title: demo.title,
     description: demo.blurb,
+    docs: docs(demo.docsPath),
   }));
 }
 

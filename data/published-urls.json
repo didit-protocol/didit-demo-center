@@ -27,7 +27,8 @@
     "/product-demos/key-people-and-ubos",
     "/product-demos/transaction-monitoring",
     "/product-demos/wallet-screening",
-    "/product-demos/aml-screening"
+    "/product-demos/aml-screening",
+    "/llms.txt"
   ],
   "legacyDemoIds": [
     "accs-estimation",
