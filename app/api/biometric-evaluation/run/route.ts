@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { NextRequest, NextResponse } from "next/server";
 
-import { apiKey } from "@/lib/didit/config";
+import { apiKey, diditUrls } from "@/lib/didit/config";
 import { diditMessage, didit } from "@/lib/didit/server";
 import {
   EVALUATION_WORKFLOW_ID,
@@ -42,17 +42,11 @@ export async function POST(request: NextRequest) {
     return fail(400, "File too large. Max size is 2MB.");
   }
 
-  const host =
-    request.headers.get("x-forwarded-host") || request.headers.get("host");
-  const proto =
-    request.headers.get("x-forwarded-proto") ||
-    request.nextUrl.protocol.replace(":", "");
-  const origin = host ? `${proto}://${host}` : request.nextUrl.origin;
-
   const result = await didit.sessions.create({
     workflowId: EVALUATION_WORKFLOW_ID,
     vendorData: randomUUID(),
-    callback: `${origin}/biometric-evaluation/result`,
+    // Always a page of this site, never an origin taken from request headers.
+    callback: `${diditUrls.site}/biometric-evaluation/result`,
     portraitImage: photo,
   });
 
