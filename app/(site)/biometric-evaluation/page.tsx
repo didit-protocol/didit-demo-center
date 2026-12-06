@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Biometric evaluation | Didit demos",
   description:
     "Enrol a subject with a reference photo, then run live captures with active liveness and a 1:1 face match, and read each result as Accepted or Not accepted.",
+  robots: { index: false, follow: true },
   alternates: { canonical: "/biometric-evaluation" },
 };
 

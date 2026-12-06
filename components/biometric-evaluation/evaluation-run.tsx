@@ -8,6 +8,7 @@ import { MAX_PHOTO_BYTES } from "@/lib/biometric-evaluation";
 import {
   PHOTO_KEY,
   addRun,
+  getStore,
   saveCurrentRun,
 } from "@/lib/biometric-evaluation-log";
 
@@ -48,12 +49,14 @@ export function EvaluationRun() {
 
   // The enrolled photo lives in this browser tab only, until "Remove".
   useEffect(() => {
-    tryStorage(() => setPhoto(sessionStorage.getItem(PHOTO_KEY)));
+    tryStorage(() =>
+      setPhoto(getStore("sessionStorage")?.getItem(PHOTO_KEY) ?? null),
+    );
   }, []);
 
   function clearSubject() {
     setPhoto(null);
-    tryStorage(() => sessionStorage.removeItem(PHOTO_KEY));
+    tryStorage(() => getStore("sessionStorage")?.removeItem(PHOTO_KEY));
   }
 
   function processFile(file: File) {
@@ -61,6 +64,7 @@ export function EvaluationRun() {
 
     // The previous subject is gone the moment a replacement is chosen.
     clearSubject();
+    setIsReading(false);
     setPhotoError(null);
     if (!file.type.startsWith("image/")) {
       setPhotoError("Please select an image file.");
@@ -82,7 +86,7 @@ export function EvaluationRun() {
 
       setPhoto(base64);
       setIsReading(false);
-      tryStorage(() => sessionStorage.setItem(PHOTO_KEY, base64));
+      tryStorage(() => getStore("sessionStorage")?.setItem(PHOTO_KEY, base64));
     };
     reader.onerror = () => {
       if (current !== selection.current) return;
@@ -126,8 +130,12 @@ export function EvaluationRun() {
       const run = { sessionId: data.session_id, token: data.read_token };
 
       // Bookkeeping is best-effort; the hosted flow opens either way.
-      tryStorage(() => saveCurrentRun(sessionStorage, run));
-      tryStorage(() => addRun(localStorage, run, data.session_number ?? null));
+      tryStorage(() => saveCurrentRun(getStore("sessionStorage"), run));
+      await addRun(
+        getStore("localStorage"),
+        run,
+        data.session_number ?? null,
+      ).catch(() => undefined);
       window.location.href = data.url;
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");

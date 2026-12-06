@@ -94,23 +94,23 @@ test("a read token opens only its own session", () => {
   );
 });
 
-test("clearing the log, then a decision read, leaves storage empty", () => {
+test("clearing the log, then a decision read, leaves storage empty", async () => {
   const store = memoryStore();
   const run = { sessionId: "s-1", token: "tok" };
   const reduced = reduceDecision(decision);
 
-  log.addRun(store, run, 7);
+  await log.addRun(store, run, 7);
   assert.equal(log.readLog(store).length, 1);
-  log.writeLog(store, []);
-  log.updateRun(store, "s-1", reduced);
+  await log.clearLog(store);
+  await log.updateRun(store, "s-1", reduced);
   assert.deepEqual(log.readLog(store), []);
 });
 
-test("a decision updates its row, and the CSV never carries the token", () => {
+test("a decision updates its row, and the CSV never carries the token", async () => {
   const store = memoryStore();
 
-  log.addRun(store, { sessionId: "s-1", token: "tok-secret" }, null);
-  const [row] = log.updateRun(store, "s-1", reduceDecision(decision));
+  await log.addRun(store, { sessionId: "s-1", token: "tok-secret" }, null);
+  const [row] = await log.updateRun(store, "s-1", reduceDecision(decision));
 
   assert.equal(row.result, "Not accepted");
   assert.equal(row.sessionNumber, 7);
@@ -130,7 +130,7 @@ test("only readable runs that are not final get reconciled", () => {
   assert.deepEqual(log.unresolvedRuns(rows).map((r) => r.sessionId), ["a", "d"]);
 });
 
-test("a blocked storage never throws", () => {
+test("a blocked storage never throws", async () => {
   const blocked = {
     getItem() { throw new Error("blocked"); },
     setItem() { throw new Error("blocked"); },
@@ -138,6 +138,118 @@ test("a blocked storage never throws", () => {
   };
 
   assert.deepEqual(log.readLog(blocked), []);
-  assert.doesNotThrow(() => log.addRun(blocked, { sessionId: "s", token: "t" }, null));
+  await log.addRun(blocked, { sessionId: "s", token: "t" }, null);
   assert.equal(log.readCurrentRun(blocked), null);
+});
+
+// --- Second review round ---------------------------------------------------
+
+const { callbackOrigin } = await import("../lib/biometric-evaluation-callback.ts");
+
+/** A lock manager that queues requests one after another; `gate` holds them. */
+function fakeLocks() {
+  const locks = {
+    tail: Promise.resolve(),
+    gate: null,
+    request(_name, callback) {
+      const run = locks.tail.then(() => locks.gate).then(callback);
+      locks.tail = run.catch(() => undefined);
+      return run;
+    },
+  };
+  return locks;
+}
+
+test("a decision fetched before a clear is never written after it", async () => {
+  const store = memoryStore();
+  const locks = fakeLocks();
+
+  await log.addRun(store, { sessionId: "s-1", token: "t" }, null, locks);
+  let release;
+  locks.gate = new Promise((resolve) => (release = resolve));
+  const update = log.updateRun(store, "s-1", reduceDecision(decision), locks);
+  const clear = log.clearLog(store, locks);
+  locks.gate = null;
+  release();
+  await Promise.all([update, clear]);
+  assert.deepEqual(log.readLog(store), []);
+
+  // The other order: the clear first, the stale update afterwards.
+  await log.addRun(store, { sessionId: "s-2", token: "t" }, null, locks);
+  await log.clearLog(store, locks);
+  await log.updateRun(store, "s-2", reduceDecision(decision), locks);
+  assert.deepEqual(log.readLog(store), []);
+});
+
+test("add then clear in either order never resurrects a row", async () => {
+  const store = memoryStore();
+  const locks = fakeLocks();
+
+  await Promise.all([
+    log.addRun(store, { sessionId: "a", token: "t" }, null, locks),
+    log.clearLog(store, locks),
+  ]);
+  assert.deepEqual(log.readLog(store), []);
+  await Promise.all([
+    log.clearLog(store, locks),
+    log.addRun(store, { sessionId: "b", token: "t" }, null, locks),
+  ]);
+  assert.deepEqual(log.readLog(store).map((r) => r.sessionId), ["b"]);
+});
+
+test("without the Web Locks API the work still runs", async () => {
+  assert.equal(await log.withLogLock(() => 7, undefined), 7);
+});
+
+test("the refresh reads every unresolved row, three at a time, and counts failures", async () => {
+  const store = memoryStore();
+
+  for (let i = 0; i < 60; i++) {
+    await log.addRun(store, { sessionId: `s-${i}`, token: "t" }, null);
+  }
+  let active = 0;
+  let peak = 0;
+  const { log: next, failed } = await log.refreshUnresolved(store, async (entry) => {
+    active++;
+    peak = Math.max(peak, active);
+    await new Promise((r) => setTimeout(r, 1));
+    active--;
+    if (entry.sessionId === "s-3") throw new Error("down");
+    return { ...reduceDecision(decision), session_id: entry.sessionId, status: "Approved" };
+  });
+
+  assert.equal(failed, 1);
+  assert.equal(peak, 3);
+  assert.equal(next.filter((r) => r.result === "Accepted").length, 59);
+  assert.equal(next.find((r) => r.sessionId === "s-3").result, "Pending");
+});
+
+test("a storage whose getter throws is handled like no storage", async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    get() { throw new Error("blocked"); },
+  });
+  try {
+    assert.equal(log.getStore("localStorage"), null);
+    assert.deepEqual(log.readLog(null), []);
+    await log.addRun(null, { sessionId: "s", token: "t" }, null);
+    await log.clearLog(null);
+    assert.deepEqual(await log.updateRun(null, "s", reduceDecision(decision)), []);
+    assert.equal(log.readCurrentRun(null), null);
+  } finally {
+    if (original) Object.defineProperty(globalThis, "localStorage", original);
+    else delete globalThis.localStorage;
+  }
+});
+
+test("the callback goes to this site, or to the local origin only in development on localhost", () => {
+  const base = { requestOrigin: "http://localhost:3417", siteOrigin: "https://demos.staging.didit.me" };
+
+  assert.equal(callbackOrigin({ ...base, nodeEnv: "production", hostname: "localhost" }), base.siteOrigin);
+  assert.equal(callbackOrigin({ ...base, nodeEnv: "development", hostname: "localhost" }), base.requestOrigin);
+  assert.equal(callbackOrigin({ ...base, nodeEnv: "development", hostname: "127.0.0.1" }), base.requestOrigin);
+  assert.equal(callbackOrigin({ ...base, nodeEnv: "development", hostname: "[::1]" }), base.requestOrigin);
+  assert.equal(callbackOrigin({ ...base, nodeEnv: "development", hostname: "preview.example.com" }), base.siteOrigin);
 });

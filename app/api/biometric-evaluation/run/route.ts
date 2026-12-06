@@ -8,6 +8,7 @@ import {
   EVALUATION_WORKFLOW_ID,
   MAX_PHOTO_BYTES,
 } from "@/lib/biometric-evaluation";
+import { callbackOrigin } from "@/lib/biometric-evaluation-callback";
 import { signReadToken, signingKeyFor } from "@/lib/biometric-evaluation-token";
 
 export const dynamic = "force-dynamic";
@@ -45,8 +46,12 @@ export async function POST(request: NextRequest) {
   const result = await didit.sessions.create({
     workflowId: EVALUATION_WORKFLOW_ID,
     vendorData: randomUUID(),
-    // Always a page of this site, never an origin taken from request headers.
-    callback: `${diditUrls.site}/biometric-evaluation/result`,
+    callback: `${callbackOrigin({
+      nodeEnv: process.env.NODE_ENV,
+      hostname: request.nextUrl.hostname,
+      requestOrigin: request.nextUrl.origin,
+      siteOrigin: diditUrls.site,
+    })}/biometric-evaluation/result`,
     portraitImage: photo,
   });
 

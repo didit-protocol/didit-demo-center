@@ -11,12 +11,13 @@ import {
   type EvaluationDecision,
 } from "@/lib/biometric-evaluation";
 import {
+  clearLog,
+  getStore,
   logToCsv,
   readCurrentRun,
   readLog,
-  unresolvedRuns,
+  refreshUnresolved,
   updateRun,
-  writeLog,
   type CurrentRun,
   type LogEntry,
 } from "@/lib/biometric-evaluation-log";
@@ -69,46 +70,37 @@ export function EvaluationResult() {
   const [isUnavailable, setIsUnavailable] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [log, setLog] = useState<LogEntry[]>([]);
+  const [failedRefreshes, setFailedRefreshes] = useState(0);
 
   // The run of this tab, matched against the session id of the callback URL.
   useEffect(() => {
-    let tabRun: CurrentRun | null = null;
+    const tabRun = readCurrentRun(getStore("sessionStorage"));
 
-    try {
-      tabRun = readCurrentRun(sessionStorage);
-    } catch {
-      tabRun = null;
-    }
     setRun(
       tabRun && (!urlSessionId || tabRun.sessionId === urlSessionId)
         ? tabRun
         : null,
     );
-    setLog(readLog(localStorage));
+    setLog(readLog(getStore("localStorage")));
     setIsResolved(true);
   }, [urlSessionId]);
 
-  // Refreshes the earlier rows whose decision was not final when they left.
-  const reconcile = useCallback(async (skipSessionId?: string) => {
-    const pending = unresolvedRuns(readLog(localStorage)).filter(
-      (entry) => entry.sessionId !== skipSessionId,
+  // Refreshes every row whose decision was not final when it was written.
+  const reconcile = useCallback(async () => {
+    const { log: next, failed } = await refreshUnresolved(
+      getStore("localStorage"),
+      fetchDecision,
     );
 
-    for (const entry of pending) {
-      try {
-        const next = await fetchDecision(entry);
+    setLog(next);
+    setFailedRefreshes(failed);
 
-        updateRun(localStorage, entry.sessionId, next);
-      } catch {
-        // A row that cannot be read stays as it is.
-      }
-    }
-    setLog(readLog(localStorage));
+    return failed;
   }, []);
 
   useEffect(() => {
-    if (isResolved) reconcile(run?.sessionId);
-  }, [isResolved, run, reconcile]);
+    if (isResolved) reconcile();
+  }, [isResolved, reconcile]);
 
   // Poll every 3 seconds for about 2 minutes while the status is not final.
   useEffect(() => {
@@ -127,7 +119,13 @@ export function EvaluationResult() {
         if (cancelled) return;
         setDecision(next);
         setIsUnavailable(false);
-        setLog(updateRun(localStorage, (run as CurrentRun).sessionId, next));
+        setLog(
+          await updateRun(
+            getStore("localStorage"),
+            (run as CurrentRun).sessionId,
+            next,
+          ),
+        );
         isFinal = FINAL_STATUSES.includes(next.status);
       } catch (err) {
         if (cancelled) return;
@@ -171,9 +169,9 @@ export function EvaluationResult() {
   const { color, Icon } = HEADLINE_STYLE[headline];
 
   async function downloadCsv() {
-    await reconcile(run?.sessionId);
+    await reconcile();
     const url = URL.createObjectURL(
-      new Blob([logToCsv(readLog(localStorage))], {
+      new Blob([logToCsv(readLog(getStore("localStorage")))], {
         type: "text/csv;charset=utf-8",
       }),
     );
@@ -278,8 +276,8 @@ export function EvaluationResult() {
               disabled={log.length === 0}
               size="sm"
               variant="secondary"
-              onClick={() => {
-                writeLog(localStorage, []);
+              onClick={async () => {
+                await clearLog(getStore("localStorage"));
                 setLog([]);
               }}
             >
@@ -287,6 +285,12 @@ export function EvaluationResult() {
             </Button>
           </div>
         </div>
+        {failedRefreshes > 0 && (
+          <p className="text-xs text-red-600" data-testid="refresh-failed">
+            {failedRefreshes} {failedRefreshes === 1 ? "result" : "results"}{" "}
+            could not be refreshed.
+          </p>
+        )}
         <div className="overflow-x-auto rounded-2xl border border-line">
           <table className="w-full text-left text-sm" data-testid="log">
             <thead className="bg-light-gray text-xs text-muted">

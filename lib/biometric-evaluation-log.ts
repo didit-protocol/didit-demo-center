@@ -38,9 +38,53 @@ export interface CurrentRun {
   token: string;
 }
 
-export function readLog(store: KeyValueStore): LogEntry[] {
+/** The browser's storage, or null when the getter itself throws (blocked storage). */
+export function getStore(
+  kind: "localStorage" | "sessionStorage",
+): KeyValueStore | null {
   try {
-    const parsed = JSON.parse(store.getItem(LOG_KEY) || "[]");
+    return (
+      (globalThis as unknown as Record<string, KeyValueStore | undefined>)[
+        kind
+      ] ?? null
+    );
+  } catch {
+    return null;
+  }
+}
+
+export interface LockManagerLike {
+  request<T>(name: string, callback: () => Promise<T> | T): Promise<T>;
+}
+
+export const LOG_LOCK = "biometric-evaluation-log";
+
+function defaultLocks(): LockManagerLike | undefined {
+  try {
+    return (
+      globalThis as unknown as { navigator?: { locks?: LockManagerLike } }
+    ).navigator?.locks;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Runs `fn` while holding the log's lock, so a read-modify-write of the log is
+ * transactional across tabs. Without the Web Locks API it just runs `fn`.
+ */
+export async function withLogLock<T>(
+  fn: () => Promise<T> | T,
+  locks: LockManagerLike | undefined = defaultLocks(),
+): Promise<T> {
+  if (!locks) return fn();
+
+  return locks.request(LOG_LOCK, fn);
+}
+
+export function readLog(store: KeyValueStore | null): LogEntry[] {
+  try {
+    const parsed = JSON.parse(store?.getItem(LOG_KEY) || "[]");
 
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -48,9 +92,9 @@ export function readLog(store: KeyValueStore): LogEntry[] {
   }
 }
 
-export function writeLog(store: KeyValueStore, entries: LogEntry[]) {
+function writeLog(store: KeyValueStore | null, entries: LogEntry[]) {
   try {
-    store.setItem(LOG_KEY, JSON.stringify(entries));
+    store?.setItem(LOG_KEY, JSON.stringify(entries));
   } catch {
     // The page still works without a log.
   }
@@ -58,72 +102,131 @@ export function writeLog(store: KeyValueStore, entries: LogEntry[]) {
 
 /** Adds a pending row, only when a run is created (newest first). */
 export function addRun(
-  store: KeyValueStore,
+  store: KeyValueStore | null,
   run: CurrentRun,
   sessionNumber: number | null,
-) {
-  writeLog(store, [
-    {
-      sessionId: run.sessionId,
-      token: run.token,
-      time: new Date().toISOString(),
-      sessionNumber,
-      result: "Pending",
-      status: "",
-      livenessScore: null,
-      faceMatchScore: null,
-      warningCodes: [],
-    },
-    ...readLog(store).filter((entry) => entry.sessionId !== run.sessionId),
-  ]);
+  locks?: LockManagerLike,
+): Promise<void> {
+  return withLogLock(() => {
+    writeLog(store, [
+      {
+        sessionId: run.sessionId,
+        token: run.token,
+        time: new Date().toISOString(),
+        sessionNumber,
+        result: "Pending",
+        status: "",
+        livenessScore: null,
+        faceMatchScore: null,
+        warningCodes: [],
+      },
+      ...readLog(store).filter((entry) => entry.sessionId !== run.sessionId),
+    ]);
+  }, locks);
 }
 
-/** Updates a row that is still in the log; never inserts one. */
+/** Empties the log. */
+export function clearLog(
+  store: KeyValueStore | null,
+  locks?: LockManagerLike,
+): Promise<void> {
+  return withLogLock(() => writeLog(store, []), locks);
+}
+
+function patchFrom(entry: LogEntry, decision: EvaluationDecision): LogEntry {
+  return {
+    ...entry,
+    sessionNumber: decision.session_number ?? entry.sessionNumber,
+    result: outcomeOf(decision.status),
+    status: decision.status,
+    livenessScore: decision.liveness?.score ?? null,
+    faceMatchScore: decision.face_match?.score ?? null,
+    warningCodes: decision.warnings.map((w) => w.risk),
+  };
+}
+
+/**
+ * Applies decisions to rows that are still in the log, re-reading storage
+ * inside the lock; a row cleared meanwhile is never written back.
+ */
+export function updateRuns(
+  store: KeyValueStore | null,
+  updates: [string, EvaluationDecision][],
+  locks?: LockManagerLike,
+): Promise<LogEntry[]> {
+  return withLogLock(() => {
+    const log = readLog(store);
+    const byId = new Map(updates);
+
+    if (!log.some((entry) => byId.has(entry.sessionId))) return log;
+    const next = log.map((entry) => {
+      const decision = byId.get(entry.sessionId);
+
+      return decision ? patchFrom(entry, decision) : entry;
+    });
+
+    writeLog(store, next);
+
+    return next;
+  }, locks);
+}
+
 export function updateRun(
-  store: KeyValueStore,
+  store: KeyValueStore | null,
   sessionId: string,
   decision: EvaluationDecision,
-): LogEntry[] {
-  const log = readLog(store);
-
-  if (!log.some((entry) => entry.sessionId === sessionId)) return log;
-  const next = log.map((entry) =>
-    entry.sessionId === sessionId
-      ? {
-          ...entry,
-          sessionNumber: decision.session_number ?? entry.sessionNumber,
-          result: outcomeOf(decision.status),
-          status: decision.status,
-          livenessScore: decision.liveness?.score ?? null,
-          faceMatchScore: decision.face_match?.score ?? null,
-          warningCodes: decision.warnings.map((w) => w.risk),
-        }
-      : entry,
-  );
-
-  writeLog(store, next);
-
-  return next;
+  locks?: LockManagerLike,
+): Promise<LogEntry[]> {
+  return updateRuns(store, [[sessionId, decision]], locks);
 }
 
-/** Rows whose decision is not final yet and that can be read (newest 50). */
+/** Rows whose decision is not final yet and that can be read. */
 export function unresolvedRuns(log: LogEntry[]): LogEntry[] {
-  return log
-    .filter((entry) => entry.token && !FINAL_STATUSES.includes(entry.status))
-    .slice(0, 50);
+  return log.filter(
+    (entry) => entry.token && !FINAL_STATUSES.includes(entry.status),
+  );
 }
 
-export function saveCurrentRun(store: KeyValueStore, run: CurrentRun) {
+const REFRESH_CONCURRENCY = 3;
+
+/**
+ * Refreshes every unresolved row, three reads at a time, then writes the
+ * results back in one locked step. Returns how many reads failed.
+ */
+export async function refreshUnresolved(
+  store: KeyValueStore | null,
+  fetchOne: (entry: LogEntry) => Promise<EvaluationDecision>,
+  locks?: LockManagerLike,
+): Promise<{ log: LogEntry[]; failed: number }> {
+  const queue = unresolvedRuns(readLog(store));
+  const updates: [string, EvaluationDecision][] = [];
+  let failed = 0;
+
+  async function worker() {
+    for (let entry = queue.shift(); entry; entry = queue.shift()) {
+      try {
+        updates.push([entry.sessionId, await fetchOne(entry)]);
+      } catch {
+        failed++;
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: REFRESH_CONCURRENCY }, worker));
+
+  return { log: await updateRuns(store, updates, locks), failed };
+}
+
+export function saveCurrentRun(store: KeyValueStore | null, run: CurrentRun) {
   try {
-    store.setItem(RUN_KEY, JSON.stringify(run));
+    store?.setItem(RUN_KEY, JSON.stringify(run));
   } catch {
     // Best effort.
   }
 }
 
-export function readCurrentRun(store: KeyValueStore): CurrentRun | null {
+export function readCurrentRun(store: KeyValueStore | null): CurrentRun | null {
   try {
-    const parsed = JSON.parse(store.getItem(RUN_KEY) || "null");
+    const parsed = JSON.parse(store?.getItem(RUN_KEY) || "null");
 
     return parsed?.sessionId && parsed?.token ? parsed : null;
   } catch {
