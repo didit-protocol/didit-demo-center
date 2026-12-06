@@ -239,3 +239,16 @@ test("warming the web SDK waits for idle and stays off on Save-Data and 2G", () 
     globalThis.window = original.window;
   }
 });
+
+test("restoring a live feed drops old browser verdicts and keeps server decisions", () => {
+  const store = live.createLiveStore("aurora-play", {
+    getItem: () => JSON.stringify({
+      events: [
+        { id: "sig-bot", product: "signals", tone: "sig", title: "Bot protection: human", detail: "Bot score 0.02", at: 2 },
+        { id: "txn-1", product: "transactions", tone: "stop", title: "Deposit declined", detail: "Rule matched", at: 1 },
+      ],
+    }),
+  });
+
+  assert.deepEqual(store.get().events.map((event) => event.title), ["Deposit declined"]);
+});

@@ -520,11 +520,11 @@ export function AlderDemo() {
 
   if (!state && didit.device) {
     callouts.push({
-      id: "bot",
+      id: "signup-device",
       anchor: "passkey",
       tone: "sig",
       side: "right",
-      title: `${didit.device.botScore < 0.5 ? "Human" : "Likely a bot"} · bot score ${didit.device.botScore.toFixed(2)}`,
+      title: `${didit.device.browser} on ${didit.device.os}`,
     });
   } else if (
     modal === "stepup" &&
@@ -574,9 +574,11 @@ export function AlderDemo() {
             product: "signals",
             label: "Signals",
             value:
-              didit.device?.firstVisit === false
-                ? "Known device"
-                : "New device",
+              didit.device?.firstVisit === true
+                ? "New device"
+                : didit.device
+                  ? "Known device"
+                  : "Device details unavailable",
           },
           {
             product: "verification",
@@ -767,7 +769,6 @@ export function AlderDemo() {
                     device: didit.device
                       ? `${didit.device.browser} on ${didit.device.os}`
                       : "This browser",
-                    botScore: didit.device?.botScore ?? null,
                     decision: state.takeover.status
                       ? `${state.takeover.status.charAt(0)}${state.takeover.status.slice(1).toLowerCase().replace(/_/g, " ")}${state.takeover.score !== null ? ` · score ${Math.round(state.takeover.score)}` : ""}`
                       : "Not stored",
