@@ -38,7 +38,6 @@ export interface NorthmarketConsoleInput {
   email: string | null;
   device: {
     persistentId: string;
-    botScore: number;
     browser: string;
     os: string;
   } | null;
@@ -511,11 +510,6 @@ function devicePage(input: NorthmarketConsoleInput): RecordPage | null {
         value: String(shops),
         unit: "on this device",
         color: shops > 1 ? "no" : undefined,
-      },
-      {
-        label: "Bot score",
-        value: device.botScore.toFixed(2),
-        color: device.botScore < 0.5 ? "ok" : "no",
       },
     ],
     blocks: input.shops.length
