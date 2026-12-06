@@ -17,9 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
 
-      - run: timeout 300 npm ci --no-audit --no-fund
+      - run: timeout 300 npm install --no-audit --no-fund
       - run: timeout 180 npm run typecheck
       - name: Check the installed Signals browser contract
         run: timeout 60 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-force-exit tests/didit-device.test.mjs

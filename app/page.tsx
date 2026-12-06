@@ -7,11 +7,13 @@ import "@/styles/demos/product-demos.css";
 
 import { Hub } from "@/components/hub/hub";
 import { routeForLegacy } from "@/lib/product-demos/demos";
-import { HUB_AND_INDUSTRY_DEMOS } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: { absolute: HUB_AND_INDUSTRY_DEMOS.hub.title },
-  description: HUB_AND_INDUSTRY_DEMOS.hub.description,
+  title: {
+    absolute: "Didit Demo Center: four real products, Didit inside each one",
+  },
+  description:
+    "A casino, a bank, a marketplace and a crypto exchange running Didit end to end: sign-up, verification, transactions and fraud, live on the sandbox.",
   alternates: { canonical: "/" },
 };
 

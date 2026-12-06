@@ -9,11 +9,11 @@ import {
   fontKestrelSans,
 } from "@/components/crypto-exchange/fonts";
 import { KestrelDemo } from "@/components/crypto-exchange/kestrel-demo";
-import { HUB_AND_INDUSTRY_DEMOS } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: HUB_AND_INDUSTRY_DEMOS.cryptoExchange.title,
-  description: HUB_AND_INDUSTRY_DEMOS.cryptoExchange.description,
+  title: "Crypto exchange demo: Kestrel",
+  description:
+    "A fictional crypto exchange running Didit end to end: a passkey sign-up, KYC and AML before the first deposit, deposits screened by the sending wallet, a Travel Rule withdrawal with a selfie and a sanctioned wallet declined.",
   alternates: { canonical: "/crypto-exchange" },
 };
 
