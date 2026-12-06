@@ -537,7 +537,7 @@ export function AuroraDemo() {
 
   if (modal === "signup" && authOn && didit.device) {
     callouts.push({
-      id: "device",
+      id: "signup-device",
       anchor: "passkey",
       tone: "sig",
       side: "right",

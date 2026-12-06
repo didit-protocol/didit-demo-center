@@ -405,7 +405,7 @@ export function KestrelDemo() {
 
   if (!signedIn && didit.device) {
     callouts.push({
-      id: "device",
+      id: "signup-device",
       anchor: "passkey",
       tone: "sig",
       side: "right",

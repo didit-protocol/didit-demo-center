@@ -500,7 +500,7 @@ export function NorthmarketDemo() {
 
   if (current === "signup" && didit.device) {
     callouts.push({
-      id: "device",
+      id: "signup-device",
       anchor: authOn ? "passkey" : "open-shop",
       tone: "sig",
       side: "right",
