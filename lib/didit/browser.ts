@@ -159,8 +159,6 @@ export async function applyStepUp(
 export interface DeviceSummary {
   persistentId: string;
   firstVisit: boolean;
-  botScore: number;
-  botFlags: string[];
   browser: string;
   os: string;
 }
@@ -196,8 +194,8 @@ export function describeAgent(userAgent: string): {
 
 /**
  * What signals knows about this device right now: the persistent id it
- * attaches to every event and transaction, whether it was just created and
- * the bot score. Null where the fingerprint cannot run.
+ * attaches to events and transactions, when it was first seen, and the
+ * browser and OS. Null where the fingerprint cannot run.
  */
 export async function readDevice(): Promise<DeviceSummary | null> {
   try {
@@ -210,8 +208,6 @@ export async function readDevice(): Promise<DeviceSummary | null> {
     return {
       persistentId: payload.persistentId,
       firstVisit: payload.persistentIdWasCreated,
-      botScore: payload.bot.score,
-      botFlags: payload.bot.flags,
       ...describeAgent(navigator.userAgent),
     };
   } catch {

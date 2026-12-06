@@ -405,11 +405,11 @@ export function KestrelDemo() {
 
   if (!signedIn && didit.device) {
     callouts.push({
-      id: "bot",
+      id: "device",
       anchor: "passkey",
       tone: "sig",
       side: "right",
-      title: `${didit.device.botScore < 0.5 ? "Human" : "Likely a bot"} · bot score ${didit.device.botScore.toFixed(2)}`,
+      title: `${didit.device.browser} on ${didit.device.os}`,
     });
   } else if (modal === "withdraw" && result) {
     const stage = withdrawalStage(result.view);
@@ -469,9 +469,11 @@ export function KestrelDemo() {
             product: "signals",
             label: "Signals",
             value:
-              didit.device?.firstVisit === false
-                ? "Known device"
-                : "New device",
+              didit.device?.firstVisit === true
+                ? "New device"
+                : didit.device
+                  ? "Known device"
+                  : "Device details unavailable",
           },
           { product: "verification", label: "Verification", value: "Approved" },
           {

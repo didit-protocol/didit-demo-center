@@ -500,11 +500,11 @@ export function NorthmarketDemo() {
 
   if (current === "signup" && didit.device) {
     callouts.push({
-      id: "bot",
+      id: "device",
       anchor: authOn ? "passkey" : "open-shop",
       tone: "sig",
       side: "right",
-      title: `${didit.device.botScore < 0.5 ? "Human" : "Likely a bot"} · bot score ${didit.device.botScore.toFixed(2)}`,
+      title: `${didit.device.browser} on ${didit.device.os}`,
     });
   } else if (current === "hub" && approved && kyb) {
     const owners = kyb.people.filter(
@@ -572,9 +572,11 @@ export function NorthmarketDemo() {
             product: "signals",
             label: "Signals",
             value:
-              didit.device?.firstVisit === false
-                ? "Known device"
-                : "New device",
+              didit.device?.firstVisit === true
+                ? "New device"
+                : didit.device
+                  ? "Known device"
+                  : "Device details unavailable",
           },
           {
             product: "verification",

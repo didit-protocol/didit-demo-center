@@ -16,7 +16,7 @@ import { WarmFlow } from "./warm-flow";
  * The browser side of Authentication and signals, once for every page.
  *
  * - signals: `configureEvents` on the first load; the device read-out
- *   (persistent id, bot score) for the live layer; page views and sign-ins
+ *   (persistent id and browser details) for the live layer; page views and sign-ins
  *   submitted with a monitoring token minted for the signed-in visitor.
  * - Authentication: when the layout renders `<DiditAuth>`, the bridge below
  *   mirrors `useAuth()` here, so demos can ask "who is signed in" without
