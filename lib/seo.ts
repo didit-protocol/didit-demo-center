@@ -11,6 +11,7 @@ export const PRIVATE_PATHS = [
   "/auth/",
   "/verification/callback",
   "/ibeta/callback",
+  "/biometric-evaluation/result",
   "/accs/callback",
   "/didit-captcha/callback",
 ];
