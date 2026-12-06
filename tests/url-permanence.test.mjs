@@ -73,3 +73,11 @@ test("the biometric evaluation harness is off the sitemap and stays crawlable so
     assert.ok(published.paths.includes(urlPath), `${urlPath} is not in the published list`);
   }
 });
+
+test("both biometric evaluation pages keep their noindex directive", () => {
+  for (const file of ["app/(site)/biometric-evaluation/page.tsx", "app/(site)/biometric-evaluation/result/page.tsx"]) {
+    const source = readFileSync(path.join(ROOT, file), "utf8");
+
+    assert.match(source, /robots:\s*\{\s*index:\s*false/, `${file} lost its noindex`);
+  }
+});

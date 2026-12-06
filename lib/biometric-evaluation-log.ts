@@ -62,27 +62,48 @@ export const LOG_LOCK = "biometric-evaluation-log";
 function defaultLocks(): LockManagerLike | undefined {
   try {
     return (
-      globalThis as unknown as { navigator?: { locks?: LockManagerLike } }
+      globalThis as unknown as {
+        navigator?: { locks?: LockManagerLike };
+      }
     ).navigator?.locks;
   } catch {
     return undefined;
   }
 }
 
-/**
- * Runs `fn` while holding the log's lock, so a read-modify-write of the log is
- * transactional across tabs. Without the Web Locks API it just runs `fn`.
- */
-export async function withLogLock<T>(
-  fn: () => Promise<T> | T,
-  locks: LockManagerLike | undefined = defaultLocks(),
-): Promise<T> {
-  if (!locks) return fn();
-
-  return locks.request(LOG_LOCK, fn);
+/** `undefined` means the browser's lock manager; `null` means none (for tests). */
+function resolveLocks(
+  locks: LockManagerLike | null | undefined,
+): LockManagerLike | undefined {
+  return locks === undefined ? defaultLocks() : (locks ?? undefined);
 }
 
-export function readLog(store: KeyValueStore | null): LogEntry[] {
+/**
+ * Whether the log can be kept in this browser at all. Writes can only be
+ * serialized across tabs with the Web Locks API, so without it no persistent
+ * log is kept (a run's verdict still works from its own tab).
+ */
+export function canPersistLog(locks?: LockManagerLike | null): boolean {
+  return !!resolveLocks(locks);
+}
+
+/** Runs `fn` while holding the log's lock; without the API it just runs `fn`. */
+export async function withLogLock<T>(
+  fn: () => Promise<T> | T,
+  locks?: LockManagerLike | null,
+): Promise<T> {
+  const manager = resolveLocks(locks);
+
+  if (!manager) return fn();
+
+  return manager.request(LOG_LOCK, fn);
+}
+
+export function readLog(
+  store: KeyValueStore | null,
+  locks?: LockManagerLike | null,
+): LogEntry[] {
+  if (!canPersistLog(locks)) return [];
   try {
     const parsed = JSON.parse(store?.getItem(LOG_KEY) || "[]");
 
@@ -92,22 +113,27 @@ export function readLog(store: KeyValueStore | null): LogEntry[] {
   }
 }
 
-function writeLog(store: KeyValueStore | null, entries: LogEntry[]) {
+/** Reports whether the log was saved. */
+function writeLog(store: KeyValueStore | null, entries: LogEntry[]): boolean {
   try {
-    store?.setItem(LOG_KEY, JSON.stringify(entries));
+    if (!store) return false;
+    store.setItem(LOG_KEY, JSON.stringify(entries));
+
+    return true;
   } catch {
-    // The page still works without a log.
+    return false;
   }
 }
 
 /** Adds a pending row, only when a run is created (newest first). */
-export function addRun(
+export async function addRun(
   store: KeyValueStore | null,
   run: CurrentRun,
   sessionNumber: number | null,
-  locks?: LockManagerLike,
+  locks?: LockManagerLike | null,
 ): Promise<void> {
-  return withLogLock(() => {
+  if (!canPersistLog(locks)) return;
+  await withLogLock(() => {
     writeLog(store, [
       {
         sessionId: run.sessionId,
@@ -120,20 +146,43 @@ export function addRun(
         faceMatchScore: null,
         warningCodes: [],
       },
-      ...readLog(store).filter((entry) => entry.sessionId !== run.sessionId),
+      ...readLog(store, locks).filter(
+        (entry) => entry.sessionId !== run.sessionId,
+      ),
     ]);
   }, locks);
 }
 
-/** Empties the log. */
+/** Empties the log (removes the key, also where no log is kept). */
 export function clearLog(
   store: KeyValueStore | null,
-  locks?: LockManagerLike,
+  locks?: LockManagerLike | null,
 ): Promise<void> {
-  return withLogLock(() => writeLog(store, []), locks);
+  return withLogLock(() => {
+    try {
+      store?.removeItem(LOG_KEY);
+    } catch {
+      // Nothing to clear.
+    }
+  }, locks);
 }
 
-function patchFrom(entry: LogEntry, decision: EvaluationDecision): LogEntry {
+/**
+ * A row after a decision: a final row never goes back to a decision that is
+ * not final, a final decision always wins, and between two final decisions the
+ * incoming one wins.
+ */
+export function applyDecision(
+  entry: LogEntry,
+  decision: EvaluationDecision,
+): LogEntry {
+  if (
+    FINAL_STATUSES.includes(entry.status) &&
+    !FINAL_STATUSES.includes(decision.status)
+  ) {
+    return entry;
+  }
+
   return {
     ...entry,
     sessionNumber: decision.session_number ?? entry.sessionNumber,
@@ -149,33 +198,43 @@ function patchFrom(entry: LogEntry, decision: EvaluationDecision): LogEntry {
  * Applies decisions to rows that are still in the log, re-reading storage
  * inside the lock; a row cleared meanwhile is never written back.
  */
-export function updateRuns(
+async function applyUpdates(
   store: KeyValueStore | null,
   updates: [string, EvaluationDecision][],
-  locks?: LockManagerLike,
-): Promise<LogEntry[]> {
+  locks?: LockManagerLike | null,
+): Promise<{ log: LogEntry[]; saved: boolean }> {
+  if (!canPersistLog(locks)) return { log: [], saved: true };
+
   return withLogLock(() => {
-    const log = readLog(store);
+    const log = readLog(store, locks);
     const byId = new Map(updates);
 
-    if (!log.some((entry) => byId.has(entry.sessionId))) return log;
+    if (!log.some((entry) => byId.has(entry.sessionId))) {
+      return { log, saved: true };
+    }
     const next = log.map((entry) => {
       const decision = byId.get(entry.sessionId);
 
-      return decision ? patchFrom(entry, decision) : entry;
+      return decision ? applyDecision(entry, decision) : entry;
     });
 
-    writeLog(store, next);
-
-    return next;
+    return { log: next, saved: writeLog(store, next) };
   }, locks);
+}
+
+export async function updateRuns(
+  store: KeyValueStore | null,
+  updates: [string, EvaluationDecision][],
+  locks?: LockManagerLike | null,
+): Promise<LogEntry[]> {
+  return (await applyUpdates(store, updates, locks)).log;
 }
 
 export function updateRun(
   store: KeyValueStore | null,
   sessionId: string,
   decision: EvaluationDecision,
-  locks?: LockManagerLike,
+  locks?: LockManagerLike | null,
 ): Promise<LogEntry[]> {
   return updateRuns(store, [[sessionId, decision]], locks);
 }
@@ -196,9 +255,9 @@ const REFRESH_CONCURRENCY = 3;
 export async function refreshUnresolved(
   store: KeyValueStore | null,
   fetchOne: (entry: LogEntry) => Promise<EvaluationDecision>,
-  locks?: LockManagerLike,
-): Promise<{ log: LogEntry[]; failed: number }> {
-  const queue = unresolvedRuns(readLog(store));
+  locks?: LockManagerLike | null,
+): Promise<{ log: LogEntry[]; failed: number; saved: boolean }> {
+  const queue = unresolvedRuns(readLog(store, locks));
   const updates: [string, EvaluationDecision][] = [];
   let failed = 0;
 
@@ -213,7 +272,7 @@ export async function refreshUnresolved(
   }
   await Promise.all(Array.from({ length: REFRESH_CONCURRENCY }, worker));
 
-  return { log: await updateRuns(store, updates, locks), failed };
+  return { ...(await applyUpdates(store, updates, locks)), failed };
 }
 
 export function saveCurrentRun(store: KeyValueStore | null, run: CurrentRun) {

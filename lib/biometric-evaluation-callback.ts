@@ -1,17 +1,20 @@
 /**
  * Where a run's hosted flow returns. Always this site's own address, except
- * when developing on this machine, where the local origin holds the run's
- * read token. Never derived from forwarded headers. No `@/` imports.
+ * when developing on this machine, where the loopback origin the tester used
+ * holds the run's read token. That origin comes from the `Host` header and only
+ * when it is exactly a loopback host (with an optional port); forwarded
+ * headers are never read. No `@/` imports.
  */
-const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "::1"];
+const LOOPBACK_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/;
 
 export function callbackOrigin(input: {
   nodeEnv: string | undefined;
-  hostname: string;
-  requestOrigin: string;
+  hostHeader: string | null | undefined;
   siteOrigin: string;
 }): string {
-  return input.nodeEnv !== "production" && LOCAL_HOSTS.includes(input.hostname)
-    ? input.requestOrigin
+  const host = (input.hostHeader || "").trim().toLowerCase();
+
+  return input.nodeEnv !== "production" && LOOPBACK_HOST.test(host)
+    ? `http://${host}`
     : input.siteOrigin;
 }

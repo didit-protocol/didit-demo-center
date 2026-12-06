@@ -11,6 +11,8 @@ import {
   type EvaluationDecision,
 } from "@/lib/biometric-evaluation";
 import {
+  LOG_KEY,
+  canPersistLog,
   clearLog,
   getStore,
   logToCsv,
@@ -71,6 +73,8 @@ export function EvaluationResult() {
   const [timedOut, setTimedOut] = useState(false);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [failedRefreshes, setFailedRefreshes] = useState(0);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [canKeepLog, setCanKeepLog] = useState(true);
 
   // The run of this tab, matched against the session id of the callback URL.
   useEffect(() => {
@@ -81,21 +85,37 @@ export function EvaluationResult() {
         ? tabRun
         : null,
     );
+    setCanKeepLog(canPersistLog());
     setLog(readLog(getStore("localStorage")));
     setIsResolved(true);
   }, [urlSessionId]);
 
+  // A Clear log (or any change) in another tab shows here without a reload.
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key === null || event.key === LOG_KEY) {
+        setLog(readLog(getStore("localStorage")));
+      }
+    }
+
+    window.addEventListener("storage", onStorage);
+
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   // Refreshes every row whose decision was not final when it was written.
   const reconcile = useCallback(async () => {
-    const { log: next, failed } = await refreshUnresolved(
-      getStore("localStorage"),
-      fetchDecision,
-    );
+    const {
+      log: next,
+      failed,
+      saved,
+    } = await refreshUnresolved(getStore("localStorage"), fetchDecision);
 
     setLog(next);
     setFailedRefreshes(failed);
+    setSaveFailed(!saved);
 
-    return failed;
+    return next;
   }, []);
 
   useEffect(() => {
@@ -169,9 +189,9 @@ export function EvaluationResult() {
   const { color, Icon } = HEADLINE_STYLE[headline];
 
   async function downloadCsv() {
-    await reconcile();
+    const snapshot = await reconcile();
     const url = URL.createObjectURL(
-      new Blob([logToCsv(readLog(getStore("localStorage")))], {
+      new Blob([logToCsv(snapshot)], {
         type: "text/csv;charset=utf-8",
       }),
     );
@@ -285,6 +305,16 @@ export function EvaluationResult() {
             </Button>
           </div>
         </div>
+        {!canKeepLog && (
+          <p className="text-xs text-muted" data-testid="log-not-kept">
+            The transaction log is not kept in this browser.
+          </p>
+        )}
+        {saveFailed && (
+          <p className="text-xs text-red-600">
+            The refreshed results could not be saved in this browser.
+          </p>
+        )}
         {failedRefreshes > 0 && (
           <p className="text-xs text-red-600" data-testid="refresh-failed">
             {failedRefreshes} {failedRefreshes === 1 ? "result" : "results"}{" "}

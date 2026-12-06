@@ -48,8 +48,7 @@ export async function POST(request: NextRequest) {
     vendorData: randomUUID(),
     callback: `${callbackOrigin({
       nodeEnv: process.env.NODE_ENV,
-      hostname: request.nextUrl.hostname,
-      requestOrigin: request.nextUrl.origin,
+      hostHeader: request.headers.get("host"),
       siteOrigin: diditUrls.site,
     })}/biometric-evaluation/result`,
     portraitImage: photo,

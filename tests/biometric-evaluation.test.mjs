@@ -99,23 +99,27 @@ test("clearing the log, then a decision read, leaves storage empty", async () =>
   const run = { sessionId: "s-1", token: "tok" };
   const reduced = reduceDecision(decision);
 
-  await log.addRun(store, run, 7);
-  assert.equal(log.readLog(store).length, 1);
-  await log.clearLog(store);
-  await log.updateRun(store, "s-1", reduced);
-  assert.deepEqual(log.readLog(store), []);
+  const locks = fakeLocks();
+
+  await log.addRun(store, run, 7, locks);
+  assert.equal(log.readLog(store, locks).length, 1);
+  await log.clearLog(store, locks);
+  await log.updateRun(store, "s-1", reduced, locks);
+  assert.deepEqual(log.readLog(store, locks), []);
 });
 
 test("a decision updates its row, and the CSV never carries the token", async () => {
   const store = memoryStore();
 
-  await log.addRun(store, { sessionId: "s-1", token: "tok-secret" }, null);
-  const [row] = await log.updateRun(store, "s-1", reduceDecision(decision));
+  const locks = fakeLocks();
+
+  await log.addRun(store, { sessionId: "s-1", token: "tok-secret" }, null, locks);
+  const [row] = await log.updateRun(store, "s-1", reduceDecision(decision), locks);
 
   assert.equal(row.result, "Not accepted");
   assert.equal(row.sessionNumber, 7);
   assert.deepEqual(row.warningCodes, ["LOW_LIVENESS_SCORE"]);
-  assert.doesNotMatch(log.logToCsv(log.readLog(store)), /tok-secret/);
+  assert.doesNotMatch(log.logToCsv(log.readLog(store, locks)), /tok-secret/);
 });
 
 test("only readable runs that are not final get reconciled", () => {
@@ -131,6 +135,7 @@ test("only readable runs that are not final get reconciled", () => {
 });
 
 test("a blocked storage never throws", async () => {
+  const locks = fakeLocks();
   const blocked = {
     getItem() { throw new Error("blocked"); },
     setItem() { throw new Error("blocked"); },
@@ -138,7 +143,7 @@ test("a blocked storage never throws", async () => {
   };
 
   assert.deepEqual(log.readLog(blocked), []);
-  await log.addRun(blocked, { sessionId: "s", token: "t" }, null);
+  await log.addRun(blocked, { sessionId: "s", token: "t" }, null, locks);
   assert.equal(log.readCurrentRun(blocked), null);
 });
 
@@ -172,13 +177,13 @@ test("a decision fetched before a clear is never written after it", async () => 
   locks.gate = null;
   release();
   await Promise.all([update, clear]);
-  assert.deepEqual(log.readLog(store), []);
+  assert.deepEqual(log.readLog(store, locks), []);
 
   // The other order: the clear first, the stale update afterwards.
   await log.addRun(store, { sessionId: "s-2", token: "t" }, null, locks);
   await log.clearLog(store, locks);
   await log.updateRun(store, "s-2", reduceDecision(decision), locks);
-  assert.deepEqual(log.readLog(store), []);
+  assert.deepEqual(log.readLog(store, locks), []);
 });
 
 test("add then clear in either order never resurrects a row", async () => {
@@ -189,38 +194,40 @@ test("add then clear in either order never resurrects a row", async () => {
     log.addRun(store, { sessionId: "a", token: "t" }, null, locks),
     log.clearLog(store, locks),
   ]);
-  assert.deepEqual(log.readLog(store), []);
+  assert.deepEqual(log.readLog(store, locks), []);
   await Promise.all([
     log.clearLog(store, locks),
     log.addRun(store, { sessionId: "b", token: "t" }, null, locks),
   ]);
-  assert.deepEqual(log.readLog(store).map((r) => r.sessionId), ["b"]);
+  assert.deepEqual(log.readLog(store, locks).map((r) => r.sessionId), ["b"]);
 });
 
 test("without the Web Locks API the work still runs", async () => {
-  assert.equal(await log.withLogLock(() => 7, undefined), 7);
+  assert.equal(await log.withLogLock(() => 7, null), 7);
 });
 
 test("the refresh reads every unresolved row, three at a time, and counts failures", async () => {
   const store = memoryStore();
+  const locks = fakeLocks();
 
   for (let i = 0; i < 60; i++) {
-    await log.addRun(store, { sessionId: `s-${i}`, token: "t" }, null);
+    await log.addRun(store, { sessionId: `s-${i}`, token: "t" }, null, locks);
   }
   let active = 0;
   let peak = 0;
-  const { log: next, failed } = await log.refreshUnresolved(store, async (entry) => {
+  const { log: next, failed, saved } = await log.refreshUnresolved(store, async (entry) => {
     active++;
     peak = Math.max(peak, active);
     await new Promise((r) => setTimeout(r, 1));
     active--;
     if (entry.sessionId === "s-3") throw new Error("down");
     return { ...reduceDecision(decision), session_id: entry.sessionId, status: "Approved" };
-  });
+  }, locks);
 
   assert.equal(failed, 1);
   assert.equal(peak, 3);
   assert.equal(next.filter((r) => r.result === "Accepted").length, 59);
+  assert.equal(saved, true);
   assert.equal(next.find((r) => r.sessionId === "s-3").result, "Pending");
 });
 
@@ -244,12 +251,85 @@ test("a storage whose getter throws is handled like no storage", async () => {
   }
 });
 
-test("the callback goes to this site, or to the local origin only in development on localhost", () => {
-  const base = { requestOrigin: "http://localhost:3417", siteOrigin: "https://demos.staging.didit.me" };
+test("the callback goes to this site, or to the loopback host the tester used in development", () => {
+  const siteOrigin = "https://demos.staging.didit.me";
+  const origin = (nodeEnv, hostHeader) => callbackOrigin({ nodeEnv, hostHeader, siteOrigin });
 
-  assert.equal(callbackOrigin({ ...base, nodeEnv: "production", hostname: "localhost" }), base.siteOrigin);
-  assert.equal(callbackOrigin({ ...base, nodeEnv: "development", hostname: "localhost" }), base.requestOrigin);
-  assert.equal(callbackOrigin({ ...base, nodeEnv: "development", hostname: "127.0.0.1" }), base.requestOrigin);
-  assert.equal(callbackOrigin({ ...base, nodeEnv: "development", hostname: "[::1]" }), base.requestOrigin);
-  assert.equal(callbackOrigin({ ...base, nodeEnv: "development", hostname: "preview.example.com" }), base.siteOrigin);
+  assert.equal(origin("production", "localhost:3417"), siteOrigin);
+  assert.equal(origin("development", "localhost:3417"), "http://localhost:3417");
+  assert.equal(origin("development", "127.0.0.1:3417"), "http://127.0.0.1:3417");
+  assert.equal(origin("development", "[::1]:3417"), "http://[::1]:3417");
+  assert.equal(origin("development", "localhost"), "http://localhost");
+  for (const bad of ["preview.example.com", "localhost.evil.com", "localhost:3417@evil.com", "127.0.0.1.evil.com:80", "", null, undefined]) {
+    assert.equal(origin("development", bad), siteOrigin, String(bad));
+  }
+});
+
+test("a real request to a 127.0.0.1 port keeps that origin, and forwarded headers are ignored", async () => {
+  const { NextRequest } = await import("next/server");
+  const request = new NextRequest("http://127.0.0.1:3417/api/biometric-evaluation/run", {
+    method: "POST",
+    headers: { host: "127.0.0.1:3417", "x-forwarded-host": "evil.example.com" },
+  });
+
+  assert.equal(
+    callbackOrigin({ nodeEnv: "development", hostHeader: request.headers.get("host"), siteOrigin: "https://demos.staging.didit.me" }),
+    "http://127.0.0.1:3417",
+  );
+});
+
+test("without the Web Locks API no log is kept, and a run's verdict path still works", async () => {
+  const store = memoryStore();
+  const reduced = reduceDecision(decision);
+
+  assert.equal(log.canPersistLog(null), false);
+  assert.equal(log.canPersistLog(fakeLocks()), true);
+  store.setItem(log.LOG_KEY, "[{\"sessionId\":\"old\"}]");
+  assert.deepEqual(log.readLog(store, null), []);
+  await log.addRun(store, { sessionId: "s-1", token: "t" }, null, null);
+  await log.updateRun(store, "s-1", reduced, null);
+  assert.equal(store.getItem(log.LOG_KEY), "[{\"sessionId\":\"old\"}]", "add and update leave storage untouched");
+  await log.clearLog(store, null);
+  assert.equal(store.getItem(log.LOG_KEY), null, "clear still removes the key");
+
+  // The current run lives in the tab's own storage and still gives its verdict.
+  log.saveCurrentRun(store, { sessionId: "s-1", token: "t" });
+  assert.deepEqual(log.readCurrentRun(store), { sessionId: "s-1", token: "t" });
+  assert.equal(outcomeOf(reduced.status), "Not accepted");
+});
+
+test("an older refresh never replaces a final verdict, and a final decision always wins", async () => {
+  const store = memoryStore();
+  const locks = fakeLocks();
+  const at = (status) => ({ ...reduceDecision(decision), status });
+
+  await log.addRun(store, { sessionId: "s-1", token: "t" }, null, locks);
+  await log.updateRun(store, "s-1", at("Approved"), locks);
+  const [row] = await log.updateRun(store, "s-1", at("In Progress"), locks);
+
+  assert.equal(row.status, "Approved");
+  assert.equal(row.result, "Accepted");
+  const [declined] = await log.updateRun(store, "s-1", at("Declined"), locks);
+  assert.equal(declined.status, "Declined", "between two final decisions the incoming one wins");
+
+  await log.addRun(store, { sessionId: "s-2", token: "t" }, null, locks);
+  await log.updateRun(store, "s-2", at("In Progress"), locks);
+  const rows = await log.updateRun(store, "s-2", at("Approved"), locks);
+  assert.equal(rows.find((r) => r.sessionId === "s-2").result, "Accepted");
+});
+
+test("a save that fails is reported by the refresh", async () => {
+  const store = memoryStore();
+  const locks = fakeLocks();
+
+  await log.addRun(store, { sessionId: "s-1", token: "t" }, null, locks);
+  store.setItem = () => { throw new Error("full"); };
+  const { log: rows, saved } = await log.refreshUnresolved(
+    store,
+    async () => ({ ...reduceDecision(decision), status: "Approved" }),
+    locks,
+  );
+
+  assert.equal(saved, false);
+  assert.equal(rows[0].result, "Accepted", "the in-memory snapshot carries the refreshed result");
 });
