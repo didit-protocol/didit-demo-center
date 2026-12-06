@@ -28,6 +28,8 @@
     "/product-demos/transaction-monitoring",
     "/product-demos/wallet-screening",
     "/product-demos/aml-screening",
+    "/biometric-evaluation",
+    "/biometric-evaluation/result",
     "/llms.txt"
   ],
   "legacyDemoIds": [

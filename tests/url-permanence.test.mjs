@@ -65,3 +65,21 @@ test("production robots welcome every crawler, keep flow plumbing out and advert
     sitemap: "https://demos.didit.me/sitemap.xml",
   });
 });
+
+test("the biometric evaluation harness is off the sitemap and stays crawlable so its noindex is read", () => {
+  const paths = indexablePaths();
+
+  for (const urlPath of ["/biometric-evaluation", "/biometric-evaluation/result"]) {
+    assert.ok(!paths.includes(urlPath), `${urlPath} is in the sitemap`);
+    assert.ok(!PRIVATE_PATHS.some((blocked) => urlPath.startsWith(blocked)), `${urlPath} is blocked from crawling`);
+    assert.ok(published.paths.includes(urlPath), `${urlPath} is not in the published list`);
+  }
+});
+
+test("both biometric evaluation pages keep their noindex directive", () => {
+  for (const file of ["app/(site)/biometric-evaluation/page.tsx", "app/(site)/biometric-evaluation/result/page.tsx"]) {
+    const source = readFileSync(path.join(ROOT, file), "utf8");
+
+    assert.match(source, /robots:\s*\{\s*index:\s*false/, `${file} lost its noindex`);
+  }
+});
