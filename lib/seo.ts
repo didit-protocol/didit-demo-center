@@ -58,7 +58,7 @@ export const HUB_AND_INDUSTRY_DEMOS = {
     path: "/crypto-exchange",
     title: "Crypto exchange demo: Kestrel",
     description:
-      "Kestrel, a fictional crypto exchange on Didit: passkey sign-up, KYC and AML before deposit, wallet screening, a Travel Rule withdrawal and a sanctioned wallet declined.",
+      "Kestrel, a fictional crypto exchange on Didit: passkey sign-up, KYC and AML before deposit, a Travel Rule withdrawal and a sanctioned wallet declined.",
   },
 } as const satisfies Record<string, IndexablePage>;
 
