@@ -5,7 +5,8 @@
 // data/published-urls.json is append-only. Run with `npm test`.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,16 +20,49 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const published = JSON.parse(readFileSync(path.join(ROOT, "data/published-urls.json"), "utf8"));
 const demoIds = new Set(PRODUCT_DEMOS.map((demo) => demo.id));
 
-/** True when a page or route handler serves `urlPath`, through the (site) route group too. */
-function served(urlPath) {
+/** True when `file` exports a GET handler, the only method a browser or crawler sends. */
+function exportsGet(file) {
+  return /export\s+(async\s+)?function\s+GET\b|export\s+const\s+GET\b|export\s*\{[^}]*\bGET\b/.test(readFileSync(file, "utf8"));
+}
+
+/**
+ * True when `urlPath` is served under `root`, through the (site) route group
+ * too. A page path needs its page.tsx; only a file path such as /llms.txt
+ * (a dot in its last segment) may be a route handler instead, and that
+ * handler must answer GET.
+ */
+function served(urlPath, root = ROOT) {
   const productDemo = urlPath.match(/^\/product-demos\/([^/]+)$/);
   if (productDemo) {
-    return existsSync(path.join(ROOT, "app/product-demos/[id]/page.tsx")) && demoIds.has(productDemo[1]);
+    return existsSync(path.join(root, "app/product-demos/[id]/page.tsx")) && demoIds.has(productDemo[1]);
   }
-  return ["app", "app/(site)"].some((dir) =>
-    ["page.tsx", "route.ts"].some((file) => existsSync(path.join(ROOT, dir, urlPath, file))),
-  );
+  const isFile = /\.[a-z0-9]+$/i.test(urlPath.split("/").pop());
+  return ["app", "app/(site)"].some((dir) => {
+    if (!isFile) return existsSync(path.join(root, dir, urlPath, "page.tsx"));
+    const route = path.join(root, dir, urlPath, "route.ts");
+    return existsSync(route) && exportsGet(route);
+  });
 }
+
+test("a published page needs its page; only a file path may be a GET route handler", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "url-permanence-"));
+  const write = (file, source) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), source);
+  };
+  try {
+    write("app/fintech/route.ts", "export function GET() { return new Response('ok'); }\n");
+    assert.equal(served("/fintech", root), false, "a route handler stood in for a page");
+    write("app/llms.txt/route.ts", "export function POST() { return new Response('ok'); }\n");
+    assert.equal(served("/llms.txt", root), false, "a POST-only handler served a published file");
+    write("app/llms.txt/route.ts", "export function GET() { return new Response('ok'); }\n");
+    assert.equal(served("/llms.txt", root), true);
+    write("app/fintech/page.tsx", "export default function Page() { return null; }\n");
+    assert.equal(served("/fintech", root), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("every published path still has its page", () => {
   const lost = published.paths.filter((urlPath) => !served(urlPath));
@@ -56,7 +90,7 @@ test("the sitemap lists the hub, the industry demos and every product demo, neve
   }
   for (const demo of PRODUCT_DEMOS) assert.ok(paths.includes(`/product-demos/${demo.id}`), demo.id);
   assert.ok(!paths.includes("/modules") && !paths.includes("/product-demos"));
-  assert.ok(paths.every(served), "the sitemap lists a path with no page");
+  assert.ok(paths.every((urlPath) => served(urlPath)), "the sitemap lists a path with no page");
 });
 
 test("production robots welcome every crawler, keep flow plumbing out and advertise the sitemap", () => {

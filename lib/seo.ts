@@ -40,34 +40,34 @@ export const HUB_AND_INDUSTRY_DEMOS = {
     path: "/fintech",
     title: "Fintech demo: Alder",
     description:
-      "A fictional neobank running Didit end to end: a passkey sign-up, KYC and AML before the IBAN, a 5,000 EUR transfer to a new payee confirmed with a passkey and released by a selfie, and an account takeover blocked at sign-in.",
+      "Alder, a fictional neobank on Didit: passkey sign-up, KYC and AML before the IBAN, a 5,000 EUR transfer released by a selfie and an account takeover blocked.",
   },
   igaming: {
     path: "/igaming",
     title: "iGaming demo: Aurora Play",
     description:
-      "A fictional casino and sportsbook running Didit end to end: a passkey sign-up, an age check before the first bet, deposits held for an ID check at 2,000 EUR and bonus abuse caught by the device.",
+      "Aurora Play, a fictional casino and sportsbook on Didit: passkey sign-up, an age check before the first bet, ID checks at 2,000 EUR and bonus abuse caught.",
   },
   marketplace: {
     path: "/marketplace",
     title: "Marketplace demo: Northmarket",
     description:
-      "A fictional resale marketplace running Didit end to end: a passkey seller sign-up, KYB with each owner's ID before the first payout, a 1,497 EUR order waiting for a buyer age check and a second shop on the same device paused.",
+      "Northmarket, a fictional resale marketplace on Didit: passkey seller sign-up, KYB with each owner's ID before payout and a buyer age check on a 1,497 EUR order.",
   },
   cryptoExchange: {
     path: "/crypto-exchange",
     title: "Crypto exchange demo: Kestrel",
     description:
-      "A fictional crypto exchange running Didit end to end: a passkey sign-up, KYC and AML before the first deposit, deposits screened by the sending wallet, a Travel Rule withdrawal with a selfie and a sanctioned wallet declined.",
+      "Kestrel, a fictional crypto exchange on Didit: passkey sign-up, KYC and AML before deposit, a Travel Rule withdrawal and a sanctioned wallet declined.",
   },
 } as const satisfies Record<string, IndexablePage>;
 
-/** Every product demo page, with the title and blurb its metadata uses and its docs guide. */
+/** Every product demo page, with the title and description its metadata uses and its docs guide. */
 export function productDemoPages(): IndexablePage[] {
   return PRODUCT_DEMOS.map((demo) => ({
     path: `/product-demos/${demo.id}`,
     title: demo.title,
-    description: demo.blurb,
+    description: demo.description,
     docs: docs(demo.docsPath),
   }));
 }

@@ -35,9 +35,9 @@ export function llmsTxt(origin: string = PRODUCTION_URL): string {
   return [
     "# Didit Demo Center",
     "",
-    `> Live demos of Didit identity verification, authentication, business verification and transaction monitoring: ${industries.length} fictional businesses running Didit end to end, and ${products.length} product demos that each show a single Didit product.`,
+    `> Demos of Didit identity verification, authentication, business verification and transaction monitoring: ${industries.length} fictional businesses running Didit end to end, and ${products.length} product demos.`,
     "",
-    "Each industry demo walks through sign-up, verification, transactions and fraud on the Didit sandbox. Each product demo runs a real hosted Didit session or shows a sample decision with the API request that created it.",
+    "Each industry demo walks through sign-up, verification, transactions and fraud on the Didit sandbox. Each product demo's line below says what it shows.",
     "",
     "## Industry demos",
     "",
@@ -51,7 +51,7 @@ export function llmsTxt(origin: string = PRODUCTION_URL): string {
     "## Didit",
     "",
     `- [Didit website](${WEBSITE}): identity verification, AML screening, authentication and fraud prevention.`,
-    `- [Didit pricing](${WEBSITE}/pricing): public pay-per-check prices for every product.`,
+    `- [Didit pricing](${WEBSITE}/pricing): Didit's public prices.`,
     `- [Didit documentation](${DOCS}): API reference, SDKs and integration guides.`,
     "",
   ].join("\n");
