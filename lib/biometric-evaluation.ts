@@ -40,7 +40,7 @@ export interface EvaluationDecision {
   warnings: { risk: string; short_description: string }[];
 }
 
-export type Outcome = "Accepted" | "Not accepted" | "Pending";
+export type Outcome = "Accepted" | "Not accepted" | "Not completed" | "Pending";
 
 /** Two levels: the outcome, and the exact status underneath it. */
 export function outcomeOf(status: string | null | undefined): Outcome {
@@ -48,6 +48,9 @@ export function outcomeOf(status: string | null | undefined): Outcome {
 
   if (s === "approved") return "Accepted";
   if (s === "declined" || s === "in review") return "Not accepted";
+  if (s === "expired" || s === "abandoned" || s === "kyc expired") {
+    return "Not completed";
+  }
 
   return "Pending";
 }

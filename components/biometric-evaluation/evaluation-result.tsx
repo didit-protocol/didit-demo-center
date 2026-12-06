@@ -4,104 +4,148 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, CircleAlert, Download, XCircle } from "lucide-react";
 
-import {
-  SESSION_KEY,
-  logToCsv,
-  readLog,
-  updateRun,
-  writeLog,
-  type LogEntry,
-} from "./storage";
-
 import { Button } from "@/components/ui/button";
 import {
   FINAL_STATUSES,
   outcomeOf,
   type EvaluationDecision,
 } from "@/lib/biometric-evaluation";
+import {
+  logToCsv,
+  readCurrentRun,
+  readLog,
+  unresolvedRuns,
+  updateRun,
+  writeLog,
+  type CurrentRun,
+  type LogEntry,
+} from "@/lib/biometric-evaluation-log";
 
 const POLL_MS = 3000;
 const POLL_LIMIT_MS = 2 * 60 * 1000;
 
-const OUTCOME_STYLE = {
+type Headline =
+  | "Checking the result"
+  | "Accepted"
+  | "Not accepted"
+  | "Not completed"
+  | "Result unavailable";
+
+const HEADLINE_STYLE = {
   Accepted: { color: "text-green-600", Icon: CheckCircle2 },
   "Not accepted": { color: "text-red-600", Icon: XCircle },
-  Pending: { color: "text-amber-600", Icon: CircleAlert },
+  "Not completed": { color: "text-amber-600", Icon: CircleAlert },
+  "Checking the result": { color: "text-muted", Icon: CircleAlert },
+  "Result unavailable": { color: "text-muted", Icon: CircleAlert },
 } as const;
 
 function formatScore(score: number | null) {
   return score === null ? "-" : String(Math.round(score * 100) / 100);
 }
 
-/** The callback page: outcome, fetched decision, polling and the transaction log. */
+class NotFoundError extends Error {}
+
+async function fetchDecision(run: CurrentRun) {
+  const response = await fetch(
+    `/api/biometric-evaluation/decision?session_id=${encodeURIComponent(run.sessionId)}`,
+    { cache: "no-store", headers: { "x-evaluation-token": run.token } },
+  );
+
+  if (response.status === 404) throw new NotFoundError();
+  if (!response.ok) throw new Error("The decision could not be read yet.");
+
+  return (await response.json()) as EvaluationDecision;
+}
+
+/** The callback page: verdict from the fetched decision, polling and the transaction log. */
 export function EvaluationResult() {
   const router = useRouter();
   const params = useSearchParams();
-  const callbackStatus = params.get("status") || "";
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const urlSessionId = params.get("verificationSessionId");
+  const [run, setRun] = useState<CurrentRun | null>(null);
+  const [isResolved, setIsResolved] = useState(false);
   const [decision, setDecision] = useState<EvaluationDecision | null>(null);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [isPolling, setIsPolling] = useState(false);
+  const [isUnavailable, setIsUnavailable] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [log, setLog] = useState<LogEntry[]>([]);
 
+  // The run of this tab, matched against the session id of the callback URL.
   useEffect(() => {
-    setLog(readLog());
-    try {
-      setSessionId(
-        params.get("verificationSessionId") ||
-          localStorage.getItem(SESSION_KEY),
-      );
-    } catch {
-      setSessionId(params.get("verificationSessionId"));
-    }
-  }, [params]);
+    let tabRun: CurrentRun | null = null;
 
-  const fetchDecision = useCallback(async (id: string) => {
-    const response = await fetch(
-      `/api/biometric-evaluation/decision?session_id=${encodeURIComponent(id)}`,
-      { cache: "no-store" },
+    try {
+      tabRun = readCurrentRun(sessionStorage);
+    } catch {
+      tabRun = null;
+    }
+    setRun(
+      tabRun && (!urlSessionId || tabRun.sessionId === urlSessionId)
+        ? tabRun
+        : null,
+    );
+    setLog(readLog(localStorage));
+    setIsResolved(true);
+  }, [urlSessionId]);
+
+  // Refreshes the earlier rows whose decision was not final when they left.
+  const reconcile = useCallback(async (skipSessionId?: string) => {
+    const pending = unresolvedRuns(readLog(localStorage)).filter(
+      (entry) => entry.sessionId !== skipSessionId,
     );
 
-    if (!response.ok) {
-      throw new Error(
-        response.status === 404
-          ? "This session is not part of the evaluation."
-          : "The decision could not be read yet.",
-      );
-    }
+    for (const entry of pending) {
+      try {
+        const next = await fetchDecision(entry);
 
-    return (await response.json()) as EvaluationDecision;
+        updateRun(localStorage, entry.sessionId, next);
+      } catch {
+        // A row that cannot be read stays as it is.
+      }
+    }
+    setLog(readLog(localStorage));
   }, []);
+
+  useEffect(() => {
+    if (isResolved) reconcile(run?.sessionId);
+  }, [isResolved, run, reconcile]);
 
   // Poll every 3 seconds for about 2 minutes while the status is not final.
   useEffect(() => {
-    if (!sessionId) return;
+    if (!isResolved || !run) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const startedAt = Date.now();
 
+    setIsPolling(true);
     async function tick() {
       let isFinal = false;
 
       try {
-        const next = await fetchDecision(sessionId as string);
+        const next = await fetchDecision(run as CurrentRun);
 
         if (cancelled) return;
         setDecision(next);
-        setFetchError(null);
-        setLog(updateRun(sessionId as string, next, outcomeOf(next.status)));
+        setIsUnavailable(false);
+        setLog(updateRun(localStorage, (run as CurrentRun).sessionId, next));
         isFinal = FINAL_STATUSES.includes(next.status);
       } catch (err) {
         if (cancelled) return;
-        setFetchError(
-          err instanceof Error ? err.message : "Decision unavailable",
-        );
-        if (err instanceof Error && err.message.includes("not part"))
-          isFinal = true;
+        if (err instanceof NotFoundError) {
+          setIsUnavailable(true);
+          setIsPolling(false);
+
+          return;
+        }
       }
-      if (isFinal) return;
+      if (isFinal) {
+        setIsPolling(false);
+
+        return;
+      }
       if (Date.now() - startedAt >= POLL_LIMIT_MS) {
         setTimedOut(true);
+        setIsPolling(false);
 
         return;
       }
@@ -113,20 +157,25 @@ export function EvaluationResult() {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [sessionId, fetchDecision]);
+  }, [isResolved, run]);
 
-  // The callback's status shows at once; a final decision overrides it.
-  const decisionIsFinal =
-    !!decision && FINAL_STATUSES.includes(decision.status);
-  const status = decisionIsFinal
-    ? (decision?.status as string)
-    : callbackStatus || decision?.status || "";
-  const outcome = outcomeOf(status);
-  const { color, Icon } = OUTCOME_STYLE[outcome];
+  const outcome = decision ? outcomeOf(decision.status) : "Pending";
+  const cannotRead = isResolved && (!run || isUnavailable);
+  const headline: Headline = cannotRead
+    ? "Result unavailable"
+    : outcome !== "Pending"
+      ? outcome
+      : timedOut && !decision
+        ? "Result unavailable"
+        : "Checking the result";
+  const { color, Icon } = HEADLINE_STYLE[headline];
 
-  function downloadCsv() {
+  async function downloadCsv() {
+    await reconcile(run?.sessionId);
     const url = URL.createObjectURL(
-      new Blob([logToCsv(log)], { type: "text/csv;charset=utf-8" }),
+      new Blob([logToCsv(readLog(localStorage))], {
+        type: "text/csv;charset=utf-8",
+      }),
     );
     const link = document.createElement("a");
 
@@ -144,25 +193,31 @@ export function EvaluationResult() {
           className={`text-3xl font-semibold sm:text-4xl ${color}`}
           data-testid="outcome"
         >
-          {outcome}
+          {headline}
         </h1>
-        <p className="text-sm text-muted" data-testid="exact-status">
-          {status ? `Status: ${status}` : "Waiting for the decision"}
-        </p>
-        {outcome === "Pending" && !timedOut && sessionId && (
+        {decision && (
+          <p className="text-sm text-muted" data-testid="exact-status">
+            Status: {decision.status}
+          </p>
+        )}
+        {cannotRead && (
+          <p className="text-xs text-muted">
+            This run cannot be read from this browser tab.
+          </p>
+        )}
+        {isPolling && (
           <p className="text-xs text-muted">
             Checking the decision every 3 seconds.
           </p>
         )}
-        {timedOut && outcome === "Pending" && (
+        {timedOut && (
           <p className="text-xs text-muted">
             The decision is not final after 2 minutes. Reload to check again.
           </p>
         )}
-        {fetchError && <p className="text-xs text-red-600">{fetchError}</p>}
       </div>
 
-      {decision && (
+      {decision && !cannotRead && (
         <dl
           className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-canvas p-5 text-sm sm:grid-cols-4"
           data-testid="decision"
@@ -224,7 +279,7 @@ export function EvaluationResult() {
               size="sm"
               variant="secondary"
               onClick={() => {
-                writeLog([]);
+                writeLog(localStorage, []);
                 setLog([]);
               }}
             >

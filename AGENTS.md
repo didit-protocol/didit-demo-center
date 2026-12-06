@@ -11,7 +11,7 @@ A URL's rankings, citations and links belong to that exact address; changing it 
 
 ### A published URL never changes
 
-The published URLs are the hub (`/`), the industry demos (`/fintech`, `/igaming`, `/marketplace`, `/crypto-exchange`), the product demos (`/product-demos/<id>`, ids in `lib/product-demos/demos.ts`), `/ibeta`, `/accs`, `/biometric-evaluation` (with its `/result` callback), and the legacy links `/?demo=<legacyId>`, `/modules` and `/product-demos`, which didit.me still uses.
+The published URLs are the hub (`/`), the industry demos (`/fintech`, `/igaming`, `/marketplace`, `/crypto-exchange`), the product demos (`/product-demos/<id>`, ids in `lib/product-demos/demos.ts`), `/ibeta`, `/accs`, `/biometric-evaluation` (with its `/result` callback; a test harness kept out of search and off the hub, like flow plumbing), and the legacy links `/?demo=<legacyId>`, `/modules` and `/product-demos`, which didit.me still uses.
 
 - Never rename, move or delete a published route, a product demo `id` or a `legacyId` mapping.
   When a demo brand is renamed (Aurora Play, Alder, Northmarket, Kestrel), its copy changes and its route stays.
