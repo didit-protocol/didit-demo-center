@@ -1,5 +1,13 @@
-import { Inter, Sora } from "next/font/google";
 import localFont from "next/font/local";
+
+/*
+ * Every family is served from the repository (`styles/fonts/`, each with its
+ * SIL Open Font License), never fetched from Google Fonts at build time: that
+ * fetch failed often enough to stop production builds (DID-13404). The files
+ * are the latin subset Google served for the same weights, and each keeps
+ * Google's family name (`declarations`), so CSS that names a family directly
+ * ("Manrope" in alder.css, "Inter" in the fallbacks) still matches it.
+ */
 
 /**
  * Inter is the brand's only typeface. The design system uses it for body,
@@ -8,11 +16,12 @@ import localFont from "next/font/local";
  * stop at 600: the system forbids headings heavier than 500 and reserves 600
  * for prominent headings.
  */
-export const fontSans = Inter({
-  subsets: ["latin"],
+export const fontSans = localFont({
+  src: "../styles/fonts/inter/Inter-latin-wght.woff2",
   variable: "--font-sans",
   display: "swap",
-  weight: ["400", "500", "600"],
+  declarations: [{ prop: "font-family", value: "Inter" }],
+  weight: "400 600",
 });
 
 /**
@@ -34,17 +43,19 @@ export const fontDiditMono = localFont({
 });
 
 /** The console view replicates the console, which is set in Inter. */
-export const fontInter = Inter({
-  subsets: ["latin"],
+export const fontInter = localFont({
+  src: "../styles/fonts/inter/Inter-latin-wght.woff2",
   variable: "--font-inter",
   display: "swap",
-  weight: ["400", "500", "600"],
+  declarations: [{ prop: "font-family", value: "Inter" }],
+  weight: "400 600",
 });
 
 /** Aurora Play, the casino. */
-export const fontSora = Sora({
-  subsets: ["latin"],
+export const fontSora = localFont({
+  src: "../styles/fonts/sora/Sora-latin-wght.woff2",
   variable: "--font-sora",
   display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
+  declarations: [{ prop: "font-family", value: "Sora" }],
+  weight: "400 800",
 });

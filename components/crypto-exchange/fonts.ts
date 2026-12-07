@@ -1,16 +1,33 @@
-import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 
 /** Kestrel's own type: Space Grotesk, with IBM Plex Mono for every figure. */
-export const fontKestrelSans = Space_Grotesk({
-  subsets: ["latin"],
+export const fontKestrelSans = localFont({
+  src: "../../styles/fonts/space-grotesk/SpaceGrotesk-latin-wght.woff2",
   variable: "--font-ks-sans",
   display: "swap",
-  weight: ["400", "500", "600", "700"],
+  declarations: [{ prop: "font-family", value: "Space Grotesk" }],
+  weight: "400 700",
 });
 
-export const fontKestrelMono = IBM_Plex_Mono({
-  subsets: ["latin"],
+export const fontKestrelMono = localFont({
+  src: [
+    {
+      path: "../../styles/fonts/ibm-plex-mono/IBMPlexMono-latin-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../styles/fonts/ibm-plex-mono/IBMPlexMono-latin-500.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "../../styles/fonts/ibm-plex-mono/IBMPlexMono-latin-600.woff2",
+      weight: "600",
+      style: "normal",
+    },
+  ],
   variable: "--font-ks-mono",
   display: "swap",
-  weight: ["400", "500", "600"],
+  declarations: [{ prop: "font-family", value: "IBM Plex Mono" }],
 });
