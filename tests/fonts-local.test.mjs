@@ -5,6 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import postcss from "postcss";
+import ts from "typescript";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 // vendor/ holds the didit.me chrome and design system that Next.js compiles
@@ -38,12 +40,21 @@ test("every local font file a source file names exists", () => {
 
   for (const file of files) {
     const text = fs.readFileSync(file, "utf8");
+    const css = file.endsWith(".css");
 
-    if (!text.includes("next/font/local") && !file.endsWith(".css")) continue;
+    if (!css && !text.includes("next/font/local")) continue;
     for (const [, rel] of text.matchAll(/["'(]([^"'()]+\.woff2)["')]/g)) {
-      // Next.js serves a root-relative URL from public/; any other path is
-      // relative to the file that names it. Remote URLs are the test above's.
+      // Remote URLs are the test above's.
       if (/^[a-z]+:/i.test(rel)) continue;
+      // In CSS, Next.js serves a root-relative URL from public/. next/font/local
+      // only takes a path relative to the module that calls it, so a leading
+      // "/" there fails the build even when public/ has the file.
+      if (rel.startsWith("/") && !css) {
+        missing.push(
+          `${path.relative(ROOT, file)} -> ${rel} (next/font/local needs a module-relative path)`,
+        );
+        continue;
+      }
       const target = rel.startsWith("/")
         ? path.join(ROOT, "public", rel)
         : path.resolve(path.dirname(file), rel);
@@ -78,23 +89,83 @@ test("every vendored font family keeps its license next to it", () => {
 // Inter's cyrillic, greek, vietnamese and latin-ext faces live in a plain
 // stylesheet; without its import in the root layout, Russian chrome text
 // would fall back to a system font while every file above still exists.
-test("the root layout loads Inter's on-demand subsets", () => {
-  const layout = fs.readFileSync(path.join(ROOT, "app", "layout.tsx"), "utf8");
+test("the root layout imports Inter's on-demand subsets", () => {
+  const file = path.join(ROOT, "app", "layout.tsx");
+  const source = ts.createSourceFile(
+    file,
+    fs.readFileSync(file, "utf8"),
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TSX,
+  );
+  // Only a side-effect import (`import "x.css"`) loads the stylesheet: a
+  // commented-out one does not, and a type-only or named import is erased or
+  // means something else. Either quote style is fine.
+  const imports = source.statements
+    .filter((node) => ts.isImportDeclaration(node) && !node.importClause)
+    .map((node) => node.moduleSpecifier.text);
+
+  assert.ok(
+    imports.includes("@/styles/fonts/inter/subsets.css"),
+    "app/layout.tsx does not import @/styles/fonts/inter/subsets.css",
+  );
+});
+
+// Each subset Google served on demand: a range only that subset covers, and
+// the file its face must point to. A missing face, or a face pointing to
+// another subset's file, fails here.
+const INTER_SUBSETS = {
+  "cyrillic-ext": "U+0460-052F",
+  cyrillic: "U+0400-045F",
+  "greek-ext": "U+1F00-1FFF",
+  greek: "U+0370-0377",
+  vietnamese: "U+0102-0103",
+  "latin-ext": "U+0100-02BA",
+};
+
+test("every on-demand Inter subset has its own face and file", () => {
   const subsets = fs.readFileSync(
     path.join(FONTS_DIR, "inter", "subsets.css"),
     "utf8",
   );
-  const faces = [...subsets.matchAll(/@font-face\s*{([^}]*)}/g)].map(
-    ([, body]) => body,
-  );
+  // PostCSS sees only real rules, so a commented-out face does not count.
+  const faces = [];
 
-  assert.match(layout, /import "@\/styles\/fonts\/inter\/subsets\.css";/);
-  for (const range of ["U+0400-045F", "U+0370-0377", "U+0102-0103"]) {
+  postcss.parse(subsets).walkAtRules("font-face", (rule) => {
+    const decl = (prop) =>
+      rule.nodes.find((node) => node.type === "decl" && node.prop === prop)
+        ?.value ?? "";
+
+    faces.push({
+      // Only a matching pair of outer quotes is syntax: "Inter'" names
+      // another family.
+      family: decl("font-family").replace(/^(["'])(.*)\1$/, "$2"),
+      // The browser uses the first source it can load, so the subset's file
+      // must come first (a local() fallback before it would win).
+      src: decl("src")
+        .split(/,(?![^(]*\))/)[0]
+        .trim()
+        .match(
+          /^url\((["']?)([^"')]+)\1\)(?:\s+format\(["']?woff2["']?\))?$/,
+        )?.[2],
+      range: decl("unicode-range"),
+    });
+  });
+
+  assert.equal(faces.length, Object.keys(INTER_SUBSETS).length);
+  for (const [subset, range] of Object.entries(INTER_SUBSETS)) {
+    const face = faces.find((f) => f.range.split(/\s*,\s*/).includes(range));
+
+    assert.ok(face, `no Inter face covers ${range} (${subset})`);
+    assert.equal(face.family, "Inter", `${subset} face is not Inter`);
+    assert.equal(
+      face.src,
+      `./Inter-${subset}-wght.woff2`,
+      `${subset} face points to ${face.src}`,
+    );
     assert.ok(
-      faces.some(
-        (body) => /font-family:\s*"Inter"/.test(body) && body.includes(range),
-      ),
-      `no Inter face covers ${range}`,
+      fs.existsSync(path.join(FONTS_DIR, "inter", face.src)),
+      `${face.src} is missing`,
     );
   }
 });
