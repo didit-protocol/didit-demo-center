@@ -267,7 +267,6 @@ export interface ScreeningView {
   riskScore: number | null;
   severity: string | null;
   status: string | null;
-  summary: string | null;
   riskFactors: string[];
   sanctionsHit: boolean;
   walletSanctioned: boolean;
@@ -381,7 +380,6 @@ export function toTransactionView(raw: Raw): TransactionView {
           riskScore: num(provider.score) ?? num(props.wallet_risk_score),
           severity: text(provider.severity),
           status: text(provider.status),
-          summary: text(provider.summary),
           riskFactors: Array.isArray(props.aml_risk_factors)
             ? props.aml_risk_factors.filter(
                 (factor): factor is string => typeof factor === "string",
