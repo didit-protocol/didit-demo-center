@@ -14,4 +14,4 @@ State what the demo shows and which Didit products it uses in its server-rendere
 
 Read the complete issue, attachments and comments. State the target repo and environment. Stop on a routing mismatch. For a session UUID, inspect the session and attempt artifact download with scripts/staff/pull_problematic_images.py or didit-staff-cli. Stop if staff access is unavailable. Reproduce before editing. Use the session artifact for OCR bugs or explain its absence.
 
-Keep regression fixtures in the PR, including binaries. Unless investigation only, deliver a PR to the normal base, run targeted checks and follow CI to green or document the external blocker. Report issue and PR links, CI, sessions inspected, fixture paths, tests and blockers.
+Keep regression fixtures in the PR, including binaries. If Cloud cannot publish them, use Copy git apply in a clean checkout and publish with the fixtures. Unless investigation only, deliver a PR to the normal base, run targeted checks and follow CI to green or document the external blocker. Report issue and PR links, CI, sessions inspected, fixture paths, tests and blockers.
