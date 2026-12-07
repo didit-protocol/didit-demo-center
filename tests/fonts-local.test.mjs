@@ -41,7 +41,14 @@ test("every local font file a source file names exists", () => {
 
     if (!text.includes("next/font/local") && !file.endsWith(".css")) continue;
     for (const [, rel] of text.matchAll(/["'(]([^"'()]+\.woff2)["')]/g)) {
-      if (!fs.existsSync(path.resolve(path.dirname(file), rel))) {
+      // Next.js serves a root-relative URL from public/; any other path is
+      // relative to the file that names it. Remote URLs are the test above's.
+      if (/^[a-z]+:/i.test(rel)) continue;
+      const target = rel.startsWith("/")
+        ? path.join(ROOT, "public", rel)
+        : path.resolve(path.dirname(file), rel);
+
+      if (!fs.existsSync(target)) {
         missing.push(`${path.relative(ROOT, file)} -> ${rel}`);
       }
     }
@@ -64,6 +71,30 @@ test("every vendored font family keeps its license next to it", () => {
     assert.ok(
       fs.existsSync(path.join(FONTS_DIR, family, "OFL.txt")),
       `${family} has no OFL.txt`,
+    );
+  }
+});
+
+// Inter's cyrillic, greek, vietnamese and latin-ext faces live in a plain
+// stylesheet; without its import in the root layout, Russian chrome text
+// would fall back to a system font while every file above still exists.
+test("the root layout loads Inter's on-demand subsets", () => {
+  const layout = fs.readFileSync(path.join(ROOT, "app", "layout.tsx"), "utf8");
+  const subsets = fs.readFileSync(
+    path.join(FONTS_DIR, "inter", "subsets.css"),
+    "utf8",
+  );
+  const faces = [...subsets.matchAll(/@font-face\s*{([^}]*)}/g)].map(
+    ([, body]) => body,
+  );
+
+  assert.match(layout, /import "@\/styles\/fonts\/inter\/subsets\.css";/);
+  for (const range of ["U+0400-045F", "U+0370-0377", "U+0102-0103"]) {
+    assert.ok(
+      faces.some(
+        (body) => /font-family:\s*"Inter"/.test(body) && body.includes(range),
+      ),
+      `no Inter face covers ${range}`,
     );
   }
 });
