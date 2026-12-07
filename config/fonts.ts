@@ -7,6 +7,8 @@ import localFont from "next/font/local";
  * are the latin subset Google served for the same weights, and each keeps
  * Google's family name (`declarations`), so CSS that names a family directly
  * ("Manrope" in alder.css, "Inter" in the fallbacks) still matches it.
+ * Inter's latin face carries Google's latin unicode-range; its other subsets
+ * load on demand from styles/fonts/inter/subsets.css.
  */
 
 /**
@@ -20,7 +22,14 @@ export const fontSans = localFont({
   src: "../styles/fonts/inter/Inter-latin-wght.woff2",
   variable: "--font-sans",
   display: "swap",
-  declarations: [{ prop: "font-family", value: "Inter" }],
+  declarations: [
+    { prop: "font-family", value: "Inter" },
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
+  ],
   weight: "400 600",
 });
 
@@ -47,7 +56,14 @@ export const fontInter = localFont({
   src: "../styles/fonts/inter/Inter-latin-wght.woff2",
   variable: "--font-inter",
   display: "swap",
-  declarations: [{ prop: "font-family", value: "Inter" }],
+  declarations: [
+    { prop: "font-family", value: "Inter" },
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
+  ],
   weight: "400 600",
 });
 
