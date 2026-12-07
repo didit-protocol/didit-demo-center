@@ -218,6 +218,7 @@ test("a clean deposit is credited and the sanctioned one is frozen", () => {
   assert.equal(depositOutcome(risky), "frozen");
   assert.equal(risky.wallet, SANCTIONED_WALLET);
   assert.equal("provider" in risky.screening, false);
+  assert.doesNotMatch(JSON.stringify(risky), /merkle/i);
   assert.equal(risky.screening.riskScore, 95);
   assert.equal(risky.screening.severity, "CRITICAL");
   assert.equal(risky.screening.walletSanctioned, true);

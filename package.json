@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint . --ext .ts,.tsx -c .eslintrc.json --fix",
     "typecheck": "tsc --noEmit",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/**/*.test.mjs\"",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-force-exit \"tests/**/*.test.mjs\"",
     "test:e2e:crypto-exchange": "playwright test e2e/crypto-exchange.spec.ts",
     "test:e2e:aurora-play": "playwright test e2e/aurora-play.spec.ts",
     "test:e2e:alder": "playwright test e2e/alder.spec.ts",
