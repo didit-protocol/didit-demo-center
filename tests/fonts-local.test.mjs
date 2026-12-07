@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import postcss from "postcss";
 import ts from "typescript";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -97,10 +98,11 @@ test("the root layout imports Inter's on-demand subsets", () => {
     false,
     ts.ScriptKind.TSX,
   );
-  // Only a real import statement counts: a commented-out one does not load
-  // the stylesheet, and either quote style does.
+  // Only a side-effect import (`import "x.css"`) loads the stylesheet: a
+  // commented-out one does not, and a type-only or named import is erased or
+  // means something else. Either quote style is fine.
   const imports = source.statements
-    .filter(ts.isImportDeclaration)
+    .filter((node) => ts.isImportDeclaration(node) && !node.importClause)
     .map((node) => node.moduleSpecifier.text);
 
   assert.ok(
@@ -126,13 +128,20 @@ test("every on-demand Inter subset has its own face and file", () => {
     path.join(FONTS_DIR, "inter", "subsets.css"),
     "utf8",
   );
-  const faces = [...subsets.matchAll(/@font-face\s*{([^}]*)}/g)].map(
-    ([, body]) => ({
-      family: body.match(/font-family:\s*["']?([^"';]+)["']?;/)?.[1],
-      src: body.match(/src:\s*url\(["']?([^"')]+)["']?\)/)?.[1],
-      range: body.match(/unicode-range:\s*([^;]+);/)?.[1] ?? "",
-    }),
-  );
+  // PostCSS sees only real rules, so a commented-out face does not count.
+  const faces = [];
+
+  postcss.parse(subsets).walkAtRules("font-face", (rule) => {
+    const decl = (prop) =>
+      rule.nodes.find((node) => node.type === "decl" && node.prop === prop)
+        ?.value ?? "";
+
+    faces.push({
+      family: decl("font-family").replace(/["']/g, ""),
+      src: decl("src").match(/url\(["']?([^"')]+)["']?\)/)?.[1],
+      range: decl("unicode-range"),
+    });
+  });
 
   assert.equal(faces.length, Object.keys(INTER_SUBSETS).length);
   for (const [subset, range] of Object.entries(INTER_SUBSETS)) {
