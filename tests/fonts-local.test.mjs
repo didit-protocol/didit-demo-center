@@ -137,8 +137,17 @@ test("every on-demand Inter subset has its own face and file", () => {
         ?.value ?? "";
 
     faces.push({
-      family: decl("font-family").replace(/["']/g, ""),
-      src: decl("src").match(/url\(["']?([^"')]+)["']?\)/)?.[1],
+      // Only a matching pair of outer quotes is syntax: "Inter'" names
+      // another family.
+      family: decl("font-family").replace(/^(["'])(.*)\1$/, "$2"),
+      // The browser uses the first source it can load, so the subset's file
+      // must come first (a local() fallback before it would win).
+      src: decl("src")
+        .split(/,(?![^(]*\))/)[0]
+        .trim()
+        .match(
+          /^url\((["']?)([^"')]+)\1\)(?:\s+format\(["']?woff2["']?\))?$/,
+        )?.[2],
       range: decl("unicode-range"),
     });
   });
