@@ -1,5 +1,6 @@
 "use client";
 
+import type { productCard } from "@/lib/product-demos/card";
 import type { Family } from "@/lib/product-demos/define";
 
 import * as React from "react";
@@ -11,11 +12,8 @@ import { Glyph } from "./parts";
 import {
   AVAILABILITY_LABEL,
   FAMILIES,
-  availability,
-  familyCounts,
   productDemoRoute,
 } from "@/lib/product-demos/define";
-import { PRODUCT_DEMOS } from "@/lib/product-demos/demos";
 
 /*
  * The hub's Product demos section (the Main board): a segmented filter by
@@ -25,15 +23,20 @@ import { PRODUCT_DEMOS } from "@/lib/product-demos/demos";
 
 type Filter = Family | "all";
 
-const COUNTS = familyCounts(PRODUCT_DEMOS);
 const OPTIONS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   ...FAMILIES,
 ];
 
-export function ProductDemosSection() {
+export function ProductDemosSection({
+  cards,
+  counts,
+}: {
+  cards: ReturnType<typeof productCard>[];
+  counts: Record<Filter, number>;
+}) {
   const [filter, setFilter] = React.useState<Filter>("all");
-  const shown = PRODUCT_DEMOS.filter(
+  const shown = cards.filter(
     (demo) => filter === "all" || demo.family === filter,
   );
 
@@ -67,7 +70,7 @@ export function ProductDemosSection() {
             onClick={() => setFilter(option.id)}
           >
             {option.label}
-            <em>{COUNTS[option.id]}</em>
+            <em>{counts[option.id]}</em>
           </button>
         ))}
       </div>
@@ -83,15 +86,15 @@ export function ProductDemosSection() {
                 <span className="pdh-blurb">{demo.blurb}</span>
                 <span className="pdh-foot">
                   <span
-                    className={`pd-status is-${AVAILABILITY_LABEL[availability(demo)].kind}`}
+                    className={`pd-status is-${AVAILABILITY_LABEL[demo.status].kind}`}
                   >
-                    {AVAILABILITY_LABEL[availability(demo)].card}
+                    {AVAILABILITY_LABEL[demo.status].card}
                   </span>
-                  {availability(demo) === "live" && demo.mode === "live" ? (
-                    <span className="pdh-time">{demo.time.short}</span>
+                  {demo.duration ? (
+                    <span className="pdh-time">{demo.duration}</span>
                   ) : null}
                   <span className="pdh-go">
-                    {availability(demo) === "live" ? "Try it" : "See it"}
+                    {demo.status === "live" ? "Try it" : "See it"}
                     <ArrowRight aria-hidden size={15} />
                   </span>
                 </span>

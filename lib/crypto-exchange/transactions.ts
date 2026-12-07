@@ -264,7 +264,6 @@ export function buildWithdrawalPayload(input: {
 /* ── The trimmed view the demo's own API routes return ─────────────────── */
 
 export interface ScreeningView {
-  provider: string;
   riskScore: number | null;
   severity: string | null;
   status: string | null;
@@ -379,7 +378,6 @@ export function toTransactionView(raw: Raw): TransactionView {
     walletType: text(otherSide?.payment_method_type),
     screening: provider
       ? {
-          provider: String(provider.provider ?? ""),
           riskScore: num(provider.score) ?? num(props.wallet_risk_score),
           severity: text(provider.severity),
           status: text(provider.status),
@@ -615,7 +613,7 @@ export function statusLabel(status: string): string {
   );
 }
 
-/** Merkle Science-style 0-100 score into the band the UI colours. */
+/** Screening score from 0 to 100 into the band the UI colours. */
 export function riskBand(score: number | null): { label: string; tone: Tone } {
   if (score === null) return { label: "Not screened", tone: "neutral" };
   if (score >= 75) return { label: "Severe risk", tone: "declined" };

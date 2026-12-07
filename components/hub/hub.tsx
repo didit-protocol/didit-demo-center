@@ -9,6 +9,9 @@ import { DiditRing, TONE_CLASS, ToneIcon } from "@/components/didit-live/icons";
 import { ProductDemosSection } from "@/components/product-demos/product-demos-section";
 import { TONE_LABEL } from "@/lib/didit/live";
 import { DEMOS } from "@/lib/didit/demos";
+import { productCard } from "@/lib/product-demos/card";
+import { PRODUCT_DEMOS } from "@/lib/product-demos/demos";
+import { familyCounts } from "@/lib/product-demos/define";
 import { siteConfig } from "@/config/site";
 
 /*
@@ -108,6 +111,9 @@ function Window({ shot, className }: { shot: string; className?: string }) {
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="dd-eb dd-eb-section">{children}</p>;
 }
+
+const cards = PRODUCT_DEMOS.map(productCard);
+const counts = familyCounts(cards);
 
 export function Hub() {
   return (
@@ -301,7 +307,7 @@ export function Hub() {
         </div>
       </section>
 
-      <ProductDemosSection />
+      <ProductDemosSection cards={cards} counts={counts} />
 
       <section className="hub-sec" id="how">
         <div className="hub-in">
