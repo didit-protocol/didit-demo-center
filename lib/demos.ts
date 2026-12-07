@@ -906,7 +906,7 @@ export const DEMOS: Demo[] = [
             },
             {
               key: "registration_number",
-              value: "34567890 · KvK Netherlands",
+              value: "34567890 · Dutch business registry",
             },
             { key: "legal_form", value: "Besloten vennootschap (B.V.)" },
             {
@@ -976,7 +976,7 @@ export const DEMOS: Demo[] = [
         ok: true,
       },
       {
-        label: "Registry lookup · KvK Netherlands",
+        label: "Registry lookup · Dutch business registry",
         detail: "6 of 6 fields matched the submitted data",
         ms: "1,240ms",
         ok: true,
@@ -1561,7 +1561,6 @@ export const DEMOS: Demo[] = [
       },
     ],
     response: `{
-  "provider": "merklescience",
   "screening_type": "WALLET_SCREENING",
   "status": "SCREENED",
   "wallet_address": "bc1q…7f4d29",
