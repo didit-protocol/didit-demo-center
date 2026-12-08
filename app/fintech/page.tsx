@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense } from "react";
 
 import "@/styles/demos/live.css";
@@ -9,11 +9,12 @@ import { AlderDemo } from "@/components/fintech/alder-demo";
 import { HUB_AND_INDUSTRY_DEMOS } from "@/lib/seo";
 
 /** Alder's own type: the bank's brand, never Didit's. */
-const manrope = Manrope({
-  subsets: ["latin"],
+const manrope = localFont({
+  src: "../../styles/fonts/manrope/Manrope-latin-wght.woff2",
   variable: "--font-manrope",
   display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
+  declarations: [{ prop: "font-family", value: "Manrope" }],
+  weight: "400 800",
 });
 
 export const metadata: Metadata = {

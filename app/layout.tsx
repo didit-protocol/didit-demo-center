@@ -9,6 +9,7 @@ import { DiditAuth } from "@didit-protocol/auth-nextjs";
 import "@website/styles/tokens.css";
 import "@/styles/website-chrome.css";
 import "@/styles/globals.css";
+import "@/styles/fonts/inter/subsets.css";
 
 import { siteConfig } from "@/config/site";
 import {

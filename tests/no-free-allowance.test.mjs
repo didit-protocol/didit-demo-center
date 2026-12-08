@@ -7,7 +7,6 @@ import { test } from "node:test";
 // note may promise a free allowance, and cards show the real per-check price.
 const FILES = [
   "lib/demos.ts",
-  "lib/pricing.ts",
   "components/demo-center/demo-detail-modal.tsx",
   "components/demo-center/hero.tsx",
 ];

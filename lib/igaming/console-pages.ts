@@ -54,7 +54,6 @@ export interface AuroraConsoleInput {
   events: LiveEvent[];
   device: {
     persistentId: string;
-    botScore: number;
     browser: string;
     os: string;
   } | null;
@@ -660,11 +659,6 @@ function devicePage(input: AuroraConsoleInput): RecordPage | null {
         value: String(others),
         unit: "on this device",
         color: others > 1 ? "no" : undefined,
-      },
-      {
-        label: "Bot score",
-        value: device.botScore.toFixed(2),
-        color: device.botScore < 0.5 ? "ok" : "no",
       },
     ],
     blocks: [

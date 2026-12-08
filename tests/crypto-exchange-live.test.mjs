@@ -133,7 +133,7 @@ test("the console view opens the declined withdrawal with the wallet risk and th
     account,
     activity,
     events: [],
-    device: { persistentId: "d_9b20aa11", firstVisit: false, botScore: 0.05, browser: "Chrome", os: "macOS" },
+    device: { persistentId: "d_9b20aa11", firstVisit: false, browser: "Chrome", os: "macOS" },
     signIn: null,
     now: Date.parse("2026-10-27T12:00:00.000Z"),
   });
@@ -166,7 +166,6 @@ test("the console view opens the declined withdrawal with the wallet risk and th
       ["hit", "High-risk exposure"],
       ["passed", "Travel Rule"],
       ["passed", "Customer risk"],
-      ["passed", "Device"],
     ],
   );
   assert.match(page.blocks[0].text, /scores 95 of 100, with direct exposure to a sanctioned entity/);
@@ -174,6 +173,8 @@ test("the console view opens the declined withdrawal with the wallet risk and th
   assert.match(tabs[1].note, /The ETH withdrawal Kestrel just declined is here/);
   assert.equal(tabs[0].page.head.title, "Avery Quinn");
   assert.equal(tabs[2].page.head.title, "KYC and AML");
+  assert.equal(tabs[3].page.head.title, "Chrome on macOS");
+  assert.deepEqual(tabs[3].page.kpis.map(({ label, value }) => [label, value]), [["Visits", "Returning"]]);
 });
 
 test("an open KYC session reads as in progress with its started time, never as not started", () => {
@@ -282,7 +283,7 @@ test("a signed-in visitor with no email and no name yet is still the Person, in 
     account: open,
     activity: [],
     events: [],
-    device: { persistentId: "d_9b20aa11", firstVisit: true, botScore: 0.05, browser: "Chrome", os: "macOS" },
+    device: { persistentId: "d_9b20aa11", firstVisit: true, browser: "Chrome", os: "macOS" },
     signIn: "Passkey",
     now: Date.parse("2026-10-13T22:00:00.000Z"),
   });

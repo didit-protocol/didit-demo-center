@@ -54,7 +54,6 @@ export interface AlderConsoleInput {
   events: LiveEvent[];
   device: {
     persistentId: string;
-    botScore: number;
     browser: string;
     os: string;
     firstVisit: boolean;
@@ -621,11 +620,6 @@ function devicePage(input: AlderConsoleInput): RecordPage | null {
       meta: ["Didit signals fingerprint"],
     },
     kpis: [
-      {
-        label: "Bot score",
-        value: device.botScore.toFixed(2),
-        color: device.botScore < 0.5 ? "ok" : "no",
-      },
       {
         label: "Seen",
         value: device.firstVisit ? "New" : "Before",
