@@ -24,15 +24,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: pnpm
+          cache-dependency-path: package.json
 
       # The same package manager and install as amplify.yml.
       - name: Install dependencies
-        run: |
-          npm install -g pnpm@9
-          pnpm install
+        run: pnpm install
 
       # next-env.d.ts is generated, not committed: it declares the image and
       # route types the app's imports rely on.
@@ -41,3 +45,12 @@ jobs:
 
       - name: Type check
         run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint:check
+
+      - name: Check unused files
+        run: pnpm check:unused-files
+
+      - name: Run unit tests
+        run: timeout 300 pnpm test

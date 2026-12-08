@@ -75,7 +75,10 @@ test("the subject is the APPLICANT party, not the counterparty shop", () => {
 });
 
 test("the KYB summary keeps the business picture and drops personal data", () => {
-  const kyb = summarizeKyb(fixture("kyb-decision-docs-example"));
+  const raw = fixture("kyb-decision-docs-example");
+  raw.registry_checks[0].provider = "Fixture supplier";
+  raw.registry_checks[0].company.registry_name = "Fixture registry";
+  const kyb = summarizeKyb(raw);
   const text = JSON.stringify(kyb);
 
   assert.equal(kyb.status, "Awaiting User");
@@ -101,6 +104,8 @@ test("the KYB summary keeps the business picture and drops personal data", () =>
   assert.equal(kyb.url, null);
 
   for (const leaked of [
+    "Fixture supplier",
+    "Fixture registry",
     "file_url",
     "1990-01-01",
     "alex.sample@example.com",
