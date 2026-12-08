@@ -226,7 +226,7 @@ export const ageEstimation = defineProductDemo({
   title: "Age estimation, ISO 27566",
   blurb: "An age band from a selfie. No document, no identity.",
   description:
-    "Age estimation demo to ISO/IEC 27566: a selfie gives an age band with Didit passive liveness, and no document or identity is collected from the person.",
+    "Age estimation demo: take one selfie and Didit passive liveness confirms a live person and shows an estimated age in years, with no document or identity.",
   lede: "Facial age estimation to ISO/IEC 27566: a selfie gives an age band with passive liveness, and no document or identity is collected.",
   icon: "age-estimation-18",
   glyph: "identity",
@@ -266,7 +266,7 @@ export const ageVerification = defineProductDemo({
   title: "Age verification, ISO 27566",
   blurb: "Age proven by a trusted source, shared as yes or no.",
   description:
-    "Age verification demo to ISO/IEC 27566: Didit reads the age from an ID matched to a live selfie, and your service only learns if the person is over the limit.",
+    "Age verification demo: scan an ID and take a selfie. Didit reads the date of birth, matches the face to the ID portrait and shows the age in the decision.",
   lede: "Age verification to ISO/IEC 27566: the age comes from an ID document, matched to a live selfie, and your service only learns whether the person is over the limit.",
   icon: "id-scan",
   glyph: "data",
@@ -309,7 +309,7 @@ export const proofOfAddress = defineProductDemo({
   title: "Proof of address",
   blurb: "A bill or statement, parsed and tamper-checked.",
   description:
-    "Proof of address demo: upload a utility bill or bank statement and Didit reads the address, the issuer and the date, then checks the document for edits.",
+    "Proof of address demo: upload a utility bill or bank statement and see the Didit decision with the document type and whether the address check passed.",
   lede: "Upload a utility bill or bank statement: the address, the issuer and the date are read from it, and the document is checked for edits.",
   icon: "proof-of-address",
   glyph: "identity",
@@ -357,7 +357,7 @@ export const questionnaires = defineProductDemo({
   title: "Questionnaires",
   blurb: "Source of funds or risk questions in the same session.",
   description:
-    "Questionnaires demo: Didit asks the questions your policy needs, such as source of funds or a PEP declaration, in the session and returns the answers.",
+    "Questionnaires demo preview: how Didit asks source of funds or PEP questions inside a verification session. This demo cannot be started yet.",
   lede: "Ask the questions your policy needs, such as source of funds or a PEP declaration, inside the same session; the answers come back with the decision.",
   icon: "questionnaires",
   glyph: "identity",
@@ -503,7 +503,7 @@ export const biometricAuth = defineProductDemo({
   title: "Biometric authentication",
   blurb: "A fresh selfie against the verified portrait.",
   description:
-    "Biometric authentication demo: a fresh selfie with Didit liveness, matched against a verified portrait, to confirm it is still the same person.",
+    "Biometric authentication demo: choose a reference photo of yourself, take a fresh selfie with Didit liveness and see if the face matches that photo.",
   lede: "Confirm it is still the same person: a fresh selfie with liveness, matched against the portrait you verified before. Choose a photo of yourself to stand in for that portrait.",
   icon: "biometric-authentication",
   glyph: "auth",
@@ -702,7 +702,7 @@ export const keyPeople = defineProductDemo({
   title: "Key people and UBOs",
   blurb: "The ownership chain to the people, then KYC on each.",
   description:
-    "Key people and UBOs demo: a sample Didit decision that follows the ownership chain to the people who own and run a company, then verifies each.",
+    "Key people and UBOs demo: a sample Didit KYB decision listing a company's owners and director with each person's KYC status, one still not finished.",
   lede: "Follow the ownership chain to the people who own and run the company, then verify each of them. This sample shows a decision without sending anything; the Northmarket demo runs it live.",
   icon: "key-people",
   glyph: "business",

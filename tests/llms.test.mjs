@@ -117,3 +117,16 @@ test("the hub and industry pages take their metadata from the shared page list",
     assert.ok(source.includes(`canonical: "${HUB_AND_INDUSTRY_DEMOS[key].path}"`), `${file} canonical`);
   }
 });
+
+test("a live product demo that cannot start is described as a preview", () => {
+  for (const demo of PRODUCT_DEMOS.filter((d) => d.mode === "live" && !d.workflow)) {
+    assert.match(demo.description, /\bpreview\b/, `${demo.id} promises a result it cannot show`);
+  }
+});
+
+test("no product demo description claims a certification or a result its demo does not show", () => {
+  for (const demo of PRODUCT_DEMOS) {
+    assert.ok(!/ISO\/?(IEC)?\s*27566/.test(demo.description), `${demo.id} names ISO/IEC 27566`);
+    assert.ok(!/age band|only learns|verified portrait|then verifies each/.test(demo.description), demo.id);
+  }
+});
