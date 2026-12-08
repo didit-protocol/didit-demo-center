@@ -573,7 +573,6 @@ export function PaymentsView({
 export interface SecurityAttempt {
   at: number;
   device: string;
-  botScore: number | null;
   decision: string;
 }
 
@@ -618,14 +617,6 @@ export function SecurityView({
             <span>
               <small>Device</small>
               <b>{attempt.device}</b>
-            </span>
-            <span>
-              <small>Bot score</small>
-              <b>
-                {attempt.botScore === null
-                  ? "Not read"
-                  : attempt.botScore.toFixed(2)}
-              </b>
             </span>
             <span>
               <small>Didit decision</small>
