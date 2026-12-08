@@ -28,11 +28,11 @@
     "check:unused-files": "knip --include files"
   },
   "dependencies": {
-    "@didit-protocol/auth": "0.2.0",
-    "@didit-protocol/auth-nextjs": "0.2.0",
-    "@didit-protocol/auth-react": "0.2.0",
-    "@didit-protocol/sdk-web": "0.6.0",
-    "@didit-protocol/signals": "0.2.0",
+    "@didit-protocol/auth": "0.3.0",
+    "@didit-protocol/auth-nextjs": "0.3.0",
+    "@didit-protocol/auth-react": "0.3.0",
+    "@didit-protocol/sdk-web": "0.7.0",
+    "@didit-protocol/signals": "0.3.0",
     "@radix-ui/react-popover": "^1.1.0",
     "@radix-ui/react-slot": "^1.1.1",
     "class-variance-authority": "^0.7.1",
