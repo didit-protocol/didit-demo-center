@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { indexablePaths } from "../lib/seo";
+
 import legacyDescriptions from "./legacy-meta-descriptions.json";
 
 // DID-13358 owns the existing out-of-range descriptions. Any new or edited
