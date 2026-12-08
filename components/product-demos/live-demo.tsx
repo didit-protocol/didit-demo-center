@@ -250,17 +250,14 @@ export function LiveDemo({ demo }: { demo: Live }) {
                 id: device.persistentId.slice(0, 12),
                 meta: [device.firstVisit ? "First seen today" : "Seen before"],
               },
-              kpis: [
-                { label: "Bot score", value: String(device.botScore) },
-                ...(session.view.network
-                  ? [
-                      {
-                        label: "Network",
-                        value: session.view.network.label.split(" · ")[0],
-                      },
-                    ]
-                  : []),
-              ],
+              kpis: session.view.network
+                ? [
+                    {
+                      label: "Network",
+                      value: session.view.network.label.split(" · ")[0],
+                    },
+                  ]
+                : [],
               blocks: [],
               side: {
                 title: "Details",
@@ -274,7 +271,7 @@ export function LiveDemo({ demo }: { demo: Live }) {
               nav: [{ label: "All devices" }],
             }
           : null,
-        empty: "The device read-out needs signals, which this browser blocked.",
+        empty: "Device details are unavailable.",
       },
     ];
   }, [demo, device, live.events, session]);

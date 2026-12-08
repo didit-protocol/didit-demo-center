@@ -40,7 +40,6 @@ export interface KestrelConsoleInput {
   device: {
     persistentId: string;
     firstVisit: boolean;
-    botScore: number;
     browser: string;
     os: string;
   } | null;
@@ -336,13 +335,6 @@ function ruleRows(input: KestrelConsoleInput, focus: ActivityItem): RuleRow[] {
       detail: `KYC approved · ${input.account.amlHits ? "AML matches" : "AML clear"}`,
     });
   }
-  if (input.device && input.device.botScore < 0.5) {
-    rows.push({
-      state: "passed",
-      title: "Device",
-      detail: `${input.device.firstVisit ? "new" : "known"} device · human`,
-    });
-  }
 
   return rows.length
     ? rows
@@ -571,11 +563,6 @@ function devicePage(input: KestrelConsoleInput): RecordPage | null {
       meta: ["Didit signals fingerprint"],
     },
     kpis: [
-      {
-        label: "Bot score",
-        value: device.botScore.toFixed(2),
-        color: device.botScore < 0.5 ? "ok" : "no",
-      },
       {
         label: "Visits",
         value: device.firstVisit ? "First" : "Returning",
