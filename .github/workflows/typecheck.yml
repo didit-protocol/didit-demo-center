@@ -46,6 +46,9 @@ jobs:
       - name: Type check
         run: pnpm typecheck
 
+      - name: Lint
+        run: pnpm lint:check
+
       - name: Check unused files
         run: pnpm check:unused-files
 
