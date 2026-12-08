@@ -10,10 +10,75 @@ delete process.env.DIDIT_PUBLISHABLE_KEY;
 const { POST, GET } =
   await import("../app/api/product-demos/[id]/session/route.ts");
 const { NextRequest } = await import("next/server");
+const { productCard } = await import("../lib/product-demos/card.ts");
+const { FAMILIES, familyCounts } = await import("../lib/product-demos/define.ts");
 const { PRODUCT_DEMOS } = await import("../lib/product-demos/demos.ts");
 const { VISITOR_COOKIE } = await import("../lib/product-demos/server.ts");
 const { buildWithdrawalPayload, parseAmount, randomWallets } =
   await import("../lib/crypto-exchange/transactions.ts");
+
+test("hub product cards preserve family totals and expose duration only for live workflows", () => {
+  const familyIds = FAMILIES.map((family) => family.id);
+
+  fc.assert(
+    fc.property(
+      fc.subarray(PRODUCT_DEMOS),
+      (subset) => {
+        const cards = subset.map(productCard);
+        const counts = familyCounts(cards);
+
+        assert.equal(counts.all, cards.length);
+        assert.equal(
+          familyIds.reduce((sum, family) => sum + counts[family], 0),
+          cards.length,
+        );
+        for (const card of cards) {
+          assert.equal(card.duration !== null, card.status === "live");
+          assert.deepEqual(Object.keys(card).sort(), [
+            "blurb",
+            "duration",
+            "family",
+            "glyph",
+            "icon",
+            "id",
+            "status",
+            "title",
+          ]);
+        }
+      },
+    ),
+  );
+});
+
+test("unknown product demo IDs are rejected with 404 and zero upstream calls", async (t) => {
+  const knownIds = new Set(PRODUCT_DEMOS.map((demo) => demo.id));
+  const upstream = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("unexpected upstream call");
+  });
+
+  await fc.assert(
+    fc.asyncProperty(
+      fc.stringMatching(/^[a-z0-9-]{1,32}$/),
+      async (unknownId) => {
+        fc.pre(!knownIds.has(unknownId));
+        upstream.mock.resetCalls();
+        const res = await POST(
+          new NextRequest(
+            `http://localhost/api/product-demos/${unknownId}/session`,
+            {
+              method: "POST",
+              body: JSON.stringify({}),
+            },
+          ),
+          { params: Promise.resolve({ id: unknownId }) },
+        );
+        assert.equal(res.status, 404);
+        assert.equal(upstream.mock.callCount(), 0);
+      },
+    ),
+    { numRuns: 50 },
+  );
+});
 
 test("withdrawal presets preserve the amount, asset and selected destination on the transfer", () => {
   fc.assert(
