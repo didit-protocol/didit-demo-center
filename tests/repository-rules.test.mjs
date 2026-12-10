@@ -89,9 +89,9 @@ test("public copy accepts company names and rejects upstream brands", () => {
 
 function* publicTextFiles(dir) {
   for (const file of readdirSync(dir, { recursive: true })) {
-    if (!/\.(?:[cm]?[jt]sx?|json|mdx?|txt|html|svg|css)$/i.test(file))
-      continue;
+    if (!/\.(?:[cm]?[jt]sx?|json|mdx?|txt|html|svg|css)$/i.test(file)) continue;
     const path = join(dir, file);
+
     if (statSync(path).isFile()) yield path;
   }
 }
