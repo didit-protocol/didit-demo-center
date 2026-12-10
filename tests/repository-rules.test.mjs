@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import {
   lstatSync,
+  mkdirSync,
+  mkdtempSync,
   readFileSync,
   readlinkSync,
   readdirSync,
+  rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import "./helpers/register.mjs";
@@ -82,6 +87,28 @@ test("public copy accepts company names and rejects upstream brands", () => {
   }
 });
 
+function* publicTextFiles(dir) {
+  for (const file of readdirSync(dir, { recursive: true })) {
+    if (!/\.(?:[cm]?[jt]sx?|json|mdx?|txt|html|svg|css)$/i.test(file)) continue;
+    const path = join(dir, file);
+
+    if (statSync(path).isFile()) yield path;
+  }
+}
+
+test("brand scan includes static text and source inside a .txt route directory", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "brand-scan-"));
+
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const routeDir = join(root, "llms.txt");
+
+  mkdirSync(routeDir);
+  const files = [join(root, "about.txt"), join(routeDir, "route.ts")];
+
+  for (const file of files) writeFileSync(file, "");
+  assert.deepEqual([...publicTextFiles(root)].sort(), files.sort());
+});
+
 test("public source and static text contain no upstream brands", () => {
   const hits = [];
   for (const dir of [
@@ -94,10 +121,7 @@ test("public source and static text contain no upstream brands", () => {
     "public",
     "vendor",
   ]) {
-    for (const file of readdirSync(dir, { recursive: true })) {
-      if (!/\.(?:[cm]?[jt]sx?|json|mdx?|txt|html|svg|css)$/i.test(file))
-        continue;
-      const path = join(dir, file);
+    for (const path of publicTextFiles(dir)) {
       if (upstream.test(readFileSync(path, "utf8"))) hits.push(path);
     }
   }
