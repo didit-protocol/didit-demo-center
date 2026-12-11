@@ -102,6 +102,7 @@ test("creating a link sends the demo's vendor_data and allowed origin, then asks
   assert.equal(sent.end_user.reference, ALICE);
   assert.deepEqual(sent.allowed_origins, ["https://demos.didit.me"]);
   assert.equal(sent.country, "GBR");
+  assert.deepEqual(sent.sandbox, { switches: [] });
   assert.equal(calls[0].init.headers["x-api-key"], "k-123");
   assert.equal(calls[1].init.headers["x-api-key"], undefined);
   assert.equal(answer.body.frame_id, "frm_abcdefgh12");
@@ -174,4 +175,40 @@ test("a 2xx answer without a body is a 502, never a success", async () => {
 
   assert.equal((await server.createBankLink(request, "https://demos.didit.me", ALICE, env)).status, 502);
   assert.equal((await server.readConnection(UUID, ALICE, env)).status, 502);
+});
+
+test("a request without a visitor never reaches Didit", async () => {
+  const { calls, env } = recorder(() => ({ status: 200, body: {} }));
+
+  for (const read of [server.readBankLink, server.readConnection, server.readBankSession]) {
+    assert.equal((await read(UUID, null, env)).status, 404);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("a malformed balance or transaction list is unavailable, not empty", async () => {
+  const account = "11111111-2222-4333-8444-555555555555";
+  const { env } = recorder((url) => {
+    if (url.endsWith(`/connections/${UUID}/`)) {
+      return { status: 200, body: { id: UUID, vendor_data: `bank-demo-${ALICE}-1`, environment: "sandbox", institution: { name: "Test Bank" } } };
+    }
+    if (url.endsWith("/accounts/")) return { status: 200, body: { items: [{ id: account }] } };
+
+    return { status: 200, body: { unexpected: true } };
+  });
+  const answer = await server.readConnection(UUID, ALICE, env);
+
+  assert.equal(answer.body.accounts[0].balances_unavailable, true);
+  assert.equal(answer.body.accounts[0].transactions_unavailable, true);
+});
+
+test("a workflow decision names the connections it produced, for its owner only", async () => {
+  const { env } = recorder(() => ({
+    status: 200,
+    body: { vendor_data: `bank-demo-${ALICE}-9`, status: "Approved", bank_verifications: [{ connection_id: UUID }, { connection_id: "x" }] },
+  }));
+  const own = await server.readBankSession(UUID, ALICE, env);
+
+  assert.deepEqual(own.body.connection_ids, [UUID]);
+  assert.equal((await server.readBankSession(UUID, BOB, env)).status, 404);
 });

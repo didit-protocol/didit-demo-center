@@ -86,19 +86,22 @@ function accountLabel(account: BankAccount) {
 }
 
 export function BankConnected({ connections }: { connections: BankConnection[] }) {
-  const names = new Set(
-    connections.flatMap((item) => item.accounts.map((account) => account.holder_name)).filter(Boolean),
-  );
+  const accounts = connections.flatMap((item) => item.accounts);
+  const names = new Set(accounts.map((account) => account.holder_name));
   // One shared heading only when every account names the same holder.
-  const holder = names.size === 1 ? [...names][0] : null;
+  const holder =
+    accounts.length > 0 && names.size === 1 && accounts[0].holder_name
+      ? accounts[0].holder_name
+      : null;
+  const shared = holder !== null;
 
   return (
     <div className="bk-result" data-testid="bank-result">
       <div className="bk-holder">
         <ShieldCheck aria-hidden size={18} />
         <span>
-          <small>{names.size > 1 ? "Holders" : "Verified holder"}</small>
-          <b>{holder ?? (names.size > 1 ? "Shown on each account" : "Holder not shared")}</b>
+          <small>{shared ? "Verified holder" : "Holders"}</small>
+          <b>{holder ?? "Shown on each account"}</b>
         </span>
         <em>
           {connections.length} {connections.length === 1 ? "connection" : "connections"}
@@ -133,7 +136,7 @@ export function BankConnected({ connections }: { connections: BankConnection[] }
                   <b>{accountLabel(account)}</b>
                   <small>
                     {(account.type ?? "account").replace(/_/g, " ")}
-                    {names.size > 1 && account.holder_name ? ` · ${account.holder_name}` : ""}
+                    {shared ? "" : ` · ${account.holder_name ?? "Holder not shared"}`}
                   </small>
                 </span>
                 <strong>

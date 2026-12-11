@@ -14,6 +14,6 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   return bankAnswer(
-    await readConnection((await params).id, visitorOf(request, false).id),
+    await readConnection((await params).id, (await visitorOf(request, false)).id),
   );
 }

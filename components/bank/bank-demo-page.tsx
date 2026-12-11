@@ -46,28 +46,71 @@ async function readJson(url: string) {
 
 type Settled =
   | { kind: "connection"; id: string }
-  | { kind: "pending" }
+  | { kind: "syncing" }
+  | { kind: "unfinished" }
   | { kind: "ended"; message: string };
 
-/** The connection a link produced; the link may need a moment to settle. */
+/** The connection a link produced; a finished link may need a moment to settle. */
 async function settleLink(linkId: string, known: string | null): Promise<Settled> {
   if (known) return { kind: "connection", id: known };
+
+  let status: string | null = null;
 
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const { ok, data } = await readJson(
       `/api/bank/links/${encodeURIComponent(linkId)}`,
     );
 
-    if (ok && data?.connection_id) {
+    if (!ok) {
+      return { kind: "ended", message: "That bank link could not be found." };
+    }
+    if (data?.connection_id) {
       return { kind: "connection", id: data.connection_id as string };
     }
-    if (ok && (data?.status === "failed" || data?.status === "cancelled" || data?.status === "expired")) {
+    status = typeof data?.status === "string" ? data.status : null;
+    if (status === "failed" || status === "cancelled" || status === "expired") {
       return { kind: "ended", message: "The link ended before a bank was connected." };
     }
+    // Only a completed link is worth waiting for.
+    if (status !== "completed") return { kind: "unfinished" };
     await new Promise((resolve) => setTimeout(resolve, 1200));
   }
 
-  return { kind: "pending" };
+  return { kind: "syncing" };
+}
+
+const KEPT_KEY = "didit-bank-demo-connections";
+
+/** The connections already shown, so a full-page bank hop does not lose them. */
+function keepConnections(ids: string[], multiple: boolean) {
+  try {
+    window.sessionStorage.setItem(KEPT_KEY, JSON.stringify({ ids, multiple }));
+  } catch {
+    // Storage can be unavailable.
+  }
+}
+
+function keptConnections(): { ids: string[]; multiple: boolean } {
+  try {
+    const value = JSON.parse(window.sessionStorage.getItem(KEPT_KEY) ?? "null");
+
+    if (value && Array.isArray(value.ids)) {
+      return {
+        ids: value.ids.filter((id: unknown) => typeof id === "string"),
+        multiple: value.multiple !== false,
+      };
+    }
+  } catch {
+    // Falls through to nothing kept.
+  }
+
+  return { ids: [], multiple: true };
+}
+
+async function fetchConnection(id: string): Promise<BankConnection | null> {
+  const { ok, data } = await readJson(`/api/bank/connections/${encodeURIComponent(id)}`);
+
+  return ok && data?.institution ? (data as BankConnection) : null;
 }
 
 interface WorkflowResult {
@@ -84,11 +127,15 @@ export function BankDemoPage() {
   const [modal, setModal] = React.useState(false);
   const [connections, setConnections] = React.useState<BankConnection[]>([]);
   const [workflow, setWorkflow] = React.useState<WorkflowResult | null>(null);
+  const [workflowRetry, setWorkflowRetry] = React.useState<string | null>(null);
   const [syncing, setSyncing] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [starting, setStarting] = React.useState(false);
   // A finished link whose data could not be read yet: retried, never reconnected.
   const [retry, setRetry] = React.useState<{ linkId: string; connectionId: string | null } | null>(null);
+
+  const connectButton = React.useRef<HTMLButtonElement>(null);
+  const resultHeading = React.useRef<HTMLHeadingElement>(null);
 
   const linkMode = mode === "link";
   const emailValid = !linkMode || !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -113,39 +160,41 @@ export function BankDemoPage() {
       try {
         const settled = await settleLink(linkId, known);
 
-        if (settled.kind === "ended") {
+        if (settled.kind === "ended" || settled.kind === "unfinished") {
           keepPending(null);
           setRetry(null);
-          setNotice(settled.message);
-
-          return;
-        }
-        if (settled.kind === "pending") {
-          setRetry({ linkId, connectionId: null });
-          setNotice("The bank was connected, but its data is not ready yet.");
-
-          return;
-        }
-
-        const { ok, data } = await readJson(
-          `/api/bank/connections/${encodeURIComponent(settled.id)}`,
-        );
-
-        if (!ok || !data?.institution) {
-          setRetry({ linkId, connectionId: settled.id });
           setNotice(
-            (data && typeof data.error === "string" && data.error) ||
-              "The connection could not be read.",
+            settled.kind === "ended"
+              ? settled.message
+              : "The bank connection was not finished. Connect again when you are ready.",
           );
+
+          return;
+        }
+        if (settled.kind === "syncing") {
+          setRetry({ linkId, connectionId: null });
+          setNotice("The bank is connected, but its data is not ready yet.");
+
+          return;
+        }
+
+        const connection = await fetchConnection(settled.id);
+
+        if (!connection) {
+          setRetry({ linkId, connectionId: settled.id });
+          setNotice("The connection could not be read.");
 
           return;
         }
         keepPending(null);
         setRetry(null);
         setConnections((current) => {
-          const rest = current.filter((item) => item.id !== data.id);
+          const rest = current.filter((item) => item.id !== connection.id);
+          const next = multiple ? [...rest, connection] : [connection];
 
-          return multiple ? [...rest, data] : [data];
+          keepConnections(next.map((item) => item.id), multiple);
+
+          return next;
         });
       } catch {
         setRetry({ linkId, connectionId: known });
@@ -157,14 +206,62 @@ export function BankDemoPage() {
     [multiple],
   );
 
-  // Back from a full-page bank hop: read the link this visitor left pending.
+  // Back from a full-page bank hop: restore the connections already shown,
+  // then read the link this visitor left pending.
   React.useEffect(() => {
-    const id = pendingLink();
+    const kept = keptConnections();
 
-    if (id) void load(id, null);
+    setMultiple(kept.multiple);
+    void (async () => {
+      if (kept.ids.length) {
+        setSyncing(true);
+        const restored = (await Promise.all(kept.ids.map(fetchConnection))).filter(
+          (item): item is BankConnection => item !== null,
+        );
+
+        setConnections(restored);
+        setSyncing(false);
+      }
+
+      const id = pendingLink();
+
+      if (id) await load(id, null);
+    })();
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** The decision of a finished workflow session and the banks it connected. */
+  async function readWorkflow(sessionId: string) {
+    setWorkflowRetry(sessionId);
+    setSyncing(true);
+    try {
+      const { ok, data } = await readJson(
+        `/api/bank/sessions/${encodeURIComponent(sessionId)}`,
+      );
+
+      if (!ok || !data) {
+        setNotice("The workflow decision is not available yet.");
+
+        return;
+      }
+
+      const found = await Promise.all(
+        (Array.isArray(data.connection_ids) ? data.connection_ids : []).map(
+          (id: string) => fetchConnection(id),
+        ),
+      );
+
+      setWorkflowRetry(null);
+      setWorkflow({ sessionId, status: String(data.status ?? "Unknown") });
+      setConnections(found.filter((item): item is BankConnection => item !== null));
+      setNotice(null);
+    } catch {
+      setNotice("The workflow decision could not be read.");
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   async function connect() {
     if (!canStart) return;
@@ -192,7 +289,7 @@ export function BankDemoPage() {
 
       const result = await openVerification(data.url);
 
-      if (result.type !== "completed" || !result.session?.sessionId) {
+      if (result.type !== "completed") {
         setNotice(
           result.type === "cancelled"
             ? "Workflow Bank Verification was cancelled."
@@ -201,15 +298,7 @@ export function BankDemoPage() {
 
         return;
       }
-
-      const { ok, data: decision } = await readJson(
-        `/api/bank/sessions/${encodeURIComponent(result.session.sessionId)}`,
-      );
-
-      setWorkflow({
-        sessionId: result.session.sessionId,
-        status: ok && decision?.status ? String(decision.status) : String(result.session.status),
-      });
+      await readWorkflow(String(data.session_id));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Session failed.");
     } finally {
@@ -320,6 +409,7 @@ export function BankDemoPage() {
 
         <button
           className="bk-btn bk-btn-primary bk-cta"
+          ref={connectButton}
           data-testid="bank-connect"
           disabled={!canStart}
           type="button"
@@ -331,6 +421,19 @@ export function BankDemoPage() {
         {notice ? (
           <p className="bk-notice" role="status">
             {notice}
+            {workflowRetry && !retry ? (
+              <>
+                {" "}
+                <button
+                  className="bk-link"
+                  disabled={syncing}
+                  type="button"
+                  onClick={() => void readWorkflow(workflowRetry)}
+                >
+                  Retry
+                </button>
+              </>
+            ) : null}
             {retry ? (
               <>
                 {" "}
@@ -350,7 +453,9 @@ export function BankDemoPage() {
 
       <section aria-labelledby="bk-live" className="bk-card">
         <div className="bk-card-h">
-          <h2 id="bk-live">Live result</h2>
+          <h2 id="bk-live" ref={resultHeading} tabIndex={-1}>
+            Live result
+          </h2>
           {connected && !syncing ? (
             <button className="bk-btn" disabled={!canStart} type="button" onClick={connect}>
               <Plus aria-hidden size={15} /> Connect another bank
@@ -374,10 +479,16 @@ export function BankDemoPage() {
           onClose={() => {
             keepPending(null);
             setModal(false);
+            // The trigger is enabled again once the modal is gone.
+            window.setTimeout(
+              () => (connectButton.current ?? resultHeading.current)?.focus(),
+              0,
+            );
           }}
           onCreated={(linkId) => keepPending(linkId)}
           onSuccess={(result) => {
             setModal(false);
+            window.setTimeout(() => resultHeading.current?.focus(), 0);
             void load(result.linkId ?? pendingLink() ?? "", result.connectionId);
           }}
         />

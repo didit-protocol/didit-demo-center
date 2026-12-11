@@ -29,7 +29,6 @@ export const DOC_PATHS = {
   sandbox: "integration/sandbox-testing",
   verificationStatuses: "integration/verification-statuses",
   bankVerification: "getting-started/bank-verification-pricing",
-  bankAccountCheck: "standalone-apis/bank-account-check",
 } as const;
 
 export const DOC_LINKS = Object.fromEntries(

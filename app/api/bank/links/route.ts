@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 
 import { parseLinkRequest } from "@/lib/bank/config";
-import { bankAnswer, SITE_ORIGIN, visitorOf } from "@/lib/bank/route";
+import { bankAnswer, fromThisSite, SITE_ORIGIN, visitorOf } from "@/lib/bank/route";
 import { createBankLink } from "@/lib/bank/server";
 
 export const dynamic = "force-dynamic";
@@ -13,13 +13,20 @@ export const dynamic = "force-dynamic";
  * signed cookie and may only be embedded on this site.
  */
 export async function POST(request: NextRequest) {
+  if (!fromThisSite(request)) {
+    return bankAnswer({
+      status: 403,
+      body: { error: "Bank Link can only be started from this site." },
+    });
+  }
+
   const parsed = parseLinkRequest(await request.json().catch(() => null));
 
   if (!parsed.ok) {
     return bankAnswer({ status: 400, body: { error: parsed.message } });
   }
 
-  const visitor = visitorOf(request, true);
+  const visitor = await visitorOf(request, true);
 
   if (!visitor.id) {
     return bankAnswer({

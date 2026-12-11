@@ -35,7 +35,8 @@ const obj = (value: unknown): Json =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Json)
     : {};
-const list = (value: unknown): Json[] => {
+/** The items of a list answer, or null when the answer is not a list. */
+const list = (value: unknown): Json[] | null => {
   const page = obj(value);
   const items = Array.isArray(value)
     ? value
@@ -43,9 +44,9 @@ const list = (value: unknown): Json[] => {
       ? page.items
       : Array.isArray(page.results)
         ? page.results
-        : [];
+        : null;
 
-  return items.map(obj);
+  return items ? items.map(obj) : null;
 };
 const str = (value: unknown): string | null =>
   typeof value === "string" && value ? value : null;
@@ -85,6 +86,9 @@ export async function createBankLink(
     },
     redirect_url: `${origin}/bank`,
     allowed_origins: [origin],
+    // Didit refuses sandbox options on a live application, so a live
+    // application can never issue a link here, before any consent.
+    sandbox: { switches: [] },
     vendor_data: `${vendorPrefix(visitor)}${newId()}`,
   };
   const created = await callDidit<Json>("POST", "/v3/bank/links/", body, env);
@@ -178,11 +182,14 @@ async function readAccount(account: Json, env: DiditEnv) {
     ),
   ]);
 
+  const balanceRows = balances.ok ? list(obj(balances.data).balances) : null;
+  const transactionRows = transactions.ok ? list(transactions.data) : null;
+
   return {
-    balances: balances.ok ? list(obj(balances.data).balances) : [],
-    transactions: transactions.ok ? list(transactions.data) : [],
-    balancesFailed: !balances.ok,
-    transactionsFailed: !transactions.ok,
+    balances: balanceRows ?? [],
+    transactions: transactionRows ?? [],
+    balancesFailed: balanceRows === null,
+    transactionsFailed: transactionRows === null,
   };
 }
 
@@ -197,6 +204,7 @@ export async function readConnection(
   env: DiditEnv = serverEnv(),
 ): Promise<Answer> {
   if (!isUuid(id)) return failure(400, "That is not a connection id.");
+  if (!visitor) return failure(404, "Connection not found.");
 
   const connection = await callDidit<Json>(
     "GET",
@@ -237,8 +245,12 @@ export async function readConnection(
     );
   }
 
+  const accountRows = list(accountsAnswer.data);
+
+  if (!accountRows) return failure(502, "Didit answered with a malformed account list.");
+
   const accounts = await Promise.all(
-    list(accountsAnswer.data).map(async (account) => {
+    accountRows.map(async (account) => {
       const detail = await readAccount(account, env);
 
       return {
@@ -296,6 +308,7 @@ export async function readBankLink(
   env: DiditEnv = serverEnv(),
 ): Promise<Answer> {
   if (!isUuid(id)) return failure(400, "That is not a link id.");
+  if (!visitor) return failure(404, "Link not found.");
 
   const link = await callDidit<Json>(
     "GET",
@@ -382,6 +395,7 @@ export async function readBankSession(
   env: DiditEnv = serverEnv(),
 ): Promise<Answer> {
   if (!isUuid(id)) return failure(400, "That is not a session id.");
+  if (!visitor) return failure(404, "Session not found.");
 
   const decision = await callDidit<Json>(
     "GET",
@@ -401,8 +415,19 @@ export async function readBankSession(
     return failure(404, "Session not found.");
   }
 
+  const banks = Array.isArray(decision.data.bank_verifications)
+    ? decision.data.bank_verifications.map(obj)
+    : [];
+  const connectionIds = banks
+    .map((bank) => str(bank.connection_id))
+    .filter((value): value is string => isUuid(value));
+
   return {
     status: 200,
-    body: { session_id: id, status: str(decision.data.status) },
+    body: {
+      session_id: id,
+      status: str(decision.data.status),
+      connection_ids: connectionIds,
+    },
   };
 }

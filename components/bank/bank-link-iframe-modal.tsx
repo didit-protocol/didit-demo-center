@@ -183,10 +183,9 @@ export function BankLinkIframeModal({
     return () => window.clearTimeout(timer);
   }, [phase, loaded]);
 
-  // Escape closes; the page behind is inert, so focus stays in the dialog and
-  // returns to the button that opened it.
+  // The page behind is inert, so focus stays in the dialog; the page puts it
+  // back on its own trigger when the dialog closes.
   React.useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
     const page = document.querySelector(".bk");
 
     page?.setAttribute("inert", "");
@@ -194,7 +193,6 @@ export function BankLinkIframeModal({
 
     return () => {
       page?.removeAttribute("inert");
-      opener?.focus?.();
     };
   }, []);
 
@@ -202,6 +200,23 @@ export function BankLinkIframeModal({
   React.useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") latest.current.onClose();
+      if (event.key !== "Tab" || !dialog.current) return;
+
+      // Wrap Tab inside the dialog (close button, the frame, retry buttons).
+      const items = Array.from(
+        dialog.current.querySelectorAll<HTMLElement>("button, a[href], iframe"),
+      );
+      const first = items[0];
+      const last = items[items.length - 1];
+
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     const overflow = document.body.style.overflow;
 

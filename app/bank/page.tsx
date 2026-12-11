@@ -4,6 +4,7 @@ import Link from "next/link";
 import "@/styles/demos/bank.css";
 
 import { BankDemoPage } from "@/components/bank/bank-demo-page";
+import { siteConfig } from "@/config/site";
 import { DOC_PATHS, docs } from "@/lib/docs";
 import { HUB_AND_INDUSTRY_DEMOS } from "@/lib/seo";
 
@@ -27,15 +28,15 @@ export default function BankPage() {
         <p className="bk-lede">
           This demo uses Didit Bank Verification and Bank Link: connect one or
           several banks in an embedded iframe, then see the verified holder,
-          accounts, balances and recent transactions Didit returns. Read the{" "}
+          accounts, balances and recent transactions Didit returns. Read about{" "}
+          <a href={`${siteConfig.links.website}/products/bank-verification`} rel="noreferrer" target="_blank">
+            Didit Bank Verification
+          </a>{" "}
+          and its{" "}
           <a href={docs(DOC_PATHS.bankVerification)} rel="noreferrer" target="_blank">
-            Bank Verification guide
-          </a>{" "}
-          and the{" "}
-          <a href={docs(DOC_PATHS.bankAccountCheck)} rel="noreferrer" target="_blank">
-            Bank Account Check API
-          </a>{" "}
-          for the products behind it.
+            pricing and API guide
+          </a>
+          .
         </p>
         <BankDemoPage />
       </main>
