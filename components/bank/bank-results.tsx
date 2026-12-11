@@ -22,15 +22,19 @@ export interface BankAccount {
   transactions: BankTransaction[];
 }
 
-export interface WorkflowSummary {
+export interface WorkflowStep {
   status: string | null;
   method: string | null;
   ownership_result: string | null;
   institution: string | null;
-  account_last4: string | null;
-  balances: boolean;
-  transactions: boolean;
+  account: string | null;
+  collected: string[];
   not_collected: string[];
+}
+
+export interface WorkflowResult {
+  status: string | null;
+  steps: WorkflowStep[];
 }
 
 const METHOD_LABEL: Record<string, string> = {
@@ -41,30 +45,28 @@ const METHOD_LABEL: Record<string, string> = {
   none: "Continued without a bank",
 };
 
-/** The decision of one workflow Bank Verification run. */
-export function BankWorkflowResult({ summary }: { summary: WorkflowSummary }) {
+function StepRows({ step }: { step: WorkflowStep }) {
   const rows: [string, string][] = [
-    ["Decision", summary.status ?? "Unknown"],
-    ["Method", METHOD_LABEL[summary.method ?? ""] ?? summary.method ?? "Not evaluated"],
-    ["Ownership", summary.ownership_result ?? "Not available"],
+    ["Decision", step.status ?? "Unknown"],
+    ["Method", METHOD_LABEL[step.method ?? ""] ?? step.method ?? "Not evaluated"],
+    ["Ownership", step.ownership_result ?? "Not available"],
     [
       "Account",
-      [summary.institution, summary.account_last4 ? `•••• ${summary.account_last4}` : null]
-        .filter(Boolean)
-        .join(" · ") || "Not shared",
+      [step.institution, step.account].filter(Boolean).join(" · ") || "Not shared",
     ],
     [
       "Financial data",
-      summary.not_collected.length
-        ? `Not collected: ${summary.not_collected.join(", ")}`
-        : summary.balances || summary.transactions
-          ? "Collected"
-          : "Not requested",
+      [
+        step.collected.length ? `Collected: ${step.collected.join(", ")}` : null,
+        step.not_collected.length ? `Not collected: ${step.not_collected.join(", ")}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ") || "None returned",
     ],
   ];
 
   return (
-    <dl className="bk-wf" data-testid="bank-workflow-result">
+    <dl className="bk-wf">
       {rows.map(([label, value]) => (
         <div key={label}>
           <dt>{label}</dt>
@@ -72,6 +74,27 @@ export function BankWorkflowResult({ summary }: { summary: WorkflowSummary }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** The decision of one workflow run: every Bank Verification step that ran. */
+export function BankWorkflowResult({ result }: { result: WorkflowResult }) {
+  return (
+    <div className="bk-result" data-testid="bank-workflow-result">
+      <p className="bk-notice">
+        Session status: <b>{result.status ?? "Unknown"}</b>
+      </p>
+      {result.steps.length === 0 ? (
+        <p className="bk-none">Bank verification did not run.</p>
+      ) : (
+        result.steps.map((step, index) => (
+          <section key={index} className="bk-inst">
+            {result.steps.length > 1 ? <b>Bank verification {index + 1}</b> : null}
+            <StepRows step={step} />
+          </section>
+        ))
+      )}
+    </div>
   );
 }
 

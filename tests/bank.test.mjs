@@ -72,11 +72,11 @@ test("only well-formed frame messages are read", () => {
   assert.equal(config.parseFrameMessage("x"), null);
 });
 
-function recorder(answer) {
+function recorder(answer, key = "k-123") {
   const calls = [];
   const env = {
     apiBase: "https://api.test",
-    apiKey: "k-123",
+    apiKey: key,
     fetch: async (url, init) => {
       calls.push({ url, init });
       const { status, body } = answer(url, init);
@@ -206,42 +206,104 @@ test("a malformed balance or transaction list is unavailable, not empty", async 
   assert.equal(answer.body.accounts[0].transactions_unavailable, true);
 });
 
-test("a workflow decision is summarised from the documented bank_verifications shape, for its owner only", async () => {
-  const { env } = recorder(() => ({
-    status: 200,
-    body: {
-      vendor_data: `bank-demo-${ALICE}-9`,
-      status: "Approved",
-      bank_verifications: [
-        {
-          node_id: "feature_bank_verification",
-          status: "Approved",
-          method: "account_lookup",
-          ownership: { result: "match", method: "exact" },
-          account: { institution_name: "Test Bank", iban: "ES9121000418450200051332" },
-          financial_data: { balances: null, transactions: null, not_collected: ["balances", "transactions"] },
-        },
-      ],
-    },
-  }));
-  const own = await server.readBankSession(UUID, ALICE, env);
+const decision = (steps, status = "Approved") => ({
+  status: 200,
+  body: { vendor_data: `bank-demo-${ALICE}-9`, status, bank_verifications: steps },
+});
 
-  assert.equal(own.body.method, "account_lookup");
-  assert.equal(own.body.ownership_result, "match");
-  assert.equal(own.body.account_last4, "1332");
-  assert.deepEqual(own.body.not_collected, ["balances", "transactions"]);
-  assert.equal(JSON.stringify(own.body).includes("ES9121000418450200051332"), false);
+test("a workflow decision is summarised from the documented bank_verifications shape, for its owner only", async () => {
+  const { env } = recorder(() =>
+    decision([
+      {
+        node_id: "feature_bank_verification",
+        status: "Approved",
+        method: "open_banking",
+        ownership: { result: "match", method: "exact" },
+        connection: { institution_name: "Test Bank" },
+        account: { iban_masked: "ES91 **** 1332" },
+        financial_data: { balances: null, transactions: null, income: { monthly: 1 }, not_collected: ["transactions"] },
+      },
+    ]),
+  );
+  const own = await server.readBankSession(UUID, ALICE, env);
+  const step = own.body.steps[0];
+
+  assert.equal(own.body.terminal, true);
+  assert.equal(step.method, "open_banking");
+  assert.equal(step.ownership_result, "match");
+  assert.equal(step.institution, "Test Bank");
+  assert.equal(step.account, "ES91 **** 1332");
+  assert.deepEqual(step.collected, ["income"]);
+  assert.deepEqual(step.not_collected, ["transactions"]);
   assert.equal((await server.readBankSession(UUID, BOB, env)).status, 404);
 });
 
-test("a workflow session is only created on a sandbox application", async () => {
-  const live = recorder((url) =>
-    url.endsWith("/v3/bank/links/") ? { status: 400, body: { detail: "sandbox" } } : { status: 200, body: { session_id: UUID, url: "https://verify.didit.me/x" } },
+test("a terminal workflow with no bank step, and one with two, are both answered", async () => {
+  const none = recorder(() => decision([], "Declined"));
+  const two = recorder(() => decision([{ status: "Approved", method: "account_lookup" }, { status: "Declined", method: "open_banking" }]));
+  const running = recorder(() => decision([], "In Progress"));
+
+  const a = await server.readBankSession(UUID, ALICE, none.env);
+  const b = await server.readBankSession(UUID, ALICE, two.env);
+  const c = await server.readBankSession(UUID, ALICE, running.env);
+
+  assert.equal(a.status, 200);
+  assert.deepEqual([a.body.terminal, a.body.steps.length], [true, 0]);
+  assert.equal(b.body.steps.length, 2);
+  assert.deepEqual([c.body.terminal, c.body.steps.length], [false, 0]);
+});
+
+const sandboxAnswer = (url) =>
+  url.endsWith("/v3/bank/links/")
+    ? { status: 201, body: { id: UUID } }
+    : url.endsWith("/cancel/")
+      ? { status: 200, body: {} }
+      : { status: 200, body: { session_id: UUID, url: "https://verify.didit.me/x" } };
+
+test("the sandbox check is per credential, sends no Bank Link registration and never caches a doubt", async () => {
+  const sandbox = recorder(sandboxAnswer, "sandbox-key");
+  const created = await server.createBankSession("https://demos.didit.me", UUID, ALICE, sandbox.env, () => "abc");
+  const probe = JSON.parse(sandbox.calls[0].init.body);
+
+  assert.equal(created.status, 200);
+  assert.equal("redirect_url" in probe, false);
+  assert.equal("allowed_origins" in probe, false);
+  assert.deepEqual(probe.sandbox, { switches: [] });
+
+  // A live key in the same process is verified on its own, not waved through.
+  const live = recorder(
+    (url) => (url.endsWith("/v3/bank/links/") ? { status: 400, body: { sandbox: ["Not a sandbox application."] } } : sandboxAnswer(url)),
+    "live-key",
   );
   const refused = await server.createBankSession("https://demos.didit.me", UUID, ALICE, live.env, () => "abc");
 
   assert.equal(refused.status, 403);
   assert.equal(live.calls.some((call) => call.url.endsWith("/v3/session/")), false);
+
+  // A configuration or upstream error is not "live": it is asked again.
+  const broken = recorder(() => ({ status: 500, body: { detail: "boom" } }), "other-key");
+  const unknown = await server.createBankSession("https://demos.didit.me", UUID, ALICE, broken.env, () => "abc");
+
+  assert.equal(unknown.status, 503);
+  assert.equal(broken.calls.some((call) => call.url.endsWith("/v3/session/")), false);
+});
+
+test("a resumed frame carries the code, never the token", () => {
+  const url = new URL(
+    config.frameAddress({ origin: "https://verify.didit.me", frameId: "frm_abc12345", resumeCode: "rsc_x.y", parentOrigin: "https://demos.didit.me", instanceId: "i-1" }),
+  );
+
+  assert.match(url.hash, /resume_code=rsc_x\.y/);
+  assert.match(url.hash, /resume=1/);
+  assert.equal(url.hash.includes("t="), false);
+});
+
+test("a resume code is checked before the frame policy is asked", async () => {
+  const { calls, env } = recorder(() => ({ status: 200, body: { valid: true, frame_id: "frm_abcdefgh12" } }));
+
+  assert.equal((await server.frameForResume("../../x", env)).status, 400);
+  assert.equal(calls.length, 0);
+  assert.equal((await server.frameForResume("rsc_abcdefgh.ijklmnop", env)).body.frame_id, "frm_abcdefgh12");
 });
 
 test("the bank window handoff is read from the frame's messages", () => {

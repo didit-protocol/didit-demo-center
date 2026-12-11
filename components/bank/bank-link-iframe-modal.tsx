@@ -29,6 +29,37 @@ export interface BankLinkParams {
 /** How long the hosted page may take to say it is ready. */
 const READY_TIMEOUT_MS = 20_000;
 
+/** The record a blocked-popup redirect leaves, and what the return brings back. */
+export interface BankResume {
+  code: string;
+  origin: string;
+  instanceId: string;
+}
+
+const RESUME_RECORD = "didit-bank-demo-resume";
+
+export function saveResumeRecord(record: { origin: string; instanceId: string }) {
+  try {
+    window.sessionStorage.setItem(RESUME_RECORD, JSON.stringify(record));
+  } catch {
+    // Without storage the return falls back to reading the pending link.
+  }
+}
+
+export function takeResumeRecord(): { origin: string; instanceId: string } | null {
+  try {
+    const value = JSON.parse(window.sessionStorage.getItem(RESUME_RECORD) ?? "null");
+
+    window.sessionStorage.removeItem(RESUME_RECORD);
+
+    return value && typeof value.origin === "string" && typeof value.instanceId === "string"
+      ? value
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface BankLinkResult {
   linkId: string | null;
   connectionIds: string[];
@@ -37,16 +68,18 @@ export interface BankLinkResult {
 type Phase =
   | { kind: "creating" }
   | { kind: "loading"; src: string; origin: string }
-  | { kind: "error"; message: string; cancelled?: boolean }
-  | { kind: "blocked"; href: string };
+  | { kind: "error"; message: string; cancelled?: boolean };
 
 export function BankLinkIframeModal({
   params,
+  resume,
   onCreated,
   onSuccess,
   onClose,
 }: {
   params: BankLinkParams;
+  /** Set when the visitor comes back from a full-page bank hop: no new link. */
+  resume?: BankResume | null;
   /** The link exists: the page keeps its id in case the bank hop leaves the page. */
   onCreated: (linkId: string) => void;
   onSuccess: (result: BankLinkResult) => void;
@@ -56,7 +89,6 @@ export function BankLinkIframeModal({
   const [loaded, setLoaded] = React.useState(false);
   const [attempt, setAttempt] = React.useState(0);
   const frame = React.useRef<HTMLIFrameElement>(null);
-  const hostedUrl = React.useRef<string>("");
   const instanceId = React.useRef<string>("");
   const popup = React.useRef<{ window: Window; requestId: string; timer: number } | null>(null);
   const done = React.useRef(false);
@@ -74,6 +106,37 @@ export function BankLinkIframeModal({
     setPhase({ kind: "creating" });
     void (async () => {
       try {
+        if (resume) {
+          const answer = await fetch("/api/bank/frames", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ resume_code: resume.code }),
+            signal: controller.signal,
+          });
+          const frameData = await answer.json().catch(() => null);
+
+          if (!answer.ok || !frameData?.frame_id) {
+            throw new Error(
+              (frameData && typeof frameData.error === "string" && frameData.error) ||
+                "This bank step can no longer be resumed. Start again.",
+            );
+          }
+          instanceId.current = resume.instanceId;
+          setPhase({
+            kind: "loading",
+            origin: resume.origin,
+            src: frameAddress({
+              origin: resume.origin,
+              frameId: frameData.frame_id,
+              resumeCode: resume.code,
+              parentOrigin: window.location.origin,
+              instanceId: resume.instanceId,
+            }),
+          });
+
+          return;
+        }
+
         const response = await fetch("/api/bank/links", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -93,7 +156,6 @@ export function BankLinkIframeModal({
             "Bank Link can only be embedded on demos.didit.me. Open this page there.",
           );
         }
-        hostedUrl.current = data.hosted_url ?? "";
         instanceId.current = crypto.randomUUID();
         latest.current.onCreated(String(data.link_id));
         setPhase({
@@ -181,12 +243,15 @@ export function BankLinkIframeModal({
         // The person chose a bank: open its window now and say what happened.
         closePopup();
 
+        // A fresh window for every request, cut off from this tab while it is
+        // still blank: the bank needs no access to the demo page.
         const opened = window.open(
           "about:blank",
-          "didit_bank",
+          "_blank",
           "popup,width=520,height=760",
         );
 
+        if (opened) opened.opener = null;
         if (!opened || opened.closed) {
           tell(message.requestId, "blocked");
 
@@ -212,6 +277,7 @@ export function BankLinkIframeModal({
         // The window was blocked: the hosted page continues this bank step as
         // a top-level page and returns to /bank, where the pending link is read.
         if (message.resumeCode && instanceId.current) {
+          saveResumeRecord({ origin, instanceId: instanceId.current });
           window.location.assign(
             resumeAddress({
               origin,
@@ -220,8 +286,14 @@ export function BankLinkIframeModal({
               returnTo: `${window.location.origin}/bank`,
             }),
           );
-        } else if (hostedUrl.current) {
-          setPhase({ kind: "blocked", href: hostedUrl.current });
+        } else {
+          // The frame already redeemed the link, so its hosted address cannot
+          // be opened again: start over.
+          setPhase({
+            kind: "error",
+            message:
+              "Your browser blocked the bank window. Allow pop-ups for this site and try again.",
+          });
         }
       }
     };
@@ -367,15 +439,6 @@ export function BankLinkIframeModal({
           </div>
         ) : null}
 
-        {phase.kind === "blocked" ? (
-          <div className="bk-state">
-            <b>Continue on this page</b>
-            <p>Your browser blocked the bank window.</p>
-            <a className="bk-btn bk-btn-primary" href={phase.href}>
-              Continue to your bank
-            </a>
-          </div>
-        ) : null}
         {/* Tab leaving the cross-origin frame lands on a guard and wraps. */}
         <button
           aria-hidden="true"

@@ -10,7 +10,7 @@
  * No `@/` imports: `npm test` loads it straight from Node.
  */
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import {
   apiPath,
@@ -126,28 +126,7 @@ export async function createBankLink(
 
   // Public and non-consuming: it names who may embed the frame and mints the
   // id of the frame's path.
-  let frameId: string | null = null;
-
-  try {
-    const response = await env.fetch(
-      `${env.apiBase}/v3/bank/link-session/frame-policy/`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(env.timeoutMs ?? 30_000),
-      },
-    );
-    const policy = obj(await response.json().catch(() => null));
-
-    frameId = str(policy.frame_id);
-    if (policy.valid !== true || !frameId || !FRAME_ID.test(frameId)) {
-      frameId = null;
-    }
-  } catch {
-    frameId = null;
-  }
+  const frameId = await framePolicy({ token }, env);
 
   if (!frameId) return failure(502, "The bank frame is not available.");
 
@@ -357,46 +336,60 @@ export async function readBankLink(
   };
 }
 
-let sandboxProbe: { at: number; sandbox: boolean } | null = null;
+const sandboxProbes = new Map<string, { at: number; sandbox: boolean }>();
 
 /**
- * Whether the API key belongs to a sandbox application. Didit refuses sandbox
- * options on a live application, so a throwaway link with one answers it; the
- * link is cancelled at once and the answer is kept for five minutes.
+ * Whether the API key belongs to a sandbox application: `true`, `false` when
+ * Didit says it is live, `null` when it could not be told (a timeout, a
+ * configuration or upstream error). Didit refuses sandbox options on a live
+ * application, so a throwaway link with one answers it; no return address or
+ * embedding origin is sent, so Bank Link configuration cannot fail the check.
+ * The link is cancelled at once. Answers are kept for five minutes per
+ * credential and API environment, never process-wide.
  */
 export async function isSandboxApplication(
-  origin: string,
   env: DiditEnv = serverEnv(),
   now: () => number = Date.now,
-): Promise<boolean> {
-  if (sandboxProbe && now() - sandboxProbe.at < 5 * 60_000) {
-    return sandboxProbe.sandbox;
-  }
+): Promise<boolean | null> {
+  const key = createHash("sha256")
+    .update(`${env.apiBase}\n${env.apiKey}`)
+    .digest("hex");
+  const kept = sandboxProbes.get(key);
+
+  if (kept && now() - kept.at < 5 * 60_000) return kept.sandbox;
 
   const probe = await callDidit<Json>(
     "POST",
     "/v3/bank/links/",
     {
       access: "one_time",
-      redirect_url: `${origin}/bank`,
-      allowed_origins: [origin],
       sandbox: { switches: [] },
       vendor_data: `bank-demo-probe-${randomUUID()}`,
     },
     env,
   );
-  const sandbox = probe.ok;
   const id = str(probe.data?.id);
 
   if (isUuid(id)) {
     await callDidit("POST", apiPath`/v3/bank/links/${id}/cancel/`, {}, env);
   }
-  // Only a definite answer is kept: a timeout is asked again.
-  if (probe.ok || probe.status === 400) {
-    sandboxProbe = { at: now(), sandbox };
+  if (probe.ok) {
+    sandboxProbes.set(key, { at: now(), sandbox: true });
+
+    return true;
   }
 
-  return sandbox;
+  // Only Didit's explicit refusal of the sandbox option means "live".
+  const refusedSandbox =
+    probe.status === 400 && JSON.stringify(probe.data ?? {}).includes("sandbox");
+
+  if (refusedSandbox) {
+    sandboxProbes.set(key, { at: now(), sandbox: false });
+
+    return false;
+  }
+
+  return null;
 }
 
 /** `POST /v3/session/` for the Bank workflow, or null when none is set. */
@@ -418,7 +411,15 @@ export async function createBankSession(
   newId: () => string = randomUUID,
 ): Promise<Answer> {
   // The page promises Test Bank: a live application never opens a workflow.
-  if (!(await isSandboxApplication(origin, env))) {
+  const sandbox = await isSandboxApplication(env);
+
+  if (sandbox === null) {
+    return failure(
+      503,
+      "The application environment could not be verified. Try again.",
+    );
+  }
+  if (!sandbox) {
     return failure(
       403,
       "Workflow Bank Verification is only available on a sandbox application.",
@@ -480,33 +481,81 @@ export async function readBankSession(
     return failure(404, "Session not found.");
   }
 
-  const banks = Array.isArray(decision.data.bank_verifications)
-    ? decision.data.bank_verifications.map(obj)
-    : [];
-  const bank = banks[0];
+  const status = str(decision.data.status);
+  const steps = (
+    Array.isArray(decision.data.bank_verifications)
+      ? decision.data.bank_verifications
+      : []
+  ).map((step) => {
+    const bank = obj(step);
+    const financial = obj(bank.financial_data);
+    const collected = ["balances", "transactions", "income"].filter(
+      (name) => financial[name] != null,
+    );
 
-  if (!bank) return failure(502, "The decision has no bank verification yet.");
-
-  const account = obj(bank.account);
-  const iban = str(account.iban);
-  const financial = obj(bank.financial_data);
+    return {
+      status: str(bank.status),
+      method: str(bank.method),
+      ownership_result: str(obj(bank.ownership).result),
+      institution: str(obj(bank.connection).institution_name),
+      account:
+        str(obj(bank.account).iban_masked) ??
+        str(obj(bank.account).account_id_masked),
+      collected,
+      not_collected: Array.isArray(financial.not_collected)
+        ? financial.not_collected.filter((v) => typeof v === "string")
+        : [],
+    };
+  });
 
   return {
     status: 200,
     body: {
       session_id: id,
-      status: str(bank.status) ?? str(decision.data.status),
-      method: str(bank.method),
-      ownership_result: str(obj(bank.ownership).result),
-      institution: str(account.institution_name) ?? str(account.bank_name),
-      account_last4: iban
-        ? iban.replace(/\s+/g, "").slice(-4)
-        : str(account.iban_last4),
-      balances: financial.balances != null,
-      transactions: financial.transactions != null,
-      not_collected: Array.isArray(financial.not_collected)
-        ? financial.not_collected.filter((v) => typeof v === "string")
-        : [],
+      status,
+      // Still running: no bank result yet and no final answer either.
+      terminal: !!status && !["In Progress", "Not Started", "Resumed"].includes(status),
+      steps,
     },
   };
+}
+
+/**
+ * The hosted frame for a resume code: after a full-page bank hop the page
+ * reopens the frame with `resume_code` in place of the link's token.
+ */
+export async function frameForResume(
+  resumeCode: unknown,
+  env: DiditEnv = serverEnv(),
+): Promise<Answer> {
+  if (typeof resumeCode !== "string" || !/^[A-Za-z0-9._~-]{8,512}$/.test(resumeCode)) {
+    return failure(400, "That is not a resume code.");
+  }
+
+  const answer = await framePolicy({ resume_code: resumeCode }, env);
+
+  return answer
+    ? { status: 200, body: { frame_id: answer } }
+    : failure(410, "That bank step can no longer be resumed.");
+}
+
+/** The public, non-consuming frame policy: the frame id, or null. */
+async function framePolicy(body: Json, env: DiditEnv): Promise<string | null> {
+  try {
+    const response = await env.fetch(`${env.apiBase}/v3/bank/link-session/frame-policy/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(env.timeoutMs ?? 30_000),
+    });
+    const policy = obj(await response.json().catch(() => null));
+    const frameId = str(policy.frame_id);
+
+    return policy.valid === true && frameId && FRAME_ID.test(frameId)
+      ? frameId
+      : null;
+  } catch {
+    return null;
+  }
 }

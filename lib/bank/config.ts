@@ -103,15 +103,22 @@ export const FRAME_ID = /^frm_[A-Za-z0-9_-]{8,124}$/;
 export function frameAddress(input: {
   origin: string;
   frameId: string;
-  token: string;
+  /** A new frame is opened with the link's token... */
+  token?: string;
+  /** ...a resumed one with the single-use code of the bank hop. */
+  resumeCode?: string;
   parentOrigin: string;
   instanceId: string;
 }): string {
-  const hash = new URLSearchParams({
-    t: input.token,
-    parent_origin: input.parentOrigin,
-    instance_id: input.instanceId,
-  });
+  const hash = new URLSearchParams(
+    input.resumeCode
+      ? { resume_code: input.resumeCode, resume: "1" }
+      : { t: input.token ?? "" },
+  );
+
+  hash.set("parent_origin", input.parentOrigin);
+  hash.set("instance_id", input.instanceId);
+  hash.set("v", "1");
 
   return `${input.origin}/bank/frame/${encodeURIComponent(input.frameId)}#${hash}`;
 }
