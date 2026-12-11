@@ -199,18 +199,22 @@ export function BankDemoPage() {
           </div>
         </fieldset>
 
-        <label className="bk-switch">
-          <span>
+        <div className="bk-switch">
+          <span
+            id="bk-multi-label"
+            onClick={() => setMultiple((value) => !value)}
+          >
             <b>Allow multiple institutions</b>
             <small>Each bank you connect is added to the result.</small>
           </span>
           <input
+            aria-labelledby="bk-multi-label"
             checked={multiple}
             role="switch"
             type="checkbox"
             onChange={(event) => setMultiple(event.target.checked)}
           />
-        </label>
+        </div>
 
         <label className="bk-field">
           <span className="bk-label">Pre-fill user email (optional)</span>

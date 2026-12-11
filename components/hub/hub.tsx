@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Fingerprint } from "lucide-react";
 
 import { MobileNav } from "./mobile-nav";
-
 import { BankHubSection } from "@/components/bank/bank-hub-section";
 
 import { DiditRing, TONE_CLASS, ToneIcon } from "@/components/didit-live/icons";

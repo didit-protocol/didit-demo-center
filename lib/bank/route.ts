@@ -4,8 +4,9 @@
  */
 import { NextResponse } from "next/server";
 
-import { embedOrigin } from "./config.ts";
 import { diditUrls } from "../didit/config.ts";
+
+import { embedOrigin } from "./config.ts";
 
 export function bankAnswer(answer: {
   status: number;

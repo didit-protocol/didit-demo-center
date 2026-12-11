@@ -13,12 +13,6 @@
 import { randomUUID } from "node:crypto";
 
 import {
-  BANK_VENDOR_PREFIX,
-  FRAME_ID,
-  hostedOrigin,
-  type LinkRequest,
-} from "./config.ts";
-import {
   apiPath,
   callDidit,
   diditMessage,
@@ -26,6 +20,13 @@ import {
   isUuid,
   serverEnv,
 } from "../didit/server.ts";
+
+import {
+  BANK_VENDOR_PREFIX,
+  FRAME_ID,
+  hostedOrigin,
+  type LinkRequest,
+} from "./config.ts";
 
 export interface Answer {
   status: number;
