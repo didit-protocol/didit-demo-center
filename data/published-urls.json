@@ -30,7 +30,8 @@
     "/product-demos/aml-screening",
     "/biometric-evaluation",
     "/biometric-evaluation/result",
-    "/llms.txt"
+    "/llms.txt",
+    "/bank"
   ],
   "legacyDemoIds": [
     "accs-estimation",

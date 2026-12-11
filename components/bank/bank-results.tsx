@@ -1,0 +1,159 @@
+import { Banknote, Building2, ListChecks, ShieldCheck } from "lucide-react";
+
+export interface BankTransaction {
+  id: string;
+  date: string | null;
+  description: string;
+  direction: "debit" | "credit";
+  amount: string;
+  currency: string | null;
+}
+
+export interface BankAccount {
+  id: string;
+  name: string | null;
+  type: string | null;
+  currency: string | null;
+  iban_last4: string | null;
+  balances: { type: string | null; amount: string; currency: string | null }[];
+  transactions: BankTransaction[];
+}
+
+export interface BankConnection {
+  id: string;
+  access: string | null;
+  institution: { name: string; country: string | null; logo_url: string | null };
+  holder_name: string | null;
+  accounts: BankAccount[];
+}
+
+const WILL_SHOW = [
+  { icon: ShieldCheck, title: "Verified holder", body: "The name the bank holds for the account." },
+  { icon: Building2, title: "Connected institutions", body: "One or several banks, each shared once." },
+  { icon: Banknote, title: "Accounts and balances", body: "Masked IBANs, types and current balances." },
+  { icon: ListChecks, title: "Recent transactions", body: "The latest movements on every account." },
+];
+
+export function BankEmpty() {
+  return (
+    <div className="bk-empty" data-testid="bank-empty">
+      <b>Nothing connected yet</b>
+      <p>Connect a bank account and this is what Didit returns:</p>
+      <ul>
+        {WILL_SHOW.map(({ icon: Icon, title, body }) => (
+          <li key={title}>
+            <span className="bk-ico">
+              <Icon aria-hidden size={18} />
+            </span>
+            <span>
+              <b>{title}</b>
+              <small>{body}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function BankSyncing() {
+  return (
+    <div aria-busy="true" className="bk-sync" data-testid="bank-syncing">
+      <b>Syncing your bank data</b>
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="bk-sync-row">
+          <i className="bk-skel-ring is-sm" />
+          <span>
+            <i className="bk-skel-line is-w60" />
+            <i className="bk-skel-line is-w40" />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function amount(value: string, currency: string | null) {
+  return `${value}${currency ? ` ${currency}` : ""}`;
+}
+
+function accountLabel(account: BankAccount) {
+  const type = (account.type ?? "account").replace(/_/g, " ");
+
+  return `${account.name ?? type}${account.iban_last4 ? ` · •••• ${account.iban_last4}` : ""}`;
+}
+
+export function BankConnected({ connections }: { connections: BankConnection[] }) {
+  const holder = connections.map((item) => item.holder_name).find(Boolean);
+
+  return (
+    <div className="bk-result" data-testid="bank-result">
+      <div className="bk-holder">
+        <ShieldCheck aria-hidden size={18} />
+        <span>
+          <small>Verified holder</small>
+          <b>{holder ?? "Holder not shared"}</b>
+        </span>
+        <em>
+          {connections.length} {connections.length === 1 ? "institution" : "institutions"}
+        </em>
+      </div>
+      {connections.map((connection) => (
+        <section key={connection.id} className="bk-inst">
+          <header>
+            <span className="bk-logo">
+              {connection.institution.logo_url ? (
+                <img alt="" src={connection.institution.logo_url} />
+              ) : (
+                connection.institution.name.slice(0, 1)
+              )}
+            </span>
+            <span>
+              <b>{connection.institution.name}</b>
+              <small>
+                {[connection.institution.country, connection.access === "ongoing" ? "Ongoing access" : "One-time"]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
+            </span>
+          </header>
+          {connection.accounts.length === 0 ? (
+            <p className="bk-none">No accounts were shared.</p>
+          ) : null}
+          {connection.accounts.map((account) => (
+            <div key={account.id} className="bk-acct">
+              <div className="bk-acct-h">
+                <span>
+                  <b>{accountLabel(account)}</b>
+                  <small>{(account.type ?? "account").replace(/_/g, " ")}</small>
+                </span>
+                <strong>
+                  {account.balances[0]
+                    ? amount(account.balances[0].amount, account.balances[0].currency)
+                    : "No balance"}
+                </strong>
+              </div>
+              {account.transactions.length ? (
+                <ul className="bk-tx">
+                  {account.transactions.map((row) => (
+                    <li key={row.id}>
+                      <span>
+                        <b>{row.description}</b>
+                        <small>{row.date ?? ""}</small>
+                      </span>
+                      <span className={row.direction === "credit" ? "is-in" : undefined}>
+                        {amount(row.amount, row.currency)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="bk-none">No transactions yet.</p>
+              )}
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
