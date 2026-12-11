@@ -21,12 +21,8 @@ import {
   serverEnv,
 } from "../didit/server.ts";
 
-import {
-  BANK_VENDOR_PREFIX,
-  FRAME_ID,
-  hostedOrigin,
-  type LinkRequest,
-} from "./config.ts";
+import { FRAME_ID, hostedOrigin, type LinkRequest } from "./config.ts";
+import { vendorPrefix } from "./visitor.ts";
 
 export interface Answer {
   status: number;
@@ -54,6 +50,13 @@ const list = (value: unknown): Json[] => {
 const str = (value: unknown): string | null =>
   typeof value === "string" && value ? value : null;
 
+/** Whether a record's `vendor_data` is this visitor's. */
+function owns(vendorData: unknown, visitor: string | null): boolean {
+  return (
+    visitor !== null && String(vendorData ?? "").startsWith(vendorPrefix(visitor))
+  );
+}
+
 function failure(status: number, error: string): Answer {
   return { status, body: { error } };
 }
@@ -66,6 +69,7 @@ function failure(status: number, error: string): Answer {
 export async function createBankLink(
   request: LinkRequest,
   origin: string,
+  visitor: string,
   env: DiditEnv = serverEnv(),
   newId: () => string = randomUUID,
 ): Promise<Answer> {
@@ -73,26 +77,25 @@ export async function createBankLink(
     access: request.access,
     ...(request.alpha3 ? { country: request.alpha3 } : {}),
     ...(request.language ? { language: request.language } : {}),
-    ...(request.reference || request.email
-      ? {
-          end_user: {
-            ...(request.reference ? { reference: request.reference } : {}),
-            ...(request.email ? { email: request.email } : {}),
-          },
-        }
-      : {}),
+    // The visitor id is the end user's reference, so a returning visitor is
+    // recognised across links.
+    end_user: {
+      reference: visitor,
+      ...(request.email ? { email: request.email } : {}),
+    },
     redirect_url: `${origin}/bank`,
     allowed_origins: [origin],
-    vendor_data: `${BANK_VENDOR_PREFIX}${newId()}`,
+    vendor_data: `${vendorPrefix(visitor)}${newId()}`,
   };
   const created = await callDidit<Json>("POST", "/v3/bank/links/", body, env);
 
-  if (!created.ok || !created.data) {
+  if (!created.ok) {
     return failure(
       created.status || 502,
       diditMessage(created, "The bank link could not be created."),
     );
   }
+  if (!created.data) return failure(502, "Didit answered without a bank link.");
 
   const link = created.data;
   const token = str(link.client_token);
@@ -150,12 +153,23 @@ function money(amount: unknown, currency: unknown) {
 
 async function readAccount(account: Json, env: DiditEnv) {
   const id = str(account.id);
-  const empty = { balances: [] as Json[], transactions: [] as Json[] };
 
-  if (!isUuid(id)) return empty;
+  if (!isUuid(id)) {
+    return {
+      balances: [] as Json[],
+      transactions: [] as Json[],
+      balancesFailed: true,
+      transactionsFailed: true,
+    };
+  }
 
   const [balances, transactions] = await Promise.all([
-    callDidit<Json>("GET", apiPath`/v3/bank/accounts/${id}/balances/`, undefined, env),
+    callDidit<Json>(
+      "GET",
+      apiPath`/v3/bank/accounts/${id}/balances/`,
+      undefined,
+      env,
+    ),
     callDidit<Json>(
       "GET",
       apiPath`/v3/bank/accounts/${id}/transactions/` + "?limit=6",
@@ -167,6 +181,8 @@ async function readAccount(account: Json, env: DiditEnv) {
   return {
     balances: balances.ok ? list(obj(balances.data).balances) : [],
     transactions: transactions.ok ? list(transactions.data) : [],
+    balancesFailed: !balances.ok,
+    transactionsFailed: !transactions.ok,
   };
 }
 
@@ -177,6 +193,7 @@ async function readAccount(account: Json, env: DiditEnv) {
  */
 export async function readConnection(
   id: string,
+  visitor: string | null,
   env: DiditEnv = serverEnv(),
 ): Promise<Answer> {
   if (!isUuid(id)) return failure(400, "That is not a connection id.");
@@ -188,18 +205,23 @@ export async function readConnection(
     env,
   );
 
-  if (!connection.ok || !connection.data) {
+  if (!connection.ok) {
     return failure(
       connection.status === 404 ? 404 : connection.status || 502,
       diditMessage(connection, "The connection could not be read."),
     );
   }
+  if (!connection.data) return failure(502, "Didit answered without a connection.");
 
   const data = connection.data;
 
-  // Only this demo's own connections: a connection id alone never reads.
-  if (!String(data.vendor_data ?? "").startsWith(BANK_VENDOR_PREFIX)) {
+  // Only this visitor's own connections: an id alone never reads.
+  if (!owns(data.vendor_data, visitor)) {
     return failure(404, "Connection not found.");
+  }
+  // The demo shows sandbox data only.
+  if (data.environment !== "sandbox") {
+    return failure(403, "This demo only shows sandbox bank data.");
   }
 
   const accountsAnswer = await callDidit<Json>(
@@ -208,8 +230,15 @@ export async function readConnection(
     undefined,
     env,
   );
+  if (!accountsAnswer.ok) {
+    return failure(
+      accountsAnswer.status || 502,
+      diditMessage(accountsAnswer, "The accounts could not be read."),
+    );
+  }
+
   const accounts = await Promise.all(
-    list(accountsAnswer.ok ? accountsAnswer.data : []).map(async (account) => {
+    list(accountsAnswer.data).map(async (account) => {
       const detail = await readAccount(account, env);
 
       return {
@@ -220,6 +249,8 @@ export async function readConnection(
         currency: str(account.currency),
         iban_last4: str(account.iban_last4),
         holder_name: str(account.holder_name),
+        balances_unavailable: detail.balancesFailed,
+        transactions_unavailable: detail.transactionsFailed,
         balances: detail.balances.map((balance) => ({
           type: str(balance.type),
           ...money(balance.amount, balance.currency),
@@ -250,8 +281,6 @@ export async function readConnection(
         logo_url: str(institution.logo_url),
       },
       consent_expires_at: str(obj(data.consent).expires_at),
-      holder_name:
-        accounts.map((account) => account.holder_name).find(Boolean) ?? null,
       accounts,
     },
   };
@@ -263,6 +292,7 @@ export async function readConnection(
  */
 export async function readBankLink(
   id: string,
+  visitor: string | null,
   env: DiditEnv = serverEnv(),
 ): Promise<Answer> {
   if (!isUuid(id)) return failure(400, "That is not a link id.");
@@ -274,14 +304,14 @@ export async function readBankLink(
     env,
   );
 
-  if (!link.ok || !link.data) {
+  if (!link.ok) {
     return failure(
       link.status === 404 ? 404 : link.status || 502,
       diditMessage(link, "The link could not be read."),
     );
   }
-
-  if (!String(link.data.vendor_data ?? "").startsWith(BANK_VENDOR_PREFIX)) {
+  if (!link.data) return failure(502, "Didit answered without a link.");
+  if (!owns(link.data.vendor_data, visitor)) {
     return failure(404, "Link not found.");
   }
 
@@ -313,6 +343,7 @@ export function bankWorkflowId(): string | null {
 export async function createBankSession(
   origin: string,
   workflowId: string,
+  visitor: string,
   env: DiditEnv = serverEnv(),
   newId: () => string = randomUUID,
 ): Promise<Answer> {
@@ -321,14 +352,17 @@ export async function createBankSession(
     "/v3/session/",
     {
       workflow_id: workflowId,
-      vendor_data: `${BANK_VENDOR_PREFIX}${newId()}`,
+      vendor_data: `${vendorPrefix(visitor)}${newId()}`,
       callback: `${origin}/bank`,
       callback_method: "both",
     },
     env,
   );
 
-  if (!created.ok || !created.data || !str(created.data.url)) {
+  if (created.ok && (!created.data || !str(created.data.url))) {
+    return failure(502, "Didit answered without a session.");
+  }
+  if (!created.ok || !created.data) {
     return failure(
       created.status || 502,
       diditMessage(created, "The verification session could not be created."),
@@ -338,5 +372,37 @@ export async function createBankSession(
   return {
     status: 200,
     body: { session_id: created.data.session_id, url: created.data.url },
+  };
+}
+
+/** `GET /v3/session/{id}/decision/`: how this visitor's workflow session ended. */
+export async function readBankSession(
+  id: string,
+  visitor: string | null,
+  env: DiditEnv = serverEnv(),
+): Promise<Answer> {
+  if (!isUuid(id)) return failure(400, "That is not a session id.");
+
+  const decision = await callDidit<Json>(
+    "GET",
+    apiPath`/v3/session/${id}/decision/`,
+    undefined,
+    env,
+  );
+
+  if (!decision.ok) {
+    return failure(
+      decision.status === 404 ? 404 : decision.status || 502,
+      diditMessage(decision, "The session could not be read."),
+    );
+  }
+  if (!decision.data) return failure(502, "Didit answered without a decision.");
+  if (!owns(decision.data.vendor_data, visitor)) {
+    return failure(404, "Session not found.");
+  }
+
+  return {
+    status: 200,
+    body: { session_id: id, status: str(decision.data.status) },
   };
 }

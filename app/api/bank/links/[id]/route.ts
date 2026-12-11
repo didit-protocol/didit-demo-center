@@ -1,12 +1,16 @@
-import { bankAnswer } from "@/lib/bank/route";
+import { NextRequest } from "next/server";
+
+import { bankAnswer, visitorOf } from "@/lib/bank/route";
 import { readBankLink } from "@/lib/bank/server";
 
 export const dynamic = "force-dynamic";
 
-/** `GET /api/bank/links/[id]`: where one of this demo's links stands. */
+/** `GET /api/bank/links/[id]`: where one of this visitor's links stands. */
 export async function GET(
-  _request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  return bankAnswer(await readBankLink((await params).id));
+  return bankAnswer(
+    await readBankLink((await params).id, visitorOf(request, false).id),
+  );
 }

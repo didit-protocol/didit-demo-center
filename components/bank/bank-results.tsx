@@ -15,6 +15,9 @@ export interface BankAccount {
   type: string | null;
   currency: string | null;
   iban_last4: string | null;
+  holder_name: string | null;
+  balances_unavailable: boolean;
+  transactions_unavailable: boolean;
   balances: { type: string | null; amount: string; currency: string | null }[];
   transactions: BankTransaction[];
 }
@@ -23,13 +26,12 @@ export interface BankConnection {
   id: string;
   access: string | null;
   institution: { name: string; country: string | null; logo_url: string | null };
-  holder_name: string | null;
   accounts: BankAccount[];
 }
 
 const WILL_SHOW = [
   { icon: ShieldCheck, title: "Verified holder", body: "The name the bank holds for the account." },
-  { icon: Building2, title: "Connected institutions", body: "One or several banks, each shared once." },
+  { icon: Building2, title: "Connected institutions", body: "One or several banks, each with its own accounts." },
   { icon: Banknote, title: "Accounts and balances", body: "Masked IBANs, types and current balances." },
   { icon: ListChecks, title: "Recent transactions", body: "The latest movements on every account." },
 ];
@@ -84,18 +86,22 @@ function accountLabel(account: BankAccount) {
 }
 
 export function BankConnected({ connections }: { connections: BankConnection[] }) {
-  const holder = connections.map((item) => item.holder_name).find(Boolean);
+  const names = new Set(
+    connections.flatMap((item) => item.accounts.map((account) => account.holder_name)).filter(Boolean),
+  );
+  // One shared heading only when every account names the same holder.
+  const holder = names.size === 1 ? [...names][0] : null;
 
   return (
     <div className="bk-result" data-testid="bank-result">
       <div className="bk-holder">
         <ShieldCheck aria-hidden size={18} />
         <span>
-          <small>Verified holder</small>
-          <b>{holder ?? "Holder not shared"}</b>
+          <small>{names.size > 1 ? "Holders" : "Verified holder"}</small>
+          <b>{holder ?? (names.size > 1 ? "Shown on each account" : "Holder not shared")}</b>
         </span>
         <em>
-          {connections.length} {connections.length === 1 ? "institution" : "institutions"}
+          {connections.length} {connections.length === 1 ? "connection" : "connections"}
         </em>
       </div>
       {connections.map((connection) => (
@@ -125,15 +131,24 @@ export function BankConnected({ connections }: { connections: BankConnection[] }
               <div className="bk-acct-h">
                 <span>
                   <b>{accountLabel(account)}</b>
-                  <small>{(account.type ?? "account").replace(/_/g, " ")}</small>
+                  <small>
+                    {(account.type ?? "account").replace(/_/g, " ")}
+                    {names.size > 1 && account.holder_name ? ` · ${account.holder_name}` : ""}
+                  </small>
                 </span>
                 <strong>
-                  {account.balances[0]
-                    ? amount(account.balances[0].amount, account.balances[0].currency)
-                    : "No balance"}
+                  {account.balances_unavailable ? (
+                    <span className="bk-unavail">Balance unavailable</span>
+                  ) : account.balances[0] ? (
+                    amount(account.balances[0].amount, account.balances[0].currency)
+                  ) : (
+                    "No balance"
+                  )}
                 </strong>
               </div>
-              {account.transactions.length ? (
+              {account.transactions_unavailable ? (
+                <p className="bk-none bk-unavail">Transactions could not be loaded.</p>
+              ) : account.transactions.length ? (
                 <ul className="bk-tx">
                   {account.transactions.map((row) => (
                     <li key={row.id}>

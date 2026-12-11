@@ -114,3 +114,5 @@
 .bk-badge { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--bk-soft); color: var(--bk-accent); }
 .bk-hub-go { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; color: var(--bk-accent); white-space: nowrap; }
 @media (max-width: 640px) { .bk-hub { flex-wrap: wrap; } }
+.bk-link { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; color: var(--bk-accent); cursor: pointer; text-decoration: underline; }
+.bk-unavail { color: var(--bk-bad); }

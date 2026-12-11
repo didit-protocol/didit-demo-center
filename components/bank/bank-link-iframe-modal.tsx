@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { frameAddress, parseFrameMessage } from "@/lib/bank/config";
@@ -17,9 +18,11 @@ export interface BankLinkParams {
   access: "ongoing" | "one_time";
   country: string;
   end_user_email?: string;
-  end_user_reference?: string;
   language?: string;
 }
+
+/** How long the hosted page may take to say it is ready. */
+const READY_TIMEOUT_MS = 20_000;
 
 export interface BankLinkResult {
   linkId: string | null;
@@ -34,10 +37,13 @@ type Phase =
 
 export function BankLinkIframeModal({
   params,
+  onCreated,
   onSuccess,
   onClose,
 }: {
   params: BankLinkParams;
+  /** The link exists: the page keeps its id in case the bank hop leaves the page. */
+  onCreated: (linkId: string) => void;
   onSuccess: (result: BankLinkResult) => void;
   onClose: () => void;
 }) {
@@ -47,9 +53,10 @@ export function BankLinkIframeModal({
   const frame = React.useRef<HTMLIFrameElement>(null);
   const hostedUrl = React.useRef<string>("");
   const done = React.useRef(false);
-  const latest = React.useRef({ onSuccess, onClose });
+  const dialog = React.useRef<HTMLDivElement>(null);
+  const latest = React.useRef({ onSuccess, onClose, onCreated });
 
-  latest.current = { onSuccess, onClose };
+  latest.current = { onSuccess, onClose, onCreated };
 
   // Create the link (and the frame id) once per attempt.
   React.useEffect(() => {
@@ -80,6 +87,7 @@ export function BankLinkIframeModal({
           );
         }
         hostedUrl.current = data.hosted_url ?? "";
+        latest.current.onCreated(String(data.link_id));
         setPhase({
           kind: "loading",
           origin: data.origin,
@@ -120,6 +128,8 @@ export function BankLinkIframeModal({
       const message = parseFrameMessage(event.data);
 
       if (!message || done.current) return;
+      // Any valid message from the frame means the hosted page is running.
+      setLoaded(true);
       if (message.kind === "success") {
         done.current = true;
         latest.current.onSuccess({
@@ -157,7 +167,38 @@ export function BankLinkIframeModal({
     return () => window.removeEventListener("message", listener);
   }, [phase]);
 
-  // Escape closes; the page behind does not scroll.
+  // A frame that never says it is ready gets the retry state, not a blank card.
+  React.useEffect(() => {
+    if (phase.kind !== "loading" || loaded) return;
+
+    const timer = window.setTimeout(
+      () =>
+        setPhase({
+          kind: "error",
+          message: "The bank page did not load. Check your connection and try again.",
+        }),
+      READY_TIMEOUT_MS,
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [phase, loaded]);
+
+  // Escape closes; the page behind is inert, so focus stays in the dialog and
+  // returns to the button that opened it.
+  React.useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const page = document.querySelector(".bk");
+
+    page?.setAttribute("inert", "");
+    dialog.current?.focus();
+
+    return () => {
+      page?.removeAttribute("inert");
+      opener?.focus?.();
+    };
+  }, []);
+
+  // (Escape and scroll lock)
   React.useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") latest.current.onClose();
@@ -176,7 +217,7 @@ export function BankLinkIframeModal({
   const showSkeleton =
     phase.kind === "creating" || (phase.kind === "loading" && !loaded);
 
-  return (
+  return createPortal(
     <div
       className="bk-backdrop"
       data-testid="bank-modal"
@@ -189,7 +230,9 @@ export function BankLinkIframeModal({
         aria-label="Connect your bank account"
         aria-modal="true"
         className="bk-modal"
+        ref={dialog}
         role="dialog"
+        tabIndex={-1}
       >
         <button
           aria-label="Close"
@@ -209,7 +252,6 @@ export function BankLinkIframeModal({
             referrerPolicy="no-referrer"
             src={phase.src}
             title="Connect your bank account"
-            onLoad={() => setLoaded(true)}
           />
         ) : null}
 
@@ -252,6 +294,7 @@ export function BankLinkIframeModal({
           </div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

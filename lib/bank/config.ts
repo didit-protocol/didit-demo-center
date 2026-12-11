@@ -18,18 +18,13 @@ export const BANK_COUNTRIES = [
 
 export type BankCountryId = (typeof BANK_COUNTRIES)[number]["id"];
 
-/** Every link, connection and session this demo creates carries this prefix. */
-export const BANK_VENDOR_PREFIX = "bank-demo-";
-
 const LANGUAGE = /^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/;
-const REFERENCE = /^[A-Za-z0-9_-]{8,64}$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 export interface LinkRequest {
   access: BankAccess;
   alpha3: string | null;
   language: string | null;
-  reference: string | null;
   email: string | null;
 }
 
@@ -43,10 +38,11 @@ export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
  * ignored here.
  */
 export function parseLinkRequest(body: unknown): Parsed<LinkRequest> {
-  const input = (body && typeof body === "object" ? body : {}) as Record<
-    string,
-    unknown
-  >;
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { ok: false, message: "Send a JSON object." };
+  }
+
+  const input = body as Record<string, unknown>;
   const access = input.access ?? "ongoing";
 
   if (access !== "ongoing" && access !== "one_time") {
@@ -71,15 +67,6 @@ export function parseLinkRequest(body: unknown): Parsed<LinkRequest> {
     return { ok: false, message: "That language code is not valid." };
   }
 
-  const reference =
-    typeof input.end_user_reference === "string" && input.end_user_reference
-      ? input.end_user_reference
-      : null;
-
-  if (reference && !REFERENCE.test(reference)) {
-    return { ok: false, message: "That visitor reference is not valid." };
-  }
-
   const email =
     typeof input.end_user_email === "string" && input.end_user_email.trim()
       ? input.end_user_email.trim()
@@ -89,29 +76,7 @@ export function parseLinkRequest(body: unknown): Parsed<LinkRequest> {
     return { ok: false, message: "Enter a valid email address." };
   }
 
-  return { ok: true, value: { access, alpha3, language, reference, email } };
-}
-
-/**
- * The origin the frame may be embedded on: the page's own origin when it is
- * an https didit.me host or this site, else the site itself. Never a value
- * the visitor typed: it comes from the request's host.
- */
-export function embedOrigin(requestOrigin: string | null, site: string) {
-  try {
-    const url = new URL(requestOrigin ?? "");
-
-    if (
-      url.protocol === "https:" &&
-      (url.origin === site || url.hostname.endsWith(".didit.me"))
-    ) {
-      return url.origin;
-    }
-  } catch {
-    // Falls through to the site.
-  }
-
-  return site;
+  return { ok: true, value: { access, alpha3, language, email } };
 }
 
 /** The hosted page's origin for a link `url`, only when it is a didit.me host. */

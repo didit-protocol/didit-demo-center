@@ -4,7 +4,7 @@ import Link from "next/link";
 import "@/styles/demos/bank.css";
 
 import { BankDemoPage } from "@/components/bank/bank-demo-page";
-import { docs } from "@/lib/docs";
+import { DOC_PATHS, docs } from "@/lib/docs";
 import { HUB_AND_INDUSTRY_DEMOS } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -28,10 +28,14 @@ export default function BankPage() {
           This demo uses Didit Bank Verification and Bank Link: connect one or
           several banks in an embedded iframe, then see the verified holder,
           accounts, balances and recent transactions Didit returns. Read the{" "}
-          <a href={docs("")} rel="noreferrer" target="_blank">
-            Didit documentation
+          <a href={docs(DOC_PATHS.bankVerification)} rel="noreferrer" target="_blank">
+            Bank Verification guide
           </a>{" "}
-          for the API behind it.
+          and the{" "}
+          <a href={docs(DOC_PATHS.bankAccountCheck)} rel="noreferrer" target="_blank">
+            Bank Account Check API
+          </a>{" "}
+          for the products behind it.
         </p>
         <BankDemoPage />
       </main>
