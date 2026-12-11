@@ -129,14 +129,17 @@ export function BankLinkIframeModal({
     void (async () => {
       try {
         // Try again replaces this modal's own earlier link, and only that one.
+        const earlier = createdLink.current;
+
         if (
+          earlier &&
           shouldDiscardLink({
             attempt,
-            createdLink: createdLink.current,
+            createdLink: earlier,
             resuming: Boolean(resume && resumeLive),
           })
         ) {
-          latest.current.onDiscard(createdLink.current);
+          latest.current.onDiscard(earlier);
           createdLink.current = null;
         }
 
