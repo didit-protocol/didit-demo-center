@@ -25,6 +25,19 @@ export class FrameStartError extends Error {
   }
 }
 
+/**
+ * Whether a modal starts as a resumed hop: it was handed a code, or storage
+ * holds one. The modal and the tests use this same initializer.
+ */
+export function initialResumeLive(
+  storage: Pick<Storage, "getItem"> | null,
+  resume: { code: string } | null | undefined,
+): boolean {
+  if (resume?.code) return true;
+
+  return Boolean(storage && readResumeRecord(storage as Storage)?.code);
+}
+
 export async function startFrame(input: {
   /**
    * Where the saved resume record lives: the modal starts from what is stored,
@@ -44,12 +57,13 @@ export async function startFrame(input: {
   const json = { "Content-Type": "application/json" };
 
   const stored = input.storage ? readResumeRecord(input.storage as Storage) : null;
-  const resume =
-    input.resumeLive && stored?.code
+  // The stored code first; when storage lost it (a write that threw), the
+  // validated in-memory code the modal was given.
+  const resume = !input.resumeLive
+    ? null
+    : stored?.code
       ? (stored as BankResume & { code: string })
-      : input.resumeLive && !input.storage
-        ? (input.fallback ?? null)
-        : null;
+      : (input.fallback ?? null);
 
   if (resume) {
     const answer = await input.fetcher("/api/bank/frames", {

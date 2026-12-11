@@ -123,8 +123,10 @@ interface Run {
   linkId: string;
   /** The connections it produced; empty until its link is settled. */
   ids: string[];
-  /** A read of it failed and is waiting for a retry. */
+  /** A read of it failed (an HTTP or network error) and waits for a retry. */
   failed?: boolean;
+  /** Its link finished but the connection is still settling: not an error. */
+  pending?: boolean;
 }
 
 interface Kept {
@@ -158,7 +160,7 @@ function keptConnections(): Kept {
       const runs: Run[] = (Array.isArray(value.runs) ? value.runs : []).flatMap(
         (run: Record<string, unknown>) =>
           typeof run?.linkId === "string" && typeof run.seq === "number"
-            ? [{ seq: run.seq, linkId: run.linkId, ids: strings(run.ids), failed: run.failed === true }]
+            ? [{ seq: run.seq, linkId: run.linkId, ids: strings(run.ids), failed: run.failed === true, pending: run.pending === true }]
             : [],
       );
 
@@ -203,12 +205,15 @@ export function BankDemoPage() {
   const [connections, setConnections] = React.useState<BankConnection[]>([]);
   const [workflow, setWorkflow] = React.useState<WorkflowResult | null>(null);
   const [workflowId, setWorkflowId] = React.useState<string | null>(null);
-  const [syncing, setSyncing] = React.useState(false);
+  // Independent counters: one read finishing never clears another's indicator.
+  const [connectionReads, setConnectionReads] = React.useState(0);
+  const [workflowChecks, setWorkflowChecks] = React.useState(0);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [starting, setStarting] = React.useState(false);
   // True once the stored choices are applied: nothing is written before that.
   const [hydrated, setHydrated] = React.useState(false);
   const [outstanding, setOutstanding] = React.useState(0);
+  const [pendingRuns, setPendingRuns] = React.useState(0);
   // The first read of what a previous visit left is still going.
   const [restoring, setRestoring] = React.useState(true);
 
@@ -229,6 +234,7 @@ export function BankDemoPage() {
   const linkMode = mode === "link";
   const emailValid = !linkMode || !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   // Connect waits for the first restore too, so a new run never races it.
+  const syncing = connectionReads > 0 || workflowChecks > 0;
   const busy = starting || syncing || modal || restoring;
   const reading = starting || syncing || restoring;
   const canStart = emailValid && !busy;
@@ -265,6 +271,7 @@ export function BankDemoPage() {
       multiple: multipleRef.current,
     });
     setOutstanding(lostRef.current.length + runsRef.current.filter((run) => run.failed).length);
+    setPendingRuns(runsRef.current.filter((run) => run.pending && !run.failed).length);
   }
 
   function setMultiple(value: boolean) {
@@ -344,18 +351,13 @@ export function BankDemoPage() {
     if (!mountedRef.current) return;
     // Released meanwhile, or beaten by a newer result already shown.
     if (!runsRef.current.some((item) => item.linkId === run.linkId)) return;
-    if (!multipleRef.current && run.seq <= shownSeqRef.current) {
-      releaseRun(run.linkId);
-
-      return;
-    }
-
     const found = answers.flatMap((a) => (a.kind === "ok" ? [a.connection] : []));
     const again = run.ids.filter((_, index) => answers[index].kind === "retry");
     const gone = answers.filter((a) => a.kind === "gone").length;
 
     run.ids = again;
     run.failed = again.length > 0;
+    run.pending = false;
     if (found.length) {
       shownSeqRef.current = Math.max(shownSeqRef.current, run.seq);
       if (multipleRef.current) {
@@ -408,7 +410,9 @@ export function BankDemoPage() {
       }
       if (settled.kind === "transient" || settled.kind === "syncing") {
         // The run stays tracked and is asked again: no second consent.
-        run.failed = true;
+        // Still settling is pending, not an error; only a failed request is.
+        run.failed = settled.kind === "transient";
+        run.pending = settled.kind === "syncing";
         persist();
         setNotice(
           settled.kind === "syncing"
@@ -426,14 +430,14 @@ export function BankDemoPage() {
   }
 
   async function load(linkId: string, known: string[]) {
-    setSyncing(true);
+    setConnectionReads((n) => n + 1);
     setNotice(null);
     try {
       await resolveRun(linkId, known);
     } catch {
       setNotice("The connection could not be read. Check your connection.");
     } finally {
-      setSyncing(false);
+      setConnectionReads((n) => n - 1);
     }
   }
 
@@ -504,7 +508,7 @@ export function BankDemoPage() {
     const toRestore = [...kept.runs];
 
     void (async () => {
-      setSyncing(true);
+      setConnectionReads((n) => n + 1);
 
       try {
         if (kept.shown.length) await restoreShown(kept.shown);
@@ -519,7 +523,7 @@ export function BankDemoPage() {
       } catch {
         setNotice("Earlier connections could not be restored. Check your connection.");
       } finally {
-        setSyncing(false);
+        setConnectionReads((n) => n - 1);
         setRestoring(false);
       }
     })();
@@ -535,22 +539,26 @@ export function BankDemoPage() {
     const lost = [...lostRef.current];
     const runs = [...runsRef.current];
 
-    setSyncing(true);
+    setConnectionReads((n) => n + 1);
     setNotice(null);
     try {
       // Only what is still outstanding is attempted, oldest first.
       if (lost.length) await restoreShown(lost);
-      for (const run of runs) await resolveRun(run.linkId, run.ids, true);
+      for (const run of runs) {
+        // The run the open frame is redeeming is that frame's to finish.
+        if (modal && resume && run.linkId === resume.linkId) continue;
+        await resolveRun(run.linkId, run.ids, true);
+      }
     } catch {
       setNotice("The connections could not be read. Check your connection.");
     } finally {
-      setSyncing(false);
+      setConnectionReads((n) => n - 1);
     }
   }
 
   /** The decision of one workflow run: its status and every bank step that ran. */
   async function readWorkflow(sessionId: string) {
-    setSyncing(true);
+    setWorkflowChecks((n) => n + 1);
     setNotice(null);
     try {
       const { ok, status, data } = await readJson(
@@ -583,7 +591,7 @@ export function BankDemoPage() {
         setWorkflowId(null);
       }
     } finally {
-      setSyncing(false);
+      setWorkflowChecks((n) => n - 1);
     }
   }
 
@@ -778,6 +786,19 @@ export function BankDemoPage() {
               onClick={() => void retryAll()}
             >
               Retry
+            </button>
+          </p>
+        ) : null}
+        {!reading && pendingRuns > 0 ? (
+          <p className="bk-notice" role="status">
+            A bank connection is still being set up.{" "}
+            <button
+              className="bk-link"
+              disabled={syncing}
+              type="button"
+              onClick={() => void retryAll()}
+            >
+              Check again
             </button>
           </p>
         ) : null}

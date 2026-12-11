@@ -4,7 +4,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
-import { FrameStartError, startFrame } from "@/lib/bank/frame-start";
+import { FrameStartError, initialResumeLive, startFrame } from "@/lib/bank/frame-start";
 import {
   clearResumeRecord as clearRecord,
   onFrameEvent,
@@ -16,6 +16,7 @@ import {
   parseFrameMessage,
   popupStateMessage,
   resumeAddress,
+  spendsResumeCode,
 } from "@/lib/bank/config";
 
 /*
@@ -97,7 +98,7 @@ export function BankLinkIframeModal({
   const [loaded, setLoaded] = React.useState(false);
   const [attempt, setAttempt] = React.useState(0);
   // A resume code is single use: once it is refused for good, Try again starts a fresh link.
-  const [resumeLive, setResumeLive] = React.useState(Boolean(resume));
+  const [resumeLive, setResumeLive] = React.useState(() => initialResumeLive(store(), resume));
   const frame = React.useRef<HTMLIFrameElement>(null);
   const instanceId = React.useRef<string>("");
   const popup = React.useRef<{ window: Window; requestId: string; timer: number } | null>(null);
@@ -191,6 +192,8 @@ export function BankLinkIframeModal({
         const target = store();
 
         if (target) onFrameEvent(message.kind, target);
+        // A redeemed code is spent: Try again must never reuse it from memory.
+        if (spendsResumeCode(message.kind)) setResumeLive(false);
       }
 
       const tell = (requestId: string, state: "opened" | "blocked" | "closed") =>
