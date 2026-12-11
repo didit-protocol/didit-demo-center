@@ -564,3 +564,20 @@ test("a resume record naming any other origin is rejected before a frame address
   }
   assert.equal(calls.length, 0);
 });
+
+test("the first start from a stored resume record discards nothing and a success still names its link", async () => {
+  const { shouldDiscardLink, successLinkId, initialResumeLive } = await import("../lib/bank/frame-start.ts");
+  const stored = { getItem: () => JSON.stringify({ origin: "https://verify.didit.me", instanceId: "i", code: "rsc_abcdefgh.ijklmnop", linkId: "l-1" }) };
+
+  assert.equal(initialResumeLive(stored, null), true);
+  // Initial mount: the link came from storage, attempt 0, resuming: no discard.
+  assert.equal(shouldDiscardLink({ attempt: 0, createdLink: "l-1", resuming: true }), false);
+  assert.equal(shouldDiscardLink({ attempt: 0, createdLink: "l-1", resuming: false }), false);
+  // A genuine retry that makes a new link replaces the earlier one.
+  assert.equal(shouldDiscardLink({ attempt: 1, createdLink: "l-1", resuming: false }), true);
+  assert.equal(shouldDiscardLink({ attempt: 1, createdLink: "l-1", resuming: true }), false);
+  assert.equal(shouldDiscardLink({ attempt: 1, createdLink: null, resuming: false }), false);
+  // A success without link_id still delivers the stored link.
+  assert.equal(successLinkId(null, "l-1"), "l-1");
+  assert.equal(successLinkId("l-9", "l-1"), "l-9");
+});

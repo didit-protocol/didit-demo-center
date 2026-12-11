@@ -5,7 +5,13 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { diditUrls } from "@/lib/didit/config";
-import { FrameStartError, initialResumeLive, startFrame } from "@/lib/bank/frame-start";
+import {
+  FrameStartError,
+  initialResumeLive,
+  shouldDiscardLink,
+  startFrame,
+  successLinkId,
+} from "@/lib/bank/frame-start";
 import {
   clearResumeRecord as clearRecord,
   onFrameEvent,
@@ -123,7 +129,13 @@ export function BankLinkIframeModal({
     void (async () => {
       try {
         // Try again replaces this modal's own earlier link, and only that one.
-        if (createdLink.current && !(resume && resumeLive)) {
+        if (
+          shouldDiscardLink({
+            attempt,
+            createdLink: createdLink.current,
+            resuming: Boolean(resume && resumeLive),
+          })
+        ) {
           latest.current.onDiscard(createdLink.current);
           createdLink.current = null;
         }
@@ -209,7 +221,7 @@ export function BankLinkIframeModal({
       if (message.kind === "success") {
         done.current = true;
         latest.current.onSuccess({
-          linkId: message.linkId ?? createdLink.current,
+          linkId: successLinkId(message.linkId, createdLink.current),
           connectionIds: message.connectionIds,
         });
       } else if (message.kind === "exit") {

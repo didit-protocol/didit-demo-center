@@ -359,8 +359,12 @@ export function BankDemoPage() {
     run.failed = again.length > 0;
     run.pending = false;
     if (found.length) {
+      // Compared before the shown sequence moves: only the newest run may
+      // replace what is shown; an older one that finishes late is merged.
+      const newest = run.seq >= shownSeqRef.current;
+
       shownSeqRef.current = Math.max(shownSeqRef.current, run.seq);
-      if (multipleRef.current) {
+      if (multipleRef.current || !newest) {
         show([
           ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
           ...found,
