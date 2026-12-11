@@ -117,14 +117,37 @@ export function frameAddress(input: {
 }
 
 export type FrameEvent =
-  | { kind: "success"; linkId: string | null; connectionId: string | null }
+  | {
+      kind: "success";
+      linkId: string | null;
+      connectionId: string | null;
+      connectionIds: string[];
+    }
   | { kind: "exit"; reason: string }
   | { kind: "close" }
-  | { kind: "redirect" }
+  | { kind: "open_bank"; requestId: string }
+  | { kind: "bank_url"; requestId: string; url: string }
+  | { kind: "redirect"; requestId: string | null; resumeCode: string | null }
   | { kind: "ready" }
   | { kind: "other" };
 
 const PREFIX = "didit:bank_link:";
+const RESUME_CODE = /^rsc_[A-Za-z0-9_.-]{16,200}$/;
+
+/** A bank address the popup may be sent to: https only. */
+export function safeBankUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+
+  try {
+    const url = new URL(value);
+
+    return url.protocol === "https:" && !url.username && !url.password
+      ? url.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Reads one `postMessage` from the frame (docs: link-contract/events.md,
@@ -147,19 +170,79 @@ export function parseFrameMessage(data: unknown): FrameEvent | null {
   ) as Record<string, unknown>;
   const text = (value: unknown) =>
     typeof value === "string" && value ? value : null;
+  const requestId = text(payload.request_id);
 
   if (name === "success") {
+    const ids = Array.isArray(payload.connection_ids)
+      ? payload.connection_ids.filter(
+          (id): id is string => typeof id === "string" && id.length > 0,
+        )
+      : [];
+    const single = text(payload.connection_id);
+
     return {
       kind: "success",
       linkId: text(payload.link_id) ?? text(message.link_id),
-      connectionId: text(payload.connection_id),
+      connectionId: single,
+      connectionIds: ids.length ? ids : single ? [single] : [],
     };
   }
   if (name === "exit") {
     return { kind: "exit", reason: text(payload.reason) ?? "closed" };
   }
   if (name === "close_request") return { kind: "close" };
-  if (name === "redirect_request") return { kind: "redirect" };
+  if (name === "open_bank") {
+    return requestId ? { kind: "open_bank", requestId } : { kind: "other" };
+  }
+  if (name === "bank_url") {
+    const url = safeBankUrl(payload.url);
+
+    return requestId && url
+      ? { kind: "bank_url", requestId, url }
+      : { kind: "other" };
+  }
+  if (name === "redirect_request") {
+    const code = text(payload.resume_code);
+
+    return {
+      kind: "redirect",
+      requestId,
+      resumeCode: code && RESUME_CODE.test(code) ? code : null,
+    };
+  }
 
   return { kind: "other" };
+}
+
+/** What the page tells the frame about the bank window it was asked to open. */
+export function popupStateMessage(
+  requestId: string,
+  state: "opened" | "blocked" | "closed",
+) {
+  return {
+    type: `${PREFIX}popup_state`,
+    v: 1,
+    data: { request_id: requestId, state },
+    timestamp: Date.now(),
+  };
+}
+
+/**
+ * The hosted page that continues the bank step as a top-level page when the
+ * popup was blocked: everything travels in the fragment, never the token.
+ */
+export function resumeAddress(input: {
+  origin: string;
+  resumeCode: string;
+  instanceId: string;
+  returnTo: string;
+}): string {
+  const hash = new URLSearchParams({
+    resume_code: input.resumeCode,
+    instance_id: input.instanceId,
+    v: "1",
+    return: input.returnTo,
+  });
+
+  return `${input.origin}/bank/link/#${hash}`;
 }

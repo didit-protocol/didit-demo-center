@@ -33,8 +33,8 @@ export default function BankPage() {
             Didit Bank Verification
           </a>{" "}
           and its{" "}
-          <a href={docs(DOC_PATHS.bankVerification)} rel="noreferrer" target="_blank">
-            pricing and API guide
+          <a href={docs(DOC_PATHS.bankLink)} rel="noreferrer" target="_blank">
+            Bank Link integration guide
           </a>
           .
         </p>

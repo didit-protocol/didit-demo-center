@@ -51,6 +51,19 @@ const list = (value: unknown): Json[] | null => {
 const str = (value: unknown): string | null =>
   typeof value === "string" && value ? value : null;
 
+/**
+ * The last four characters of the account's IBAN. The account list carries the
+ * identifiers, the connection summary `iban_last4`; the full IBAN never leaves
+ * the server.
+ */
+function ibanLast4(account: Json): string | null {
+  const iban = str(obj(account.identifiers).iban);
+
+  if (iban) return iban.replace(/\s+/g, "").slice(-4);
+
+  return str(account.iban_last4);
+}
+
 /** Whether a record's `vendor_data` is this visitor's. */
 function owns(vendorData: unknown, visitor: string | null): boolean {
   return (
@@ -77,6 +90,8 @@ export async function createBankLink(
   const body = {
     access: request.access,
     ...(request.alpha3 ? { country: request.alpha3 } : {}),
+    // Without `data` a link grants account data only: ask for what the page shows.
+    data: ["accounts", "balances", "transactions"],
     ...(request.language ? { language: request.language } : {}),
     // The visitor id is the end user's reference, so a returning visitor is
     // recognised across links.
@@ -259,7 +274,7 @@ export async function readConnection(
         type: str(account.type),
         usage: str(account.usage),
         currency: str(account.currency),
-        iban_last4: str(account.iban_last4),
+        iban_last4: ibanLast4(account),
         holder_name: str(account.holder_name),
         balances_unavailable: detail.balancesFailed,
         transactions_unavailable: detail.transactionsFailed,
@@ -342,6 +357,48 @@ export async function readBankLink(
   };
 }
 
+let sandboxProbe: { at: number; sandbox: boolean } | null = null;
+
+/**
+ * Whether the API key belongs to a sandbox application. Didit refuses sandbox
+ * options on a live application, so a throwaway link with one answers it; the
+ * link is cancelled at once and the answer is kept for five minutes.
+ */
+export async function isSandboxApplication(
+  origin: string,
+  env: DiditEnv = serverEnv(),
+  now: () => number = Date.now,
+): Promise<boolean> {
+  if (sandboxProbe && now() - sandboxProbe.at < 5 * 60_000) {
+    return sandboxProbe.sandbox;
+  }
+
+  const probe = await callDidit<Json>(
+    "POST",
+    "/v3/bank/links/",
+    {
+      access: "one_time",
+      redirect_url: `${origin}/bank`,
+      allowed_origins: [origin],
+      sandbox: { switches: [] },
+      vendor_data: `bank-demo-probe-${randomUUID()}`,
+    },
+    env,
+  );
+  const sandbox = probe.ok;
+  const id = str(probe.data?.id);
+
+  if (isUuid(id)) {
+    await callDidit("POST", apiPath`/v3/bank/links/${id}/cancel/`, {}, env);
+  }
+  // Only a definite answer is kept: a timeout is asked again.
+  if (probe.ok || probe.status === 400) {
+    sandboxProbe = { at: now(), sandbox };
+  }
+
+  return sandbox;
+}
+
 /** `POST /v3/session/` for the Bank workflow, or null when none is set. */
 export function bankWorkflowId(): string | null {
   const id = (
@@ -360,6 +417,14 @@ export async function createBankSession(
   env: DiditEnv = serverEnv(),
   newId: () => string = randomUUID,
 ): Promise<Answer> {
+  // The page promises Test Bank: a live application never opens a workflow.
+  if (!(await isSandboxApplication(origin, env))) {
+    return failure(
+      403,
+      "Workflow Bank Verification is only available on a sandbox application.",
+    );
+  }
+
   const created = await callDidit<Json>(
     "POST",
     "/v3/session/",
@@ -418,16 +483,30 @@ export async function readBankSession(
   const banks = Array.isArray(decision.data.bank_verifications)
     ? decision.data.bank_verifications.map(obj)
     : [];
-  const connectionIds = banks
-    .map((bank) => str(bank.connection_id))
-    .filter((value): value is string => isUuid(value));
+  const bank = banks[0];
+
+  if (!bank) return failure(502, "The decision has no bank verification yet.");
+
+  const account = obj(bank.account);
+  const iban = str(account.iban);
+  const financial = obj(bank.financial_data);
 
   return {
     status: 200,
     body: {
       session_id: id,
-      status: str(decision.data.status),
-      connection_ids: connectionIds,
+      status: str(bank.status) ?? str(decision.data.status),
+      method: str(bank.method),
+      ownership_result: str(obj(bank.ownership).result),
+      institution: str(account.institution_name) ?? str(account.bank_name),
+      account_last4: iban
+        ? iban.replace(/\s+/g, "").slice(-4)
+        : str(account.iban_last4),
+      balances: financial.balances != null,
+      transactions: financial.transactions != null,
+      not_collected: Array.isArray(financial.not_collected)
+        ? financial.not_collected.filter((v) => typeof v === "string")
+        : [],
     },
   };
 }

@@ -22,6 +22,59 @@ export interface BankAccount {
   transactions: BankTransaction[];
 }
 
+export interface WorkflowSummary {
+  status: string | null;
+  method: string | null;
+  ownership_result: string | null;
+  institution: string | null;
+  account_last4: string | null;
+  balances: boolean;
+  transactions: boolean;
+  not_collected: string[];
+}
+
+const METHOD_LABEL: Record<string, string> = {
+  open_banking: "Bank sign-in",
+  account_lookup: "Account check",
+  microdeposits: "Micro-deposits",
+  statement: "Statement upload",
+  none: "Continued without a bank",
+};
+
+/** The decision of one workflow Bank Verification run. */
+export function BankWorkflowResult({ summary }: { summary: WorkflowSummary }) {
+  const rows: [string, string][] = [
+    ["Decision", summary.status ?? "Unknown"],
+    ["Method", METHOD_LABEL[summary.method ?? ""] ?? summary.method ?? "Not evaluated"],
+    ["Ownership", summary.ownership_result ?? "Not available"],
+    [
+      "Account",
+      [summary.institution, summary.account_last4 ? `•••• ${summary.account_last4}` : null]
+        .filter(Boolean)
+        .join(" · ") || "Not shared",
+    ],
+    [
+      "Financial data",
+      summary.not_collected.length
+        ? `Not collected: ${summary.not_collected.join(", ")}`
+        : summary.balances || summary.transactions
+          ? "Collected"
+          : "Not requested",
+    ],
+  ];
+
+  return (
+    <dl className="bk-wf" data-testid="bank-workflow-result">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export interface BankConnection {
   id: string;
   access: string | null;

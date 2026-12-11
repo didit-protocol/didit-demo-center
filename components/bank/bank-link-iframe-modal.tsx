@@ -4,7 +4,12 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
-import { frameAddress, parseFrameMessage } from "@/lib/bank/config";
+import {
+  frameAddress,
+  parseFrameMessage,
+  popupStateMessage,
+  resumeAddress,
+} from "@/lib/bank/config";
 
 /*
  * The embedded Bank Link frame in a centered dialog, like Stripe Financial
@@ -26,7 +31,7 @@ const READY_TIMEOUT_MS = 20_000;
 
 export interface BankLinkResult {
   linkId: string | null;
-  connectionId: string | null;
+  connectionIds: string[];
 }
 
 type Phase =
@@ -52,6 +57,8 @@ export function BankLinkIframeModal({
   const [attempt, setAttempt] = React.useState(0);
   const frame = React.useRef<HTMLIFrameElement>(null);
   const hostedUrl = React.useRef<string>("");
+  const instanceId = React.useRef<string>("");
+  const popup = React.useRef<{ window: Window; requestId: string; timer: number } | null>(null);
   const done = React.useRef(false);
   const dialog = React.useRef<HTMLDivElement>(null);
   const latest = React.useRef({ onSuccess, onClose, onCreated });
@@ -87,6 +94,7 @@ export function BankLinkIframeModal({
           );
         }
         hostedUrl.current = data.hosted_url ?? "";
+        instanceId.current = crypto.randomUUID();
         latest.current.onCreated(String(data.link_id));
         setPhase({
           kind: "loading",
@@ -96,7 +104,7 @@ export function BankLinkIframeModal({
             frameId: data.frame_id,
             token: data.client_token,
             parentOrigin: data.parent_origin,
-            instanceId: crypto.randomUUID(),
+            instanceId: instanceId.current,
           }),
         });
       } catch (error) {
@@ -116,6 +124,13 @@ export function BankLinkIframeModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
+  const closePopup = React.useCallback(() => {
+    if (!popup.current) return;
+    window.clearInterval(popup.current.timer);
+    popup.current.window.close();
+    popup.current = null;
+  }, []);
+
   // Messages from the frame.
   React.useEffect(() => {
     if (phase.kind !== "loading") return;
@@ -130,11 +145,18 @@ export function BankLinkIframeModal({
       if (!message || done.current) return;
       // Any valid message from the frame means the hosted page is running.
       setLoaded(true);
+
+      const tell = (requestId: string, state: "opened" | "blocked" | "closed") =>
+        frame.current?.contentWindow?.postMessage(
+          popupStateMessage(requestId, state),
+          origin,
+        );
+
       if (message.kind === "success") {
         done.current = true;
         latest.current.onSuccess({
           linkId: message.linkId,
-          connectionId: message.connectionId,
+          connectionIds: message.connectionIds,
         });
       } else if (message.kind === "exit") {
         if (message.reason === "closed") {
@@ -155,10 +177,52 @@ export function BankLinkIframeModal({
       } else if (message.kind === "close") {
         done.current = true;
         latest.current.onClose();
-      } else if (message.kind === "redirect" && hostedUrl.current) {
-        // The browser blocked the bank window: the hosted page continues in
-        // this tab's place and returns to /bank.
-        setPhase({ kind: "blocked", href: hostedUrl.current });
+      } else if (message.kind === "open_bank") {
+        // The person chose a bank: open its window now and say what happened.
+        closePopup();
+
+        const opened = window.open(
+          "about:blank",
+          "didit_bank",
+          "popup,width=520,height=760",
+        );
+
+        if (!opened || opened.closed) {
+          tell(message.requestId, "blocked");
+
+          return;
+        }
+
+        const timer = window.setInterval(() => {
+          if (popup.current?.window.closed) {
+            window.clearInterval(timer);
+            tell(message.requestId, "closed");
+            popup.current = null;
+          }
+        }, 500);
+
+        popup.current = { window: opened, requestId: message.requestId, timer };
+        tell(message.requestId, "opened");
+      } else if (message.kind === "bank_url") {
+        // Only the window opened for this very request is sent to the bank.
+        if (popup.current?.requestId === message.requestId) {
+          popup.current.window.location.href = message.url;
+        }
+      } else if (message.kind === "redirect") {
+        // The window was blocked: the hosted page continues this bank step as
+        // a top-level page and returns to /bank, where the pending link is read.
+        if (message.resumeCode && instanceId.current) {
+          window.location.assign(
+            resumeAddress({
+              origin,
+              resumeCode: message.resumeCode,
+              instanceId: instanceId.current,
+              returnTo: `${window.location.origin}/bank`,
+            }),
+          );
+        } else if (hostedUrl.current) {
+          setPhase({ kind: "blocked", href: hostedUrl.current });
+        }
       }
     };
 
@@ -166,6 +230,9 @@ export function BankLinkIframeModal({
 
     return () => window.removeEventListener("message", listener);
   }, [phase]);
+
+  // The bank window never outlives the dialog.
+  React.useEffect(() => closePopup, [closePopup]);
 
   // A frame that never says it is ready gets the retry state, not a blank card.
   React.useEffect(() => {
@@ -200,23 +267,6 @@ export function BankLinkIframeModal({
   React.useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") latest.current.onClose();
-      if (event.key !== "Tab" || !dialog.current) return;
-
-      // Wrap Tab inside the dialog (close button, the frame, retry buttons).
-      const items = Array.from(
-        dialog.current.querySelectorAll<HTMLElement>("button, a[href], iframe"),
-      );
-      const first = items[0];
-      const last = items[items.length - 1];
-
-      if (!first || !last) return;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
     };
     const overflow = document.body.style.overflow;
 
@@ -228,6 +278,17 @@ export function BankLinkIframeModal({
       window.removeEventListener("keydown", key);
     };
   }, []);
+
+  /** Wraps keyboard focus: the guards sit before and after everything in the dialog. */
+  function focusEdge(edge: "first" | "last") {
+    const items = Array.from(
+      dialog.current?.querySelectorAll<HTMLElement>(
+        "button, a[href], iframe",
+      ) ?? [],
+    );
+
+    (edge === "first" ? items[0] : items[items.length - 1])?.focus();
+  }
 
   const showSkeleton =
     phase.kind === "creating" || (phase.kind === "loading" && !loaded);
@@ -249,6 +310,11 @@ export function BankLinkIframeModal({
         role="dialog"
         tabIndex={-1}
       >
+        <span
+          aria-hidden="true"
+          tabIndex={0}
+          onFocus={() => focusEdge("last")}
+        />
         <button
           aria-label="Close"
           className="bk-modal-x"
@@ -308,6 +374,12 @@ export function BankLinkIframeModal({
             </a>
           </div>
         ) : null}
+        {/* Tab leaving the cross-origin frame lands on a guard and wraps. */}
+        <span
+          aria-hidden="true"
+          tabIndex={0}
+          onFocus={() => focusEdge("first")}
+        />
       </div>
     </div>,
     document.body,

@@ -116,3 +116,7 @@
 @media (max-width: 640px) { .bk-hub { flex-wrap: wrap; } }
 .bk-link { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; color: var(--bk-accent); cursor: pointer; text-decoration: underline; }
 .bk-unavail { color: var(--bk-bad); }
+.bk-wf { margin: 0; display: grid; gap: 12px; }
+.bk-wf > div { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--bk-line); font-size: 14px; }
+.bk-wf dt { color: var(--bk-mute); }
+.bk-wf dd { margin: 0; font-weight: 600; text-align: right; text-transform: capitalize; }

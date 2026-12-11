@@ -45,7 +45,7 @@ export const HUB_AND_INDUSTRY_DEMOS = {
   bank: {
     path: "/bank",
     title: "Bank Verification demo: embedded Bank Link",
-    docs: docs(DOC_PATHS.bankVerification),
+    docs: docs(DOC_PATHS.bankLink),
     description:
       "Bank Verification demo: connect one or several banks in an embedded Didit Bank Link iframe and see the holder, accounts, balances and recent transactions live.",
   },

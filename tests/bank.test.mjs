@@ -64,6 +64,7 @@ test("only well-formed frame messages are read", () => {
     kind: "success",
     linkId: "l1",
     connectionId: "c1",
+    connectionIds: ["c1"],
   });
   assert.deepEqual(config.parseFrameMessage(msg("exit", { reason: "cancelled" })), { kind: "exit", reason: "cancelled" });
   assert.equal(config.parseFrameMessage(msg("success", {}, 2)), null);
@@ -103,6 +104,7 @@ test("creating a link sends the demo's vendor_data and allowed origin, then asks
   assert.deepEqual(sent.allowed_origins, ["https://demos.didit.me"]);
   assert.equal(sent.country, "GBR");
   assert.deepEqual(sent.sandbox, { switches: [] });
+  assert.deepEqual(sent.data, ["accounts", "balances", "transactions"]);
   assert.equal(calls[0].init.headers["x-api-key"], "k-123");
   assert.equal(calls[1].init.headers["x-api-key"], undefined);
   assert.equal(answer.body.frame_id, "frm_abcdefgh12");
@@ -139,7 +141,7 @@ test("a connection is read with its accounts, balances and transactions", async 
       return { status: 200, body: { id: UUID, vendor_data: `bank-demo-${ALICE}-1`, environment: "sandbox", access: "ongoing", institution: { name: "Test Bank", country: "ESP" } } };
     }
     if (url.endsWith(`/connections/${UUID}/accounts/`)) {
-      return { status: 200, body: { items: [{ id: account, type: "current", currency: "EUR", iban_last4: "1234", holder_name: "Ana Perez" }] } };
+      return { status: 200, body: { items: [{ id: account, type: "current", currency: "EUR", identifiers: { iban: "ES9121000418450200051332" }, holder_name: "Ana Perez" }] } };
     }
     if (url.includes("/balances/")) return { status: 200, body: { balances: [{ type: "available", amount: "10.00", currency: "EUR" }] } };
 
@@ -149,6 +151,8 @@ test("a connection is read with its accounts, balances and transactions", async 
 
   assert.equal(answer.status, 200);
   assert.equal(answer.body.accounts[0].holder_name, "Ana Perez");
+  assert.equal(answer.body.accounts[0].iban_last4, "1332");
+  assert.equal(JSON.stringify(answer.body).includes("ES9121000418450200051332"), false);
   assert.equal(answer.body.accounts[0].balances[0].amount, "10.00");
   assert.equal(answer.body.accounts[0].transactions[0].description, "Coffee");
 });
@@ -202,13 +206,69 @@ test("a malformed balance or transaction list is unavailable, not empty", async 
   assert.equal(answer.body.accounts[0].transactions_unavailable, true);
 });
 
-test("a workflow decision names the connections it produced, for its owner only", async () => {
+test("a workflow decision is summarised from the documented bank_verifications shape, for its owner only", async () => {
   const { env } = recorder(() => ({
     status: 200,
-    body: { vendor_data: `bank-demo-${ALICE}-9`, status: "Approved", bank_verifications: [{ connection_id: UUID }, { connection_id: "x" }] },
+    body: {
+      vendor_data: `bank-demo-${ALICE}-9`,
+      status: "Approved",
+      bank_verifications: [
+        {
+          node_id: "feature_bank_verification",
+          status: "Approved",
+          method: "account_lookup",
+          ownership: { result: "match", method: "exact" },
+          account: { institution_name: "Test Bank", iban: "ES9121000418450200051332" },
+          financial_data: { balances: null, transactions: null, not_collected: ["balances", "transactions"] },
+        },
+      ],
+    },
   }));
   const own = await server.readBankSession(UUID, ALICE, env);
 
-  assert.deepEqual(own.body.connection_ids, [UUID]);
+  assert.equal(own.body.method, "account_lookup");
+  assert.equal(own.body.ownership_result, "match");
+  assert.equal(own.body.account_last4, "1332");
+  assert.deepEqual(own.body.not_collected, ["balances", "transactions"]);
+  assert.equal(JSON.stringify(own.body).includes("ES9121000418450200051332"), false);
   assert.equal((await server.readBankSession(UUID, BOB, env)).status, 404);
+});
+
+test("a workflow session is only created on a sandbox application", async () => {
+  const live = recorder((url) =>
+    url.endsWith("/v3/bank/links/") ? { status: 400, body: { detail: "sandbox" } } : { status: 200, body: { session_id: UUID, url: "https://verify.didit.me/x" } },
+  );
+  const refused = await server.createBankSession("https://demos.didit.me", UUID, ALICE, live.env, () => "abc");
+
+  assert.equal(refused.status, 403);
+  assert.equal(live.calls.some((call) => call.url.endsWith("/v3/session/")), false);
+});
+
+test("the bank window handoff is read from the frame's messages", () => {
+  const msg = (name, data) => ({ type: `didit:bank_link:${name}`, v: 1, data });
+
+  assert.deepEqual(config.parseFrameMessage(msg("open_bank", { request_id: "r1" })), { kind: "open_bank", requestId: "r1" });
+  assert.deepEqual(config.parseFrameMessage(msg("bank_url", { request_id: "r1", url: "https://bank.example/x" })), {
+    kind: "bank_url",
+    requestId: "r1",
+    url: "https://bank.example/x",
+  });
+  assert.equal(config.parseFrameMessage(msg("bank_url", { request_id: "r1", url: "javascript:alert(1)" })).kind, "other");
+  assert.equal(config.parseFrameMessage(msg("bank_url", { request_id: "r1", url: "http://bank.example" })).kind, "other");
+  assert.equal(config.parseFrameMessage(msg("redirect_request", { request_id: "r1", resume_code: "rsc_0b9c4f1e6a2d4e8b9f317c5d2e1a8b40.7Hq3Zx9Wd2Lm5Tn8Vc1Ks4Pa6Rb0Uv3" })).resumeCode.startsWith("rsc_"), true);
+  assert.equal(config.parseFrameMessage(msg("redirect_request", { request_id: "r1", resume_code: "nope" })).resumeCode, null);
+  assert.deepEqual(config.parseFrameMessage(msg("success", { link_id: "l", connection_ids: ["c1", "c2"] })).connectionIds, ["c1", "c2"]);
+
+  const reply = config.popupStateMessage("r1", "blocked");
+
+  assert.deepEqual(reply.data, { request_id: "r1", state: "blocked" });
+  assert.equal(reply.type, "didit:bank_link:popup_state");
+
+  const address = new URL(
+    config.resumeAddress({ origin: "https://verify.didit.me", resumeCode: "rsc_x", instanceId: "i-1", returnTo: "https://demos.didit.me/bank" }),
+  );
+
+  assert.equal(address.pathname, "/bank/link/");
+  assert.equal(address.search, "");
+  assert.match(address.hash, /resume_code=rsc_x/);
 });
