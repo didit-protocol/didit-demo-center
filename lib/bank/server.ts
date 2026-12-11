@@ -158,7 +158,7 @@ async function readAccount(account: Json, env: DiditEnv) {
     callDidit<Json>("GET", apiPath`/v3/bank/accounts/${id}/balances/`, undefined, env),
     callDidit<Json>(
       "GET",
-      `${apiPath`/v3/bank/accounts/${id}/transactions/`}?limit=6`,
+      apiPath`/v3/bank/accounts/${id}/transactions/` + "?limit=6",
       undefined,
       env,
     ),

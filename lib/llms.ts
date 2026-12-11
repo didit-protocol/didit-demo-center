@@ -28,8 +28,10 @@ export function llmsTxt(origin: string = PRODUCTION_URL): string {
     page.path.startsWith("/product-demos/"),
   );
   const hub = pages.filter((page) => page.path === "/");
+  const bank = pages.filter((page) => page.path === "/bank");
   const industries = pages.filter(
-    (page) => page.path !== "/" && !products.includes(page),
+    (page) =>
+      page.path !== "/" && !products.includes(page) && !bank.includes(page),
   );
 
   return [
@@ -43,6 +45,10 @@ export function llmsTxt(origin: string = PRODUCTION_URL): string {
     "",
     ...hub.map((page) => line(page, origin)),
     ...industries.map((page) => line(page, origin)),
+    "",
+    "## Bank Verification",
+    "",
+    ...bank.map((page) => line(page, origin)),
     "",
     "## Product demos",
     "",
