@@ -610,3 +610,24 @@ test("a modal holds the stored link only when the stored hop carries a resume co
   assert.equal(initialHeldLink({ getItem: () => null }, null), null);
   assert.equal(initialHeldLink(record(null), { linkId: "l-7" }), "l-7");
 });
+
+test("a one-bank run tracks only its winning id through partial failure, refresh and retry", async () => {
+  const { normalizeRunIds } = await import("../lib/bank/runs.ts");
+  const run = { seq: 2, linkId: "l-2", multi: false, ids: normalizeRunIds(["B1", "B2"], false) };
+
+  assert.deepEqual(run.ids, ["B2"]);
+  // Partial failure: B2's read failed and is kept; B1 was never read or tracked.
+  run.ids = run.ids.filter((id) => id === "B2");
+  assert.deepEqual(run.ids, ["B2"]);
+  // A refresh stores and re-reads the run: still only B2, however often.
+  const reloaded = JSON.parse(JSON.stringify(run));
+
+  assert.deepEqual(normalizeRunIds(reloaded.ids, reloaded.multi), ["B2"]);
+  assert.deepEqual(normalizeRunIds(normalizeRunIds(["B1", "B2"], false), false), ["B2"]);
+  // A retry fetches B2 only, so B1 can never replace it.
+  assert.deepEqual(normalizeRunIds(reloaded.ids, false), ["B2"]);
+  // Several banks and undecided runs keep every id.
+  assert.deepEqual(normalizeRunIds(["B1", "B2"], true), ["B1", "B2"]);
+  assert.deepEqual(normalizeRunIds(["B1", "B2"], undefined), ["B1", "B2"]);
+  assert.deepEqual(normalizeRunIds([], false), []);
+});

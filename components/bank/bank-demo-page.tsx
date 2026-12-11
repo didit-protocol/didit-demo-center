@@ -21,6 +21,7 @@ import {
 
 import { openVerification } from "@/lib/didit/browser";
 import { BANK_COUNTRIES, hostedOrigin } from "@/lib/bank/config";
+import { normalizeRunIds } from "@/lib/bank/runs";
 
 type Mode = "link" | "workflow";
 type Access = "ongoing" | "one_time";
@@ -162,7 +163,7 @@ function keptConnections(): Kept {
       const runs: Run[] = (Array.isArray(value.runs) ? value.runs : []).flatMap(
         (run: Record<string, unknown>) =>
           typeof run?.linkId === "string" && typeof run.seq === "number"
-            ? [{ seq: run.seq, linkId: run.linkId, ids: strings(run.ids), failed: run.failed === true, pending: run.pending === true, multi: typeof run.multi === "boolean" ? run.multi : undefined }]
+            ? [{ seq: run.seq, linkId: run.linkId, ids: normalizeRunIds(strings(run.ids), typeof run.multi === "boolean" ? run.multi : undefined), failed: run.failed === true, pending: run.pending === true, multi: typeof run.multi === "boolean" ? run.multi : undefined }]
             : [],
       );
 
@@ -400,8 +401,10 @@ export function BankDemoPage() {
 
     const run = trackRun(linkId);
 
+    // One or many is decided now, so a one-bank run only ever tracks its winner.
+    run.multi ??= multipleRef.current;
     if (known.length && !run.ids.length) {
-      run.ids = known;
+      run.ids = normalizeRunIds(known, run.multi);
       persist();
     }
     if (!run.ids.length) {
@@ -435,7 +438,7 @@ export function BankDemoPage() {
         return;
       }
       // Saved before it is read, so a refresh while its data loads loses nothing.
-      run.ids = settled.ids;
+      run.ids = normalizeRunIds(settled.ids, run.multi);
       persist();
     }
     await commitRun(run);
