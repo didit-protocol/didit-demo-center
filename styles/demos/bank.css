@@ -32,7 +32,7 @@
 .bk-seg button[aria-checked="true"] { background: var(--bk-card); color: var(--bk-text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .bk-seg button:disabled { opacity: .45; cursor: not-allowed; }
 .bk-switch { display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer; }
-.bk-switch b { display: block; font-size: 14px; }
+.bk-switch label { display: block; font-size: 14px; font-weight: 700; cursor: pointer; }
 .bk-switch small, .bk-hint, .bk-none { font-size: 12.5px; color: var(--bk-mute); }
 .bk-switch input { appearance: none; flex: none; width: 42px; height: 24px; border-radius: 12px; background: var(--bk-skel); position: relative; cursor: pointer; transition: background .15s; }
 .bk-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
