@@ -377,7 +377,7 @@ export async function isSandboxApplication(
   }
   // Approval needs a real probe link back (an id and an address), not just a
   // 2xx: an empty answer proves nothing.
-  if (probe.ok && isUuid(id) && str(probe.data?.url)) {
+  if (probe.ok && isUuid(id) && hostedOrigin(probe.data?.url)) {
     sandboxProbes.set(key, { at: now(), sandbox: true });
 
     return true;
@@ -390,7 +390,10 @@ export async function isSandboxApplication(
   if (
     probe.status === 400 &&
     refusal.code === "invalid_request" &&
-    refusal.field === "sandbox"
+    refusal.field === "sandbox" &&
+    // Didit's own generic wording of this refusal; a field error from a
+    // malformed option carries a specific message instead.
+    refusal.message === "The request is not valid."
   ) {
     sandboxProbes.set(key, { at: now(), sandbox: false });
 
@@ -576,6 +579,8 @@ async function framePolicy(
       cache: "no-store",
       signal: AbortSignal.timeout(env.timeoutMs ?? 30_000),
     });
+    // A refused or malformed code is final; anything else may pass.
+    if (response.status === 400 || response.status === 404 || response.status === 410) return null;
     if (!response.ok) return "unavailable";
 
     const policy = obj(await response.json().catch(() => null));

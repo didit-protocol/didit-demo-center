@@ -25,23 +25,52 @@ import { BANK_COUNTRIES, hostedOrigin } from "@/lib/bank/config";
 type Mode = "link" | "workflow";
 type Access = "ongoing" | "one_time";
 
-const PENDING_KEY = "didit-bank-demo-pending";
+const LINKS_KEY = "didit-bank-demo-links";
 
-/** The link whose result is not read yet; it survives a full-page bank hop. */
-function keepPending(id: string | null) {
+/** Links created whose connections are not saved yet: unresolved ones are kept across runs. */
+function savedLinks(): string[] {
   try {
-    if (id) window.sessionStorage.setItem(PENDING_KEY, id);
-    else window.sessionStorage.removeItem(PENDING_KEY);
+    const value = JSON.parse(window.sessionStorage.getItem(LINKS_KEY) ?? "[]");
+
+    return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLinks(ids: string[]) {
+  try {
+    window.sessionStorage.setItem(LINKS_KEY, JSON.stringify(ids));
   } catch {
     // Storage can be unavailable; the flow still works inside the frame.
   }
 }
 
-function pendingLink(): string | null {
+const SETTINGS_KEY = "didit-bank-demo-settings";
+
+interface Settings {
+  mode: Mode;
+  access: Access;
+  country: string;
+  /** A workflow whose decision is still being waited for. */
+  workflowId: string | null;
+}
+
+function savedSettings(): Partial<Settings> {
   try {
-    return window.sessionStorage.getItem(PENDING_KEY);
+    const value = JSON.parse(window.sessionStorage.getItem(SETTINGS_KEY) ?? "null");
+
+    return value && typeof value === "object" ? value : {};
   } catch {
-    return null;
+    return {};
+  }
+}
+
+function saveSettings(settings: Settings) {
+  try {
+    window.sessionStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Storage can be unavailable.
   }
 }
 
@@ -157,11 +186,12 @@ async function fetchConnection(id: string): Promise<Fetched> {
   return isDefinite(status) ? { kind: "gone" } : { kind: "retry" };
 }
 
-/** What a failed read can be retried with, tied to the run that produced it. */
-type Retry =
-  | { kind: "link"; linkId: string; known: string[] }
-  | { kind: "restore"; shown: string[]; pending: string[] }
-  | { kind: "workflow"; sessionId: string };
+/** Everything still unread: earlier connections, finished runs not shown, links not settled. */
+interface Left {
+  shown: string[];
+  pending: string[];
+  links: string[];
+}
 
 export function BankDemoPage() {
   const [mode, setMode] = React.useState<Mode>("link");
@@ -173,23 +203,30 @@ export function BankDemoPage() {
   const [resume, setResume] = React.useState<(BankResume & { code: string }) | null>(null);
   const [connections, setConnections] = React.useState<BankConnection[]>([]);
   const [workflow, setWorkflow] = React.useState<WorkflowResult | null>(null);
+  const [workflowId, setWorkflowId] = React.useState<string | null>(null);
   const [syncing, setSyncing] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [starting, setStarting] = React.useState(false);
-  const [retry, setRetry] = React.useState<Retry | null>(null);
+  const [left, setLeft] = React.useState<Left>({ shown: [], pending: [], links: [] });
 
   const opener = React.useRef<HTMLElement | null>(null);
   const resultHeading = React.useRef<HTMLHeadingElement>(null);
   const multipleRef = React.useRef(true);
   const shownRef = React.useRef<BankConnection[]>([]);
-  // Ids shown before but not read back yet, and a finished run's id not shown yet.
+  // Ids shown before but not read back yet, finished runs' ids not shown yet,
+  // and links whose connections are not known yet.
   const lostRef = React.useRef<string[]>([]);
   const pendingRef = React.useRef<string[]>([]);
+  const linksRef = React.useRef<string[]>([]);
+  // Counts results committed from a run, so a slower restore can be discarded.
+  const commitRef = React.useRef(0);
+  const currentLink = React.useRef<string | null>(null);
 
   const linkMode = mode === "link";
   const emailValid = !linkMode || !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const busy = starting || syncing || modal;
   const canStart = emailValid && !busy;
+  const canRetry = left.shown.length + left.pending.length + left.links.length > 0 || !!workflowId;
 
   const params = React.useMemo(
     () => ({
@@ -202,12 +239,30 @@ export function BankDemoPage() {
     [modal],
   );
 
-  /** Saves what a full-page hop or a refresh must bring back. */
+  // The choices a full-page bank return must find again.
+  React.useEffect(() => {
+    saveSettings({ mode, access, country, workflowId });
+  }, [mode, access, country, workflowId]);
+
+  // Something unread is always said, never left as a silent Retry.
+  React.useEffect(() => {
+    if (!syncing && canRetry) {
+      setNotice((current) => current ?? "Some connections could not be restored.");
+    }
+  }, [syncing, canRetry]);
+
+  /** Saves what a full-page hop or a refresh must bring back, and what Retry covers. */
   function persist() {
     keepConnections({
       shown: [...shownRef.current.map((item) => item.id), ...lostRef.current],
       pending: pendingRef.current,
       multiple: multipleRef.current,
+    });
+    saveLinks(linksRef.current);
+    setLeft({
+      shown: [...lostRef.current],
+      pending: [...pendingRef.current],
+      links: [...linksRef.current],
     });
   }
 
@@ -223,6 +278,17 @@ export function BankDemoPage() {
     persist();
   }
 
+  /** A link is unresolved until its connections are saved or it definitively ends. */
+  function trackLink(id: string) {
+    if (!linksRef.current.includes(id)) linksRef.current = [...linksRef.current, id];
+    persist();
+  }
+
+  function releaseLink(id: string) {
+    linksRef.current = linksRef.current.filter((item) => item !== id);
+    persist();
+  }
+
   /** Puts focus back on the button that was clicked, or on the result when it is gone. */
   function returnFocus() {
     window.setTimeout(() => {
@@ -235,78 +301,73 @@ export function BankDemoPage() {
     }, 0);
   }
 
-  /** Reads earlier connections back; only these ids are tracked for a retry. */
+  /** Reads earlier connections back; a result committed meanwhile wins in single-bank mode. */
   async function restoreShown(ids: string[]) {
+    const generation = commitRef.current;
     const answers = await Promise.all(ids.map(fetchConnection));
+    const superseded = commitRef.current !== generation && !multipleRef.current;
+
+    if (superseded) {
+      lostRef.current = lostRef.current.filter((id) => !ids.includes(id));
+      persist();
+
+      return;
+    }
+
     const found = answers.flatMap((a) => (a.kind === "ok" ? [a.connection] : []));
     const again = ids.filter((_, index) => answers[index].kind === "retry");
 
-    lostRef.current = [
-      ...lostRef.current.filter((id) => !ids.includes(id)),
-      ...again,
-    ];
+    lostRef.current = [...lostRef.current.filter((id) => !ids.includes(id)), ...again];
     show([
       ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
       ...found,
     ]);
-
-    return again;
   }
 
-  /** What is still unread: earlier connections and finished runs not shown yet. */
-  function outstanding() {
-    return { shown: [...lostRef.current], pending: [...pendingRef.current] };
-  }
-
-  /** Offers Retry for whatever is still unread, unless something else is already offered. */
-  function offerOutstanding() {
-    const left = outstanding();
-
-    if (!left.shown.length && !left.pending.length) return;
-    setRetry((current) => current ?? { kind: "restore", ...left });
-    setNotice((current) => current ?? "Some connections could not be restored.");
-  }
-
-  /** Reads a finished run's connection; with one bank allowed it replaces the shown one. */
+  /** Reads a finished run's connection; with one bank allowed it replaces everything older. */
   async function readPending(ids: string[]) {
     const answers = await Promise.all(ids.map(fetchConnection));
     const found = answers.flatMap((a) => (a.kind === "ok" ? [a.connection] : []));
     const again = ids.filter((_, index) => answers[index].kind === "retry");
     const gone = answers.filter((a) => a.kind === "gone").length;
 
-    // Only the ids this read resolved leave the list; other runs' ids stay.
-    pendingRef.current = [...pendingRef.current.filter((id) => !ids.includes(id)), ...again];
     if (found.length) {
-      // One bank allowed: the new one replaces everything, so nothing earlier
-      // is left to retry.
-      if (!multipleRef.current) lostRef.current = [];
-      show(
-        multipleRef.current
-          ? [
-              ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
-              ...found,
-            ]
-          : found.slice(-1),
-      );
+      commitRef.current += 1;
+      if (multipleRef.current) {
+        // Only the ids this read resolved leave the list; other runs' ids stay.
+        pendingRef.current = [...pendingRef.current.filter((id) => !ids.includes(id)), ...again];
+        show([
+          ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
+          ...found,
+        ]);
+      } else {
+        // One bank allowed: the newest result replaces every older one, so
+        // superseded unread connections and runs are retired, not retried.
+        lostRef.current = [];
+        pendingRef.current = again;
+        linksRef.current = linksRef.current.filter((id) => !superseded.has(id));
+        show(found.slice(-1));
+      }
     } else {
+      pendingRef.current = [...pendingRef.current.filter((id) => !ids.includes(id)), ...again];
       persist();
     }
     if (gone && !found.length && !again.length) {
       setNotice("The connection from this run can no longer be read.");
     }
-
-    return again;
   }
+
+  /** Links retired by a single-bank replacement (set per read, see `load`). */
+  const superseded = React.useRef(new Set<string>()).current;
 
   async function load(linkId: string, known: string[]) {
     setSyncing(true);
     setNotice(null);
-    setRetry(null);
     try {
       const settled = await settleLink(linkId, known);
 
       if (settled.kind === "ended" || settled.kind === "unfinished") {
-        keepPending(null);
+        releaseLink(linkId);
         setNotice(
           settled.kind === "ended"
             ? settled.message
@@ -316,8 +377,8 @@ export function BankDemoPage() {
         return;
       }
       if (settled.kind === "transient" || settled.kind === "syncing") {
-        // The same link is asked again: the visitor never has to consent twice.
-        setRetry({ kind: "link", linkId, known });
+        // The same link stays tracked and is asked again: no second consent.
+        trackLink(linkId);
         setNotice(
           settled.kind === "syncing"
             ? "The bank is connected, but its data is not ready yet."
@@ -327,38 +388,40 @@ export function BankDemoPage() {
         return;
       }
 
-      // The new connection is saved before the pending link is dropped, so a
-      // refresh while its data loads cannot lose it.
+      // The new connection is saved before its link is released, so a refresh
+      // while its data loads cannot lose it.
       pendingRef.current = [
         ...pendingRef.current,
         ...settled.ids.filter((id) => !pendingRef.current.includes(id)),
       ];
       persist();
-      keepPending(null);
+      superseded.clear();
+      linksRef.current.forEach((id) => id !== linkId && superseded.add(id));
+      releaseLink(linkId);
       setWorkflow(null);
-
-      const again = await readPending(settled.ids);
-
-      if (again.length) setNotice("The connection could not be read.");
-      if (again.length) setRetry({ kind: "restore", ...outstanding() });
-      // Retry covers every id still unread after this run, earlier ones included.
-      offerOutstanding();
+      await readPending(settled.ids);
+      if (pendingRef.current.length) setNotice("The connection could not be read.");
     } catch {
-      setRetry({ kind: "link", linkId, known });
+      trackLink(linkId);
       setNotice("The connection could not be read. Check your connection.");
     } finally {
       setSyncing(false);
     }
   }
 
-  /** Back from a full-page bank hop or a refresh. */
+  /** Back from a full-page bank hop, a workflow callback or a refresh. */
   React.useEffect(() => {
     const kept = keptConnections();
+    const settings = savedSettings();
 
     multipleRef.current = kept.multiple;
     setMultipleState(kept.multiple);
+    if (settings.mode === "link" || settings.mode === "workflow") setMode(settings.mode);
+    if (settings.access === "ongoing" || settings.access === "one_time") setAccess(settings.access);
+    if (typeof settings.country === "string") setCountry(settings.country);
     lostRef.current = kept.shown;
     pendingRef.current = kept.pending;
+    linksRef.current = savedLinks();
 
     void (async () => {
       setSyncing(true);
@@ -393,18 +456,27 @@ export function BankDemoPage() {
           setNotice("That bank step could not be resumed. Connect again when you are ready.");
         }
 
+        // Earlier banks are restored first, so a result committed afterwards
+        // can never be overtaken by a slow restore.
         if (kept.shown.length) {
           lostRef.current = [];
           await restoreShown(kept.shown);
         }
         if (kept.pending.length) await readPending(kept.pending);
 
-        const id = pendingLink();
+        // Every unresolved link is read again; the one being resumed in the
+        // frame (the newest) waits for that frame instead.
+        const links = withCode ? linksRef.current.slice(0, -1) : [...linksRef.current];
 
-        if (id && !withCode) await load(id, []);
-        // A workflow returning to this page: read its owner-checked decision.
-        if (sessionId && isUuidLike(sessionId)) await readWorkflow(sessionId);
-        offerOutstanding();
+        for (const id of links) await load(id, []);
+
+        // A workflow returning to this page, or one still being waited for.
+        if (sessionId && isUuidLike(sessionId)) {
+          setMode("workflow");
+          await readWorkflow(sessionId);
+        } else if (settings.workflowId && isUuidLike(settings.workflowId)) {
+          await readWorkflow(settings.workflowId);
+        }
       } catch {
         setNotice("Earlier connections could not be restored. Check your connection.");
       } finally {
@@ -415,27 +487,20 @@ export function BankDemoPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function retryRead(target: Retry) {
-    if (target.kind === "link") return load(target.linkId, target.known);
-    if (target.kind === "workflow") return readWorkflow(target.sessionId);
+  async function retryAll() {
+    if (workflowId && !left.shown.length && !left.pending.length && !left.links.length) {
+      return readWorkflow(workflowId);
+    }
 
     setSyncing(true);
     setNotice(null);
-    setRetry(null);
     try {
-      // Only the ids this retry attempts are updated; what is still unread
-      // afterwards, after any replacement, is what Retry offers next.
-      if (target.shown.length) await restoreShown(target.shown);
-      if (target.pending.length) await readPending(target.pending);
-
-      const left = outstanding();
-
-      if (left.shown.length || left.pending.length) {
-        setRetry({ kind: "restore", ...left });
-        setNotice("Some connections could not be restored.");
-      }
+      // Only the ids still outstanding are attempted.
+      if (lostRef.current.length) await restoreShown([...lostRef.current]);
+      if (pendingRef.current.length) await readPending([...pendingRef.current]);
+      for (const id of [...linksRef.current]) await load(id, []);
+      if (workflowId) await readWorkflow(workflowId);
     } catch {
-      setRetry(target);
       setNotice("The connections could not be read. Check your connection.");
     } finally {
       setSyncing(false);
@@ -446,25 +511,35 @@ export function BankDemoPage() {
   async function readWorkflow(sessionId: string) {
     setSyncing(true);
     setNotice(null);
-    setRetry(null);
     try {
-      const { ok, data } = await readJson(
+      const { ok, status, data } = await readJson(
         `/api/bank/sessions/${encodeURIComponent(sessionId)}`,
       );
 
+      if (!ok && isDefinite(status)) {
+        // Another browser or account started it: waiting will not change that.
+        setWorkflowId(null);
+        setNotice(
+          "This workflow can only be read in the browser or account that started it.",
+        );
+
+        return;
+      }
       if (!ok || !data) {
-        setRetry({ kind: "workflow", sessionId });
+        setWorkflowId(sessionId);
         setNotice("The workflow decision is not available yet.");
 
         return;
       }
-      if ((data.steps ?? []).length) setWorkflow(data as WorkflowResult);
+      if ((data.steps ?? []).length || data.terminal !== false) {
+        setWorkflow(data as WorkflowResult);
+      }
       if (data.terminal === false) {
         // Still running: later steps can appear, so it stays refreshable.
-        setRetry({ kind: "workflow", sessionId });
+        setWorkflowId(sessionId);
         setNotice("The workflow is still running. Refresh in a moment.");
-      } else if (!(data.steps ?? []).length) {
-        setWorkflow(data as WorkflowResult);
+      } else {
+        setWorkflowId(null);
       }
     } finally {
       setSyncing(false);
@@ -476,8 +551,8 @@ export function BankDemoPage() {
     // The clicked button itself: Safari does not focus a button on click.
     opener.current = event?.currentTarget ?? (document.activeElement as HTMLElement | null);
     setNotice(null);
-    setRetry(null);
     setWorkflow(null);
+    setWorkflowId(null);
     setResume(null);
     if (linkMode) {
       setModal(true);
@@ -632,14 +707,14 @@ export function BankDemoPage() {
         {notice ? (
           <p className="bk-notice" role="status">
             {notice}
-            {retry ? (
+            {canRetry ? (
               <>
                 {" "}
                 <button
                   className="bk-link"
                   disabled={syncing}
                   type="button"
-                  onClick={() => void retryRead(retry)}
+                  onClick={() => void retryAll()}
                 >
                   Retry
                 </button>
@@ -671,16 +746,23 @@ export function BankDemoPage() {
           params={params}
           resume={resume}
           onClose={() => {
-            keepPending(null);
             clearResumeRecord();
+            // Closing gives the unfinished link up: nothing is waiting on it.
+            const open = currentLink.current ?? linksRef.current[linksRef.current.length - 1];
+
+            if (open) releaseLink(open);
+            currentLink.current = null;
             setModal(false);
             returnFocus();
           }}
-          onCreated={(linkId) => keepPending(linkId)}
+          onCreated={(linkId) => {
+            currentLink.current = linkId;
+            trackLink(linkId);
+          }}
           onSuccess={(result) => {
             setModal(false);
             returnFocus();
-            void load(result.linkId ?? pendingLink() ?? "", result.connectionIds);
+            void load(result.linkId ?? linksRef.current[linksRef.current.length - 1] ?? "", result.connectionIds);
           }}
         />
       ) : null}

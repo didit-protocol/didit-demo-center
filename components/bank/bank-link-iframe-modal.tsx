@@ -128,7 +128,7 @@ export function BankLinkIframeModal({
           });
           const frameData = await answer.json().catch(() => null);
 
-          if (answer.status === 410) {
+          if (answer.status === 410 || answer.status === 400) {
             // Definitely gone: forget the code; the next attempt is a new link.
             clearResumeRecord();
             setResumeLive(false);
@@ -227,7 +227,11 @@ export function BankLinkIframeModal({
       // Any valid message from the frame means the hosted page is running and
       // has accepted the resume code, which is spent now.
       setLoaded(true);
-      clearResumeRecord();
+      // Only an event that proves the code was redeemed spends the record; the
+      // frame merely being ready does not.
+      if (["progress", "success", "exit", "close"].includes(message.kind)) {
+        clearResumeRecord();
+      }
 
       const tell = (requestId: string, state: "opened" | "blocked" | "closed") =>
         frame.current?.contentWindow?.postMessage(
@@ -314,7 +318,9 @@ export function BankLinkIframeModal({
           );
         } else {
           // The frame already redeemed the link, so its hosted address cannot
-          // be opened again: start over.
+          // be opened again, and the code is spent: start over.
+          setResumeLive(false);
+          clearResumeRecord();
           setPhase({
             kind: "error",
             message:

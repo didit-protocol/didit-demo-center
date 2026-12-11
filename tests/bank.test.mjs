@@ -81,7 +81,7 @@ function recorder(answer, key = "k-123") {
       calls.push({ url, init });
       const { status, body } = answer(url, init);
 
-      return new Response(JSON.stringify(body), { status });
+      return new Response(status === 204 ? null : JSON.stringify(body), { status });
     },
   };
 
@@ -272,7 +272,7 @@ test("the sandbox check is per credential, sends no Bank Link registration and n
 
   // A live key in the same process is verified on its own, not waved through.
   const live = recorder(
-    (url) => (url.endsWith("/v3/bank/links/") ? { status: 400, body: { code: "invalid_request", field: "sandbox", message: "no" } } : sandboxAnswer(url)),
+    (url) => (url.endsWith("/v3/bank/links/") ? { status: 400, body: { code: "invalid_request", field: "sandbox", message: "The request is not valid." } } : sandboxAnswer(url)),
     "live-key",
   );
   const refused = await server.createBankSession("https://demos.didit.me", UUID, ALICE, live.env, () => "abc");
@@ -292,6 +292,8 @@ test("an empty or ambiguous probe answer never approves or refuses a workflow", 
   for (const [key, answer] of [
     ["empty-204", { status: 204, body: null }],
     ["no-url", { status: 201, body: { id: UUID } }],
+    ["blank-url", { status: 201, body: { id: UUID, url: " " } }],
+    ["bad-switch", { status: 400, body: { code: "invalid_request", field: "sandbox", message: "Invalid choice for switches." } }],
     ["other-400", { status: 400, body: { code: "invalid_request", field: "redirect_url" } }],
     ["sandbox-word", { status: 400, body: { detail: "sandbox is mentioned here" } }],
   ]) {
@@ -307,6 +309,9 @@ test("a frame lookup that could not be made is a 503, a refused code is a 410", 
   const down = recorder(() => ({ status: 503, body: {} }));
   const gone = recorder(() => ({ status: 200, body: { valid: false, frame_id: null, allowed_origins: [] } }));
 
+  const refused = recorder(() => ({ status: 410, body: {} }));
+
+  assert.equal((await server.frameForResume("rsc_abcdefgh.ijklmnop", refused.env)).status, 410);
   assert.equal((await server.frameForResume("rsc_abcdefgh.ijklmnop", down.env)).status, 503);
   assert.equal((await server.frameForResume("rsc_abcdefgh.ijklmnop", gone.env)).status, 410);
 });
@@ -364,4 +369,14 @@ test("the bank window handoff is read from the frame's messages", () => {
   assert.equal(address.pathname, "/bank/link/");
   assert.equal(address.search, "");
   assert.match(address.hash, /resume_code=rsc_x/);
+});
+
+test("only events a redeeming frame sends count as progress", () => {
+  const msg = (name) => ({ type: `didit:bank_link:${name}`, v: 1, data: {} });
+
+  assert.equal(config.parseFrameMessage(msg("consent_shown")).kind, "progress");
+  assert.equal(config.parseFrameMessage(msg("opened")).kind, "progress");
+  assert.equal(config.parseFrameMessage({ type: "didit:ready" }).kind, "ready");
+  assert.equal(config.parseFrameMessage(msg("error")).kind, "other");
+  assert.equal(config.parseFrameMessage(msg("something_new")).kind, "other");
 });

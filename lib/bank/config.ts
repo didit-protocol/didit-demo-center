@@ -135,10 +135,21 @@ export type FrameEvent =
   | { kind: "open_bank"; requestId: string }
   | { kind: "bank_url"; requestId: string; url: string }
   | { kind: "redirect"; requestId: string | null; resumeCode: string | null }
+  | { kind: "progress" }
   | { kind: "ready" }
   | { kind: "other" };
 
 const PREFIX = "didit:bank_link:";
+/** Events that only a frame that redeemed the link or code can send. */
+const PROGRESS = new Set([
+  "opened",
+  "consent_shown",
+  "consent_accepted",
+  "institution_selected",
+  "bank_redirect",
+  "bank_returned",
+  "accounts_selected",
+]);
 const RESUME_CODE = /^rsc_[A-Za-z0-9_.-]{16,200}$/;
 
 /** A bank address the popup may be sent to: https only. */
@@ -218,7 +229,7 @@ export function parseFrameMessage(data: unknown): FrameEvent | null {
     };
   }
 
-  return { kind: "other" };
+  return PROGRESS.has(name) ? { kind: "progress" } : { kind: "other" };
 }
 
 /** What the page tells the frame about the bank window it was asked to open. */
