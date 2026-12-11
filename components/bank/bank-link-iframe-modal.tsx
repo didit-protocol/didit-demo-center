@@ -283,7 +283,7 @@ export function BankLinkIframeModal({
   function focusEdge(edge: "first" | "last") {
     const items = Array.from(
       dialog.current?.querySelectorAll<HTMLElement>(
-        "button, a[href], iframe",
+        "button:not(.bk-guard), a[href], iframe",
       ) ?? [],
     );
 
@@ -310,9 +310,11 @@ export function BankLinkIframeModal({
         role="dialog"
         tabIndex={-1}
       >
-        <span
+        <button
           aria-hidden="true"
+          className="bk-guard"
           tabIndex={0}
+          type="button"
           onFocus={() => focusEdge("last")}
         />
         <button
@@ -375,9 +377,11 @@ export function BankLinkIframeModal({
           </div>
         ) : null}
         {/* Tab leaving the cross-origin frame lands on a guard and wraps. */}
-        <span
+        <button
           aria-hidden="true"
+          className="bk-guard"
           tabIndex={0}
+          type="button"
           onFocus={() => focusEdge("first")}
         />
       </div>
