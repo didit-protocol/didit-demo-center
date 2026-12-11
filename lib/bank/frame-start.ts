@@ -141,16 +141,15 @@ export async function startFrame(input: {
 }
 
 /**
- * Whether starting a frame first discards the link this modal opened earlier:
- * only a genuine retry (attempt > 0) that makes a new link does. The first
- * start, even from a stored resume record, discards nothing.
+ * The earlier link a start replaces: only when the start made a brand-new link
+ * that is not the one already held. A resumed start (any number of retries) and
+ * a start that failed replace nothing.
  */
-export function shouldDiscardLink(input: {
-  attempt: number;
-  createdLink: string | null;
-  resuming: boolean;
-}): boolean {
-  return input.attempt > 0 && input.createdLink !== null && !input.resuming;
+export function replacedLink(
+  previous: string | null,
+  started: { linkId: string | null } | null,
+): string | null {
+  return previous && started?.linkId && started.linkId !== previous ? previous : null;
 }
 
 /** The link a success belongs to: the frame's own, else the one this modal holds. */

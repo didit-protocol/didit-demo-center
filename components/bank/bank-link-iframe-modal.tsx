@@ -8,7 +8,7 @@ import { diditUrls } from "@/lib/didit/config";
 import {
   FrameStartError,
   initialResumeLive,
-  shouldDiscardLink,
+  replacedLink,
   startFrame,
   successLinkId,
 } from "@/lib/bank/frame-start";
@@ -129,20 +129,6 @@ export function BankLinkIframeModal({
     void (async () => {
       try {
         // Try again replaces this modal's own earlier link, and only that one.
-        const earlier = createdLink.current;
-
-        if (
-          earlier &&
-          shouldDiscardLink({
-            attempt,
-            createdLink: earlier,
-            resuming: Boolean(resume && resumeLive),
-          })
-        ) {
-          latest.current.onDiscard(earlier);
-          createdLink.current = null;
-        }
-
         const started = await startFrame({
           storage: store(),
           expectedOrigin: diditUrls.verify,
@@ -156,6 +142,10 @@ export function BankLinkIframeModal({
         });
 
         instanceId.current = started.instanceId;
+        // Only a brand-new link replaces the one held, and only now that it exists.
+        const replaced = replacedLink(createdLink.current, started);
+
+        if (replaced) latest.current.onDiscard(replaced);
         if (started.linkId) {
           createdLink.current = started.linkId;
           latest.current.onCreated(started.linkId);

@@ -565,19 +565,37 @@ test("a resume record naming any other origin is rejected before a frame address
   assert.equal(calls.length, 0);
 });
 
-test("the first start from a stored resume record discards nothing and a success still names its link", async () => {
-  const { shouldDiscardLink, successLinkId, initialResumeLive } = await import("../lib/bank/frame-start.ts");
-  const stored = { getItem: () => JSON.stringify({ origin: "https://verify.didit.me", instanceId: "i", code: "rsc_abcdefgh.ijklmnop", linkId: "l-1" }) };
+test("a stored resume survives a 503 retry with its link, and only a brand-new link replaces the held one", async () => {
+  const { startFrame, replacedLink, successLinkId, initialResumeLive } = await import("../lib/bank/frame-start.ts");
+  const record = { origin: "https://verify.didit.me", instanceId: "i", code: "rsc_abcdefgh.ijklmnop", linkId: "l-1" };
+  const stored = { getItem: () => JSON.stringify(record) };
+  const answers = [{ status: 503, body: { error: "later" } }, { status: 200, body: { frame_id: "frm_abcdefgh12" } }];
+  const urls = [];
+  const fetcher = async (url) => {
+    urls.push(url);
+    const answer = answers.shift();
 
-  assert.equal(initialResumeLive(stored, null), true);
-  // Initial mount: the link came from storage, attempt 0, resuming: no discard.
-  assert.equal(shouldDiscardLink({ attempt: 0, createdLink: "l-1", resuming: true }), false);
-  assert.equal(shouldDiscardLink({ attempt: 0, createdLink: "l-1", resuming: false }), false);
-  // A genuine retry that makes a new link replaces the earlier one.
-  assert.equal(shouldDiscardLink({ attempt: 1, createdLink: "l-1", resuming: false }), true);
-  assert.equal(shouldDiscardLink({ attempt: 1, createdLink: "l-1", resuming: true }), false);
-  assert.equal(shouldDiscardLink({ attempt: 1, createdLink: null, resuming: false }), false);
-  // A success without link_id still delivers the stored link.
-  assert.equal(successLinkId(null, "l-1"), "l-1");
-  assert.equal(successLinkId("l-9", "l-1"), "l-9");
+    return new Response(JSON.stringify(answer.body), { status: answer.status });
+  };
+  const start = () =>
+    startFrame({ storage: stored, expectedOrigin: "https://verify.didit.me", resumeLive: initialResumeLive(stored, null), params: {}, parentOrigin: "https://demos.didit.me", fetcher, newInstanceId: () => "x" });
+  let held = "l-1"; // the modal initialised it from the stored record
+  let discards = 0;
+
+  await assert.rejects(start(), (error) => error.retire === false);
+  const second = await start();
+
+  // A failed start and a resumed start replace nothing; the held link is kept.
+  if (replacedLink(held, second)) discards += 1;
+  assert.equal(discards, 0);
+  assert.equal(second.linkId, null);
+  assert.deepEqual(urls, ["/api/bank/frames", "/api/bank/frames"]);
+  assert.equal(replacedLink("l-1", null), null);
+  // Only a new link that differs from the held one replaces it.
+  assert.equal(replacedLink("l-1", { linkId: "l-2" }), "l-1");
+  assert.equal(replacedLink("l-1", { linkId: "l-1" }), null);
+  assert.equal(replacedLink(null, { linkId: "l-2" }), null);
+  // A success without link_id still delivers the held link.
+  assert.equal(successLinkId(null, held), "l-1");
+  assert.equal(successLinkId("l-9", held), "l-9");
 });
