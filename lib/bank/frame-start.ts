@@ -159,3 +159,19 @@ export function successLinkId(
 ): string | null {
   return messageLinkId ?? createdLink;
 }
+
+/**
+ * The link a modal holds when it starts: the one it was handed, or the one of a
+ * stored resume record that carries a code. A record without a code is an
+ * unrelated pending full-page handoff and is never this modal's link.
+ */
+export function initialHeldLink(
+  storage: Pick<Storage, "getItem"> | null,
+  resume: { linkId: string | null } | null | undefined,
+): string | null {
+  if (resume?.linkId) return resume.linkId;
+
+  const stored = storage ? readResumeRecord(storage as Storage) : null;
+
+  return stored?.code ? stored.linkId : null;
+}

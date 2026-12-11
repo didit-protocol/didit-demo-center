@@ -127,6 +127,8 @@ interface Run {
   failed?: boolean;
   /** Its link finished but the connection is still settling: not an error. */
   pending?: boolean;
+  /** Whether one bank or several was allowed when it first committed. */
+  multi?: boolean;
 }
 
 interface Kept {
@@ -160,7 +162,7 @@ function keptConnections(): Kept {
       const runs: Run[] = (Array.isArray(value.runs) ? value.runs : []).flatMap(
         (run: Record<string, unknown>) =>
           typeof run?.linkId === "string" && typeof run.seq === "number"
-            ? [{ seq: run.seq, linkId: run.linkId, ids: strings(run.ids), failed: run.failed === true, pending: run.pending === true }]
+            ? [{ seq: run.seq, linkId: run.linkId, ids: strings(run.ids), failed: run.failed === true, pending: run.pending === true, multi: typeof run.multi === "boolean" ? run.multi : undefined }]
             : [],
       );
 
@@ -359,21 +361,27 @@ export function BankDemoPage() {
     run.failed = again.length > 0;
     run.pending = false;
     if (found.length) {
-      // Compared before the shown sequence moves: only the newest run may
-      // replace what is shown; an older one that finishes late is merged.
-      const newest = run.seq > shownSeqRef.current;
+      // Decided once, when the run first commits, and kept for its retries.
+      const runMulti = run.multi ?? multipleRef.current;
+      const previous = shownSeqRef.current;
 
-      shownSeqRef.current = Math.max(shownSeqRef.current, run.seq);
-      if (multipleRef.current || !newest) {
+      run.multi = runMulti;
+      shownSeqRef.current = Math.max(previous, run.seq);
+      if (runMulti || run.seq < previous) {
+        // Several banks allowed, or an older run finishing late: merge, and
+        // never replace the newer result.
         show([
           ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
           ...found,
         ]);
       } else {
-        // The newest result replaces every older one: older unread banks and
-        // older runs are retired, newer runs stay.
-        lostRef.current = [];
-        runsRef.current = runsRef.current.filter((item) => item.seq >= run.seq);
+        // One bank for this run: its latest connection stands alone, replacing
+        // every older result (a retry of the same run yields [B2], not [B1, B2]);
+        // older unread banks and older runs are retired, newer runs stay.
+        if (run.seq > previous) {
+          lostRef.current = [];
+          runsRef.current = runsRef.current.filter((item) => item.seq >= run.seq);
+        }
         show(found.slice(-1));
       }
     }

@@ -599,3 +599,14 @@ test("a stored resume survives a 503 retry with its link, and only a brand-new l
   assert.equal(successLinkId(null, held), "l-1");
   assert.equal(successLinkId("l-9", held), "l-9");
 });
+
+test("a modal holds the stored link only when the stored hop carries a resume code", async () => {
+  const { initialHeldLink } = await import("../lib/bank/frame-start.ts");
+  const record = (code) => ({ getItem: () => JSON.stringify({ origin: "https://verify.didit.me", instanceId: "i", code, linkId: "l-1" }) });
+
+  assert.equal(initialHeldLink(record("rsc_abcdefgh.ijklmnop"), null), "l-1");
+  // A record without a code is an unrelated pending handoff: not this modal's link.
+  assert.equal(initialHeldLink(record(null), null), null);
+  assert.equal(initialHeldLink({ getItem: () => null }, null), null);
+  assert.equal(initialHeldLink(record(null), { linkId: "l-7" }), "l-7");
+});

@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 import { diditUrls } from "@/lib/didit/config";
 import {
   FrameStartError,
+  initialHeldLink,
   initialResumeLive,
   replacedLink,
   startFrame,
@@ -112,7 +113,7 @@ export function BankLinkIframeModal({
   const done = React.useRef(false);
   // The link this very modal opened, so closing it can never touch another one.
   const createdLink = React.useRef<string | null>(
-    resume?.linkId ?? readResumeRecord()?.linkId ?? null,
+    initialHeldLink(store(), resume),
   );
   const dialog = React.useRef<HTMLDivElement>(null);
   const latest = React.useRef({ onSuccess, onClose, onCreated, onDiscard });
