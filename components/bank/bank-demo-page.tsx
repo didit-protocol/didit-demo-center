@@ -233,7 +233,9 @@ export function BankDemoPage() {
   const reading = starting || syncing || restoring;
   const canStart = emailValid && !busy;
   // Unread ids are failures only once no read is in flight.
-  const canRetry = !reading && (outstanding > 0 || !!workflowId);
+  const canRetry = !reading && outstanding > 0;
+  // A workflow still waiting is its own state, never a connection failure.
+  const workflowPending = !reading && !!workflowId;
 
   const params = React.useMemo(
     () => ({
@@ -420,7 +422,6 @@ export function BankDemoPage() {
       run.ids = settled.ids;
       persist();
     }
-    setWorkflow(null);
     await commitRun(run);
   }
 
@@ -540,7 +541,6 @@ export function BankDemoPage() {
       // Only what is still outstanding is attempted, oldest first.
       if (lost.length) await restoreShown(lost);
       for (const run of runs) await resolveRun(run.linkId, run.ids, true);
-      if (workflowId) await readWorkflow(workflowId);
     } catch {
       setNotice("The connections could not be read. Check your connection.");
     } finally {
@@ -605,9 +605,7 @@ export function BankDemoPage() {
 
       return;
     }
-    // A new workflow run supersedes the one waiting.
-    setWorkflow(null);
-    setWorkflowId(null);
+    // The workflow already waiting is kept until a new session replaces it.
     setStarting(true);
     try {
       const response = await fetch("/api/bank/sessions", { method: "POST" });
@@ -624,7 +622,7 @@ export function BankDemoPage() {
         return;
       }
 
-      const result = await openVerification(data.url);
+      const result = await openVerification(data.url, () => !mountedRef.current);
 
       // The page may be gone by the time the SDK finishes: write nothing then.
       if (!mountedRef.current) return;
@@ -642,6 +640,8 @@ export function BankDemoPage() {
       // refresh in between still finds it.
       const sessionId = String(data.session_id);
 
+      // Only now does the new session replace the one waiting (and its result).
+      if (sessionId !== workflowId) setWorkflow(null);
       setWorkflowId(sessionId);
       saveSettings({ mode, access, country, workflowId: sessionId });
       await readWorkflow(sessionId);
@@ -763,30 +763,38 @@ export function BankDemoPage() {
           {starting ? "Starting..." : "Connect bank account"}
         </button>
         <p className="bk-hint">Sandbox mode - use Test Bank.</p>
-        {notice || canRetry ? (
+        {notice ? (
           <p className="bk-notice" role="status">
-            {notice ?? "Some connections could not be read."}
-            {workflowId && !reading ? (
-              <>
-                {" "}
-                <button className="bk-link" type="button" onClick={dismissWorkflow}>
-                  Dismiss
-                </button>
-              </>
-            ) : null}
-            {canRetry ? (
-              <>
-                {" "}
-                <button
-                  className="bk-link"
-                  disabled={syncing}
-                  type="button"
-                  onClick={() => void retryAll()}
-                >
-                  Retry
-                </button>
-              </>
-            ) : null}
+            {notice}
+          </p>
+        ) : null}
+        {canRetry ? (
+          <p className="bk-notice" role="status">
+            Some connections could not be read.{" "}
+            <button
+              className="bk-link"
+              disabled={syncing}
+              type="button"
+              onClick={() => void retryAll()}
+            >
+              Retry
+            </button>
+          </p>
+        ) : null}
+        {workflowPending ? (
+          <p className="bk-notice" role="status">
+            The workflow decision is still pending.{" "}
+            <button
+              className="bk-link"
+              disabled={syncing}
+              type="button"
+              onClick={() => void readWorkflow(workflowId as string)}
+            >
+              Check again
+            </button>{" "}
+            <button className="bk-link" type="button" onClick={dismissWorkflow}>
+              Dismiss
+            </button>
           </p>
         ) : null}
       </section>
@@ -796,16 +804,21 @@ export function BankDemoPage() {
           <h2 id="bk-live" ref={resultHeading} tabIndex={-1}>
             Live result
           </h2>
-          {connected && !workflow && !syncing ? (
+          {linkMode && connected && !syncing ? (
             <button className="bk-btn" disabled={!canStart} type="button" onClick={connect}>
               <Plus aria-hidden size={15} /> Connect another bank
             </button>
           ) : null}
         </div>
         {syncing ? <BankSyncing /> : null}
-        {!syncing && workflow ? <BankWorkflowResult result={workflow} /> : null}
-        {!syncing && !workflow && connected ? <BankConnected connections={connections} /> : null}
-        {!syncing && !workflow && !connected ? <BankEmpty /> : null}
+        {/* Each mode shows its own result: a restored workflow never covers a
+            freshly connected bank, nor the other way round. */}
+        {!syncing && !linkMode ? (
+          workflow ? <BankWorkflowResult result={workflow} /> : <BankEmpty />
+        ) : null}
+        {!syncing && linkMode ? (
+          connected ? <BankConnected connections={connections} /> : <BankEmpty />
+        ) : null}
       </section>
 
       {modal ? (

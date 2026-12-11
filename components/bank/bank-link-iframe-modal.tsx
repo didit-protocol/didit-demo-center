@@ -125,7 +125,9 @@ export function BankLinkIframeModal({
         }
 
         const started = await startFrame({
-          resume: resume && resumeLive ? resume : null,
+          storage: store(),
+          fallback: resume,
+          resumeLive,
           params,
           parentOrigin: window.location.origin,
           fetcher: (input, init) => fetch(input, init),

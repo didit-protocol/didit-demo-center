@@ -5,7 +5,7 @@
  */
 
 import { frameAddress } from "./config.ts";
-import type { BankResume } from "./resume.ts";
+import { readResumeRecord, type BankResume } from "./resume.ts";
 
 export interface FrameStart {
   origin: string;
@@ -26,7 +26,15 @@ export class FrameStartError extends Error {
 }
 
 export async function startFrame(input: {
-  resume: (BankResume & { code: string }) | null;
+  /**
+   * Where the saved resume record lives: the modal starts from what is stored,
+   * so a refresh retries the same code.
+   */
+  storage: Pick<Storage, "getItem"> | null;
+  /** Used only when storage is unavailable. */
+  fallback?: (BankResume & { code: string }) | null;
+  /** False once the code was refused for good: a new link is made instead. */
+  resumeLive: boolean;
   params: object;
   parentOrigin: string;
   fetcher: typeof fetch;
@@ -35,8 +43,15 @@ export async function startFrame(input: {
 }): Promise<FrameStart> {
   const json = { "Content-Type": "application/json" };
 
-  if (input.resume) {
-    const { resume } = input;
+  const stored = input.storage ? readResumeRecord(input.storage as Storage) : null;
+  const resume =
+    input.resumeLive && stored?.code
+      ? (stored as BankResume & { code: string })
+      : input.resumeLive && !input.storage
+        ? (input.fallback ?? null)
+        : null;
+
+  if (resume) {
     const answer = await input.fetcher("/api/bank/frames", {
       method: "POST",
       headers: json,

@@ -476,9 +476,10 @@ test("a fresh modal after didit:ready looks the saved code up and never creates 
   // The first modal gets didit:ready and is torn down by a refresh.
   resume.onFrameEvent(config.parseFrameMessage({ type: "didit:ready" }).kind, store);
 
-  const record = resume.readResumeRecord(store);
+  // The modal starts from storage itself, not from what a caller hands it.
   const started = await startFrame({
-    resume: record,
+    storage: store,
+    resumeLive: true,
     params: { access: "ongoing", country: "auto" },
     parentOrigin: "https://demos.didit.me",
     fetcher: fetcher({ status: 200, body: { frame_id: "frm_abcdefgh12" } }),
@@ -493,18 +494,19 @@ test("a fresh modal after didit:ready looks the saved code up and never creates 
 
   // A refused code is final, a lookup that could not be made is not.
   await assert.rejects(
-    startFrame({ resume: record, params: {}, parentOrigin: "https://demos.didit.me", fetcher: fetcher({ status: 410, body: { error: "gone" } }), newInstanceId: () => "x" }),
+    startFrame({ storage: store, resumeLive: true, params: {}, parentOrigin: "https://demos.didit.me", fetcher: fetcher({ status: 410, body: { error: "gone" } }), newInstanceId: () => "x" }),
     (error) => error instanceof FrameStartError && error.retire === true,
   );
   await assert.rejects(
-    startFrame({ resume: record, params: {}, parentOrigin: "https://demos.didit.me", fetcher: fetcher({ status: 503, body: { error: "later" } }), newInstanceId: () => "x" }),
+    startFrame({ storage: store, resumeLive: true, params: {}, parentOrigin: "https://demos.didit.me", fetcher: fetcher({ status: 503, body: { error: "later" } }), newInstanceId: () => "x" }),
     (error) => error instanceof FrameStartError && error.retire === false,
   );
   assert.equal(requests.some((r) => r.url === "/api/bank/links"), false);
 
   // Without a resume record the modal creates a link.
   const fresh = await startFrame({
-    resume: null,
+    storage: { getItem: () => null },
+    resumeLive: true,
     params: { access: "ongoing", country: "auto" },
     parentOrigin: "https://demos.didit.me",
     fetcher: fetcher({ status: 200, body: { link_id: "l-2", origin: "https://verify.didit.me", frame_id: "frm_abcdefgh12", client_token: "blt_abcdefghijklmnopqrst", parent_origin: "https://demos.didit.me" } }),
