@@ -482,6 +482,7 @@ test("a fresh modal after didit:ready looks the saved code up and never creates 
 
   const started = await startFrame({
     storage: store,
+    expectedOrigin: "https://verify.didit.me",
     resumeLive: initialResumeLive(store, null),
     params: { access: "ongoing", country: "auto" },
     parentOrigin: "https://demos.didit.me",
@@ -497,11 +498,11 @@ test("a fresh modal after didit:ready looks the saved code up and never creates 
 
   // A refused code is final, a lookup that could not be made is not.
   await assert.rejects(
-    startFrame({ storage: store, resumeLive: initialResumeLive(store, null), params: {}, parentOrigin: "https://demos.didit.me", fetcher: fetcher({ status: 410, body: { error: "gone" } }), newInstanceId: () => "x" }),
+    startFrame({ storage: store, expectedOrigin: "https://verify.didit.me", resumeLive: initialResumeLive(store, null), params: {}, parentOrigin: "https://demos.didit.me", fetcher: fetcher({ status: 410, body: { error: "gone" } }), newInstanceId: () => "x" }),
     (error) => error instanceof FrameStartError && error.retire === true,
   );
   await assert.rejects(
-    startFrame({ storage: store, resumeLive: initialResumeLive(store, null), params: {}, parentOrigin: "https://demos.didit.me", fetcher: fetcher({ status: 503, body: { error: "later" } }), newInstanceId: () => "x" }),
+    startFrame({ storage: store, expectedOrigin: "https://verify.didit.me", resumeLive: initialResumeLive(store, null), params: {}, parentOrigin: "https://demos.didit.me", fetcher: fetcher({ status: 503, body: { error: "later" } }), newInstanceId: () => "x" }),
     (error) => error instanceof FrameStartError && error.retire === false,
   );
   assert.equal(requests.some((r) => r.url === "/api/bank/links"), false);
@@ -509,6 +510,7 @@ test("a fresh modal after didit:ready looks the saved code up and never creates 
   // Without a resume record the modal creates a link.
   const fresh = await startFrame({
     storage: { getItem: () => null },
+    expectedOrigin: "https://verify.didit.me",
     resumeLive: initialResumeLive({ getItem: () => null }, null),
     params: { access: "ongoing", country: "auto" },
     parentOrigin: "https://demos.didit.me",
@@ -535,13 +537,30 @@ test("a storage that lost the code falls back to the validated in-memory one, ne
 
   assert.equal(initialResumeLive(lost, memory), true);
 
-  const started = await startFrame({ storage: lost, fallback: memory, resumeLive: true, params: {}, parentOrigin: "https://demos.didit.me", fetcher, newInstanceId: () => "x" });
+  const started = await startFrame({ storage: lost, fallback: memory, expectedOrigin: "https://verify.didit.me", resumeLive: true, params: {}, parentOrigin: "https://demos.didit.me", fetcher, newInstanceId: () => "x" });
 
   assert.equal(started.linkId, null);
   assert.deepEqual(urls.map((u) => u.url), ["/api/bank/frames"]);
   assert.equal(urls[0].body.resume_code, code);
 
   // Once the code is refused for good, the fallback is not used again.
-  await startFrame({ storage: lost, fallback: memory, resumeLive: false, params: {}, parentOrigin: "https://demos.didit.me", fetcher: async (url) => { urls.push({ url }); return new Response(JSON.stringify({ link_id: "l-2", origin: "https://verify.didit.me", frame_id: "frm_abcdefgh12", client_token: "blt_abcdefghijklmnopqrst", parent_origin: "https://demos.didit.me" }), { status: 200 }); }, newInstanceId: () => "n" });
+  await startFrame({ storage: lost, fallback: memory, expectedOrigin: "https://verify.didit.me", resumeLive: false, params: {}, parentOrigin: "https://demos.didit.me", fetcher: async (url) => { urls.push({ url }); return new Response(JSON.stringify({ link_id: "l-2", origin: "https://verify.didit.me", frame_id: "frm_abcdefgh12", client_token: "blt_abcdefghijklmnopqrst", parent_origin: "https://demos.didit.me" }), { status: 200 }); }, newInstanceId: () => "n" });
   assert.equal(urls.at(-1).url, "/api/bank/links");
+});
+
+test("a resume record naming any other origin is rejected before a frame address is built", async () => {
+  const { startFrame, FrameStartError } = await import("../lib/bank/frame-start.ts");
+  const code = "rsc_0b9c4f1e6a2d4e8b9f317c5d2e1a8b40.7Hq3Zx9Wd2Lm5Tn8Vc1Ks4Pa6Rb0Uv3";
+  const calls = [];
+  const fetcher = async (url) => { calls.push(url); return new Response("{}", { status: 200 }); };
+  const evil = { origin: "https://evil.example", instanceId: "i-1", code, linkId: "l-1" };
+  const stored = { getItem: () => JSON.stringify(evil) };
+
+  for (const input of [{ storage: stored }, { storage: null, fallback: evil }]) {
+    await assert.rejects(
+      startFrame({ ...input, expectedOrigin: "https://verify.didit.me", resumeLive: true, params: {}, parentOrigin: "https://demos.didit.me", fetcher, newInstanceId: () => "x" }),
+      (error) => error instanceof FrameStartError && error.retire === true,
+    );
+  }
+  assert.equal(calls.length, 0);
 });

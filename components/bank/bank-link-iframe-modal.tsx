@@ -4,6 +4,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
+import { diditUrls } from "@/lib/didit/config";
 import { FrameStartError, initialResumeLive, startFrame } from "@/lib/bank/frame-start";
 import {
   clearResumeRecord as clearRecord,
@@ -104,7 +105,9 @@ export function BankLinkIframeModal({
   const popup = React.useRef<{ window: Window; requestId: string; timer: number } | null>(null);
   const done = React.useRef(false);
   // The link this very modal opened, so closing it can never touch another one.
-  const createdLink = React.useRef<string | null>(resume?.linkId ?? null);
+  const createdLink = React.useRef<string | null>(
+    resume?.linkId ?? readResumeRecord()?.linkId ?? null,
+  );
   const dialog = React.useRef<HTMLDivElement>(null);
   const latest = React.useRef({ onSuccess, onClose, onCreated, onDiscard });
 
@@ -127,6 +130,7 @@ export function BankLinkIframeModal({
 
         const started = await startFrame({
           storage: store(),
+          expectedOrigin: diditUrls.verify,
           fallback: resume,
           resumeLive,
           params,

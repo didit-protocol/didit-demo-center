@@ -462,7 +462,6 @@ export function BankDemoPage() {
     runsRef.current = kept.runs;
     seqRef.current = kept.seq;
     shownSeqRef.current = kept.shownSeq;
-    setOutstanding(kept.shown.length + kept.runs.length);
 
     const choices = {
       mode: callbackId ? "workflow" : settings.mode === "workflow" ? "workflow" : "link",

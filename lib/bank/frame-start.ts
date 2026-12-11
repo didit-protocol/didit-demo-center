@@ -46,6 +46,8 @@ export async function startFrame(input: {
   storage: Pick<Storage, "getItem"> | null;
   /** Used only when storage is unavailable. */
   fallback?: (BankResume & { code: string }) | null;
+  /** The hosted Didit origin a resume record must name: nothing else is framed. */
+  expectedOrigin: string;
   /** False once the code was refused for good: a new link is made instead. */
   resumeLive: boolean;
   params: object;
@@ -66,6 +68,11 @@ export async function startFrame(input: {
       : (input.fallback ?? null);
 
   if (resume) {
+    // A record from storage or memory is data: only the hosted origin is framed.
+    if (resume.origin !== input.expectedOrigin) {
+      throw new FrameStartError("This bank step can no longer be resumed. Start again.", true);
+    }
+
     const answer = await input.fetcher("/api/bank/frames", {
       method: "POST",
       headers: json,
