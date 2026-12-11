@@ -27,7 +27,7 @@ export class FrameStartError extends Error {
 
 export async function startFrame(input: {
   resume: (BankResume & { code: string }) | null;
-  params: Record<string, unknown>;
+  params: object;
   parentOrigin: string;
   fetcher: typeof fetch;
   newInstanceId: () => string;
