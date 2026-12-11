@@ -209,6 +209,8 @@ export function BankDemoPage() {
   // True once the stored choices are applied: nothing is written before that.
   const [hydrated, setHydrated] = React.useState(false);
   const [outstanding, setOutstanding] = React.useState(0);
+  // The first read of what a previous visit left is still going.
+  const [restoring, setRestoring] = React.useState(true);
 
   const opener = React.useRef<HTMLElement | null>(null);
   const resultHeading = React.useRef<HTMLHeadingElement>(null);
@@ -226,9 +228,12 @@ export function BankDemoPage() {
 
   const linkMode = mode === "link";
   const emailValid = !linkMode || !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  const busy = starting || syncing || modal;
+  // Connect waits for the first restore too, so a new run never races it.
+  const busy = starting || syncing || modal || restoring;
+  const reading = starting || syncing || restoring;
   const canStart = emailValid && !busy;
-  const canRetry = outstanding > 0 || !!workflowId;
+  // Unread ids are failures only once no read is in flight.
+  const canRetry = !reading && (outstanding > 0 || !!workflowId);
 
   const params = React.useMemo(
     () => ({
@@ -305,27 +310,28 @@ export function BankDemoPage() {
     }, 0);
   }
 
-  /** Reads earlier connections back; a newer result shown meanwhile wins in single-bank mode. */
+  /** Reads earlier connections back; an id a newer result retired is dropped, whatever the toggle says now. */
   async function restoreShown(ids: string[]) {
-    const startSeq = shownSeqRef.current;
     const answers = await Promise.all(ids.map(fetchConnection));
 
     if (!mountedRef.current) return;
-    if (!multipleRef.current && shownSeqRef.current > startSeq) {
-      lostRef.current = lostRef.current.filter((id) => !ids.includes(id));
-      persist();
 
-      return;
-    }
-
-    const found = answers.flatMap((a) => (a.kind === "ok" ? [a.connection] : []));
-    const again = ids.filter((_, index) => answers[index].kind === "retry");
+    // A newer single-bank result clears `lostRef`: only ids still in it apply.
+    const live = ids.filter((id) => lostRef.current.includes(id));
+    const found = answers.flatMap((a, index) =>
+      a.kind === "ok" && live.includes(ids[index]) ? [a.connection] : [],
+    );
+    const again = live.filter((id) => answers[ids.indexOf(id)].kind === "retry");
 
     lostRef.current = [...lostRef.current.filter((id) => !ids.includes(id)), ...again];
-    show([
-      ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
-      ...found,
-    ]);
+    if (found.length) {
+      show([
+        ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
+        ...found,
+      ]);
+    } else {
+      persist();
+    }
     if (again.length) setNotice("Some earlier connections could not be read.");
   }
 
@@ -386,6 +392,8 @@ export function BankDemoPage() {
       const settled = await settleLink(linkId, []);
 
       if (!mountedRef.current) return;
+      // A run a newer result retired meanwhile publishes nothing, not even a failure.
+      if (!runsRef.current.includes(run)) return;
       if (settled.kind === "ended" || settled.kind === "unfinished") {
         releaseRun(linkId);
         setNotice(
@@ -490,6 +498,10 @@ export function BankDemoPage() {
     }
     setHydrated(true);
 
+    // What to restore is fixed now, before the first await: a run opened
+    // later (by the resumed modal) is never picked up by this loop.
+    const toRestore = [...kept.runs];
+
     void (async () => {
       setSyncing(true);
 
@@ -498,7 +510,7 @@ export function BankDemoPage() {
 
         // Every run is read again, oldest first; the one being resumed in the
         // frame waits for that frame. A newer result always beats an older run.
-        for (const run of [...runsRef.current]) {
+        for (const run of toRestore) {
           if (withCode && run.linkId === withCode.linkId) continue;
           await resolveRun(run.linkId, run.ids, true);
         }
@@ -507,6 +519,7 @@ export function BankDemoPage() {
         setNotice("Earlier connections could not be restored. Check your connection.");
       } finally {
         setSyncing(false);
+        setRestoring(false);
       }
     })();
     return () => {
@@ -517,12 +530,16 @@ export function BankDemoPage() {
   }, []);
 
   async function retryAll() {
+    // Fixed before the first await: a run opened meanwhile is not this retry's.
+    const lost = [...lostRef.current];
+    const runs = [...runsRef.current];
+
     setSyncing(true);
     setNotice(null);
     try {
       // Only what is still outstanding is attempted, oldest first.
-      if (lostRef.current.length) await restoreShown([...lostRef.current]);
-      for (const run of [...runsRef.current]) await resolveRun(run.linkId, run.ids, true);
+      if (lost.length) await restoreShown(lost);
+      for (const run of runs) await resolveRun(run.linkId, run.ids, true);
       if (workflowId) await readWorkflow(workflowId);
     } catch {
       setNotice("The connections could not be read. Check your connection.");
@@ -570,24 +587,33 @@ export function BankDemoPage() {
     }
   }
 
+  /** The visitor stops waiting for the workflow's decision. */
+  function dismissWorkflow() {
+    setWorkflowId(null);
+    setNotice(null);
+  }
+
   async function connect(event?: React.MouseEvent<HTMLButtonElement>) {
     if (!canStart) return;
     // The clicked button itself: Safari does not focus a button on click.
     opener.current = event?.currentTarget ?? (document.activeElement as HTMLElement | null);
     setNotice(null);
-    setWorkflow(null);
-    setWorkflowId(null);
     setResume(null);
     if (linkMode) {
+      // A workflow still waiting for its decision is not this modal's to touch.
       setModal(true);
 
       return;
     }
+    // A new workflow run supersedes the one waiting.
+    setWorkflow(null);
+    setWorkflowId(null);
     setStarting(true);
     try {
       const response = await fetch("/api/bank/sessions", { method: "POST" });
       const data = await response.json().catch(() => null);
 
+      if (!mountedRef.current) return;
       if (!response.ok) throw new Error(data?.error ?? "Session failed.");
       if (data?.fallback === "bank_link") {
         setMode("link");
@@ -599,6 +625,9 @@ export function BankDemoPage() {
       }
 
       const result = await openVerification(data.url);
+
+      // The page may be gone by the time the SDK finishes: write nothing then.
+      if (!mountedRef.current) return;
 
       if (result.type !== "completed") {
         setNotice(
@@ -737,6 +766,14 @@ export function BankDemoPage() {
         {notice || canRetry ? (
           <p className="bk-notice" role="status">
             {notice ?? "Some connections could not be read."}
+            {workflowId && !reading ? (
+              <>
+                {" "}
+                <button className="bk-link" type="button" onClick={dismissWorkflow}>
+                  Dismiss
+                </button>
+              </>
+            ) : null}
             {canRetry ? (
               <>
                 {" "}

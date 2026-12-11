@@ -4,6 +4,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
+import { FrameStartError, startFrame } from "@/lib/bank/frame-start";
 import {
   clearResumeRecord as clearRecord,
   onFrameEvent,
@@ -12,7 +13,6 @@ import {
   type BankResume,
 } from "@/lib/bank/resume";
 import {
-  frameAddress,
   parseFrameMessage,
   popupStateMessage,
   resumeAddress,
@@ -118,84 +118,34 @@ export function BankLinkIframeModal({
     setPhase({ kind: "creating" });
     void (async () => {
       try {
-        if (resume && resumeLive) {
-          const answer = await fetch("/api/bank/frames", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ resume_code: resume.code }),
-            signal: controller.signal,
-          });
-          const frameData = await answer.json().catch(() => null);
-
-          if (answer.status === 410 || answer.status === 400) {
-            // Definitely gone: forget the code; the next attempt is a new link.
-            clearResumeRecord();
-            setResumeLive(false);
-          }
-          if (!answer.ok || !frameData?.frame_id) {
-            // A 503 keeps the code: Try again asks the lookup again.
-            throw new Error(
-              (frameData && typeof frameData.error === "string" && frameData.error) ||
-                "This bank step can no longer be resumed. Start again.",
-            );
-          }
-          instanceId.current = resume.instanceId;
-          setPhase({
-            kind: "loading",
-            origin: resume.origin,
-            src: frameAddress({
-              origin: resume.origin,
-              frameId: frameData.frame_id,
-              resumeCode: resume.code,
-              parentOrigin: window.location.origin,
-              instanceId: resume.instanceId,
-            }),
-          });
-
-          return;
-        }
-
         // Try again replaces this modal's own earlier link, and only that one.
         if (createdLink.current && !(resume && resumeLive)) {
           latest.current.onDiscard(createdLink.current);
           createdLink.current = null;
         }
 
-        const response = await fetch("/api/bank/links", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(params),
+        const started = await startFrame({
+          resume: resume && resumeLive ? resume : null,
+          params,
+          parentOrigin: window.location.origin,
+          fetcher: (input, init) => fetch(input, init),
+          newInstanceId: () => crypto.randomUUID(),
           signal: controller.signal,
         });
-        const data = await response.json().catch(() => null);
 
-        if (!response.ok || !data) {
-          throw new Error(
-            (data && typeof data.error === "string" && data.error) ||
-              "The bank link could not be created.",
-          );
+        instanceId.current = started.instanceId;
+        if (started.linkId) {
+          createdLink.current = started.linkId;
+          latest.current.onCreated(started.linkId);
         }
-        if (data.parent_origin !== window.location.origin) {
-          throw new Error(
-            "Bank Link can only be embedded on demos.didit.me. Open this page there.",
-          );
-        }
-        instanceId.current = crypto.randomUUID();
-        createdLink.current = String(data.link_id);
-        latest.current.onCreated(String(data.link_id));
-        setPhase({
-          kind: "loading",
-          origin: data.origin,
-          src: frameAddress({
-            origin: data.origin,
-            frameId: data.frame_id,
-            token: data.client_token,
-            parentOrigin: data.parent_origin,
-            instanceId: instanceId.current,
-          }),
-        });
+        setPhase({ kind: "loading", origin: started.origin, src: started.src });
       } catch (error) {
         if (controller.signal.aborted) return;
+        if (error instanceof FrameStartError && error.retire) {
+          // Definitely gone: forget the code; the next attempt is a new link.
+          clearResumeRecord();
+          setResumeLive(false);
+        }
         setPhase({
           kind: "error",
           message:
