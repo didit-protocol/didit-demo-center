@@ -12,6 +12,7 @@
 
 import { createHash, randomUUID } from "node:crypto";
 
+import { diditUrls } from "../didit/config.ts";
 import {
   apiPath,
   callDidit,
@@ -21,7 +22,7 @@ import {
   serverEnv,
 } from "../didit/server.ts";
 
-import { FRAME_ID, hostedLinkUrl, hostedOrigin, type LinkRequest } from "./config.ts";
+import { FRAME_ID, hostedLinkUrl, type LinkRequest } from "./config.ts";
 import { vendorPrefix } from "./visitor.ts";
 
 export interface Answer {
@@ -122,7 +123,9 @@ export async function createBankLink(
 
   const link = created.data;
   const token = str(link.client_token);
-  const hosted = hostedOrigin(link.url);
+  const hosted = hostedLinkUrl(link.url, diditUrls.verify)
+    ? diditUrls.verify
+    : null;
 
   if (!str(link.id) || !token || !hosted) {
     return failure(502, "Didit answered without a usable bank link.");
@@ -342,14 +345,9 @@ export async function readBankLink(
   };
 }
 
-const STANDARD_ERROR_KEYS = new Set([
-  "code",
-  "message",
-  "request_id",
-  "field",
-  "next_action",
-  "retry_after",
-]);
+// Keys with a value that belong to the plain refusal; the others (next_action,
+// retry_after, detail...) must be empty for it to count as one.
+const STANDARD_ERROR_KEYS = new Set(["code", "message", "request_id", "field"]);
 
 const sandboxProbes = new Map<string, { at: number; sandbox: boolean }>();
 
@@ -390,7 +388,7 @@ export async function isSandboxApplication(
   }
   // Approval needs a real probe link back (an id and an address), not just a
   // 2xx: an empty answer proves nothing.
-  if (probe.ok && isUuid(id) && hostedLinkUrl(probe.data?.url)) {
+  if (probe.ok && isUuid(id) && hostedLinkUrl(probe.data?.url, diditUrls.verify)) {
     sandboxProbes.set(key, { at: now(), sandbox: true });
 
     return true;
@@ -409,7 +407,11 @@ export async function isSandboxApplication(
     refusal.message === "The request is not valid." &&
     // The standard error body and nothing else: extra detail (such as an
     // invalid switch) means this is not the plain live-application refusal.
-    Object.keys(refusal).every((key) => STANDARD_ERROR_KEYS.has(key))
+    Object.entries(refusal).every(
+      ([key, value]) => STANDARD_ERROR_KEYS.has(key) || value === null || value === undefined,
+    ) &&
+    // A retryable refusal is never a verdict.
+    (refusal.retry_after === null || refusal.retry_after === undefined)
   ) {
     sandboxProbes.set(key, { at: now(), sandbox: false });
 

@@ -91,7 +91,7 @@ function recorder(answer, key = "k-123") {
 test("creating a link sends the demo's vendor_data and allowed origin, then asks for the frame id", async () => {
   const { calls, env } = recorder((url) =>
     url.endsWith("/v3/bank/links/")
-      ? { status: 201, body: { id: UUID, url: "https://verify.test.didit.me/bank/link/x", client_token: "blt_abcdefghijklmnopqrst" } }
+      ? { status: 201, body: { id: UUID, url: "https://verify.staging.didit.me/bank/link/abcdefgh12345", client_token: "blt_abcdefghijklmnopqrst" } }
       : { status: 200, body: { valid: true, frame_id: "frm_abcdefgh12" } },
   );
   const request = config.parseLinkRequest({ access: "ongoing", country: "GB" }).value;
@@ -255,7 +255,7 @@ test("a terminal workflow with no bank step, and one with two, are both answered
 
 const sandboxAnswer = (url) =>
   url.endsWith("/v3/bank/links/")
-    ? { status: 201, body: { id: UUID, url: "https://verify.didit.me/bank/link/abcdefgh12345" } }
+    ? { status: 201, body: { id: UUID, url: "https://verify.staging.didit.me/bank/link/abcdefgh12345" } }
     : url.endsWith("/cancel/")
       ? { status: 200, body: {} }
       : { status: 200, body: { session_id: UUID, url: "https://verify.didit.me/x" } };
@@ -294,6 +294,8 @@ test("an empty or ambiguous probe answer never approves or refuses a workflow", 
     ["no-url", { status: 201, body: { id: UUID } }],
     ["blank-url", { status: 201, body: { id: UUID, url: " " } }],
     ["docs-url", { status: 201, body: { id: UUID, url: "https://docs.didit.me/" } }],
+    ["retryable", { status: 400, body: { code: "invalid_request", field: "sandbox", message: "The request is not valid.", retry_after: 2 } }],
+    ["docs-bank-path", { status: 201, body: { id: UUID, url: "https://docs.didit.me/bank/link/integration/overview" } }],
     ["extra-detail", { status: 400, body: { code: "invalid_request", field: "sandbox", message: "The request is not valid.", detail: "Invalid switch." } }],
     ["bad-switch", { status: 400, body: { code: "invalid_request", field: "sandbox", message: "Invalid choice for switches." } }],
     ["other-400", { status: 400, body: { code: "invalid_request", field: "redirect_url" } }],
@@ -391,10 +393,23 @@ test("only redemption proof spends the saved resume code, and a refresh before i
   assert.equal(config.spendsResumeCode(config.parseFrameMessage({ type: "didit:bank_link:opened", v: 1, data: {} }).kind), true);
 });
 
-test("a hosted Bank Link address is a didit.me bank link path", () => {
-  assert.ok(config.hostedLinkUrl("https://verify.didit.me/bank/link/abcdefgh12345"));
-  for (const bad of ["https://docs.didit.me/", "https://verify.didit.me/", "http://verify.didit.me/bank/link/abcdefgh12345", "https://evil.example/bank/link/abcdefgh12345", " ", null]) {
-    assert.equal(config.hostedLinkUrl(bad), null, String(bad));
+test("a hosted Bank Link address is the configured origin and one link token", () => {
+  const origin = "https://verify.didit.me";
+
+  assert.ok(config.hostedLinkUrl(`${origin}/bank/link/abcdefgh12345`, origin));
+  for (const bad of [
+    "https://docs.didit.me/bank/link/integration/overview",
+    "https://docs.didit.me/",
+    `${origin}/`,
+    `${origin}/bank/link/integration/overview`,
+    `${origin}/bank/link/abcdefgh12345/extra`,
+    "http://verify.didit.me/bank/link/abcdefgh12345",
+    "https://verify.staging.didit.me/bank/link/abcdefgh12345",
+    "https://evil.example/bank/link/abcdefgh12345",
+    " ",
+    null,
+  ]) {
+    assert.equal(config.hostedLinkUrl(bad, origin), null, String(bad));
   }
 });
 
@@ -404,4 +419,38 @@ test("an upstream credential failure is a 502, never a visitor refusal", async (
   assert.equal((await server.readBankLink(UUID, ALICE, env)).status, 502);
   assert.equal((await server.readConnection(UUID, ALICE, env)).status, 502);
   assert.equal((await server.readBankSession(UUID, ALICE, env)).status, 502);
+});
+
+test("the resume record survives didit:ready and a remount retries the same code until redemption", async () => {
+  const resume = await import("../lib/bank/resume.ts");
+  const data = new Map();
+  const store = {
+    getItem: (key) => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => void data.set(key, String(value)),
+    removeItem: (key) => void data.delete(key),
+  };
+  const code = "rsc_0b9c4f1e6a2d4e8b9f317c5d2e1a8b40.7Hq3Zx9Wd2Lm5Tn8Vc1Ks4Pa6Rb0Uv3";
+
+  resume.saveResumeRecord({ origin: "https://verify.didit.me", instanceId: "i-1", code, linkId: "l-1" }, store);
+
+  // The frame says it is ready, then the page is refreshed before redemption.
+  resume.onFrameEvent(config.parseFrameMessage({ type: "didit:ready" }).kind, store);
+  resume.onFrameEvent(config.parseFrameMessage({ type: "didit:bank_link:error", v: 1, data: { code: "network" } }).kind, store);
+
+  const remounted = resume.readResumeRecord(store);
+
+  assert.equal(remounted.code, code);
+  assert.equal(remounted.instanceId, "i-1");
+
+  // The remounted modal asks the frame lookup with that same code, not a new link.
+  const { calls, env } = recorder(() => ({ status: 200, body: { valid: true, frame_id: "frm_abcdefgh12" } }));
+  const answer = await server.frameForResume(remounted.code, env);
+
+  assert.equal(answer.status, 200);
+  assert.equal(JSON.parse(calls[0].init.body).resume_code, code);
+  assert.equal(calls.some((call) => call.url.endsWith("/v3/bank/links/")), false);
+
+  // Redemption proof spends the record.
+  resume.onFrameEvent(config.parseFrameMessage({ type: "didit:bank_link:accounts_selected", v: 1, data: { count: 1 } }).kind, store);
+  assert.equal(resume.readResumeRecord(store), null);
 });

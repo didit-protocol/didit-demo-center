@@ -94,16 +94,22 @@ export function hostedOrigin(url: unknown): string | null {
   }
 }
 
-/** A hosted Bank Link address: a didit.me host and the /bank/link/<token> path. */
-export function hostedLinkUrl(url: unknown): string | null {
-  const origin = hostedOrigin(url);
-
-  if (!origin || typeof url !== "string") return null;
+/**
+ * A hosted Bank Link address: exactly the configured hosted origin and one
+ * `/bank/link/<token>` path segment, nothing after it.
+ */
+export function hostedLinkUrl(url: unknown, expectedOrigin: string): string | null {
+  if (typeof url !== "string") return null;
 
   try {
-    const path = new URL(url).pathname;
+    const parsed = new URL(url);
 
-    return /^\/bank\/link\/[A-Za-z0-9_-]{8,}/.test(path) ? url : null;
+    return parsed.origin === expectedOrigin &&
+      !parsed.username &&
+      !parsed.password &&
+      /^\/bank\/link\/[A-Za-z0-9_-]{8,}\/?$/.test(parsed.pathname)
+      ? url
+      : null;
   } catch {
     return null;
   }

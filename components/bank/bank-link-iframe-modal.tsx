@@ -5,11 +5,17 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import {
+  clearResumeRecord as clearRecord,
+  onFrameEvent,
+  readResumeRecord as readRecord,
+  saveResumeRecord as saveRecord,
+  type BankResume,
+} from "@/lib/bank/resume";
+import {
   frameAddress,
   parseFrameMessage,
   popupStateMessage,
   resumeAddress,
-  spendsResumeCode,
 } from "@/lib/bank/config";
 
 /*
@@ -30,53 +36,32 @@ export interface BankLinkParams {
 /** How long the hosted page may take to say it is ready. */
 const READY_TIMEOUT_MS = 20_000;
 
-/**
- * The record of a blocked-popup bank hop. It is written when the page leaves
- * (origin and instance), completed with the code when the visitor comes back,
- * and kept until the frame accepts the code or the visitor gives up, so a
- * refresh in between cannot lose a still-valid return.
- */
-export interface BankResume {
-  origin: string;
-  instanceId: string;
-  code: string | null;
-  /** The link this hop belongs to, so closing the resumed modal releases only it. */
-  linkId: string | null;
-}
+export type { BankResume } from "@/lib/bank/resume";
 
-const RESUME_RECORD = "didit-bank-demo-resume";
-
-export function saveResumeRecord(record: BankResume) {
+const store = (): Storage | null => {
   try {
-    window.sessionStorage.setItem(RESUME_RECORD, JSON.stringify(record));
-  } catch {
-    // Without storage the return falls back to reading the pending link.
-  }
-}
-
-export function readResumeRecord(): BankResume | null {
-  try {
-    const value = JSON.parse(window.sessionStorage.getItem(RESUME_RECORD) ?? "null");
-
-    return value && typeof value.origin === "string" && typeof value.instanceId === "string"
-      ? {
-          origin: value.origin,
-          instanceId: value.instanceId,
-          code: typeof value.code === "string" ? value.code : null,
-          linkId: typeof value.linkId === "string" ? value.linkId : null,
-        }
-      : null;
+    return window.sessionStorage;
   } catch {
     return null;
   }
+};
+
+export function saveResumeRecord(record: BankResume) {
+  const target = store();
+
+  if (target) saveRecord(record, target);
+}
+
+export function readResumeRecord(): BankResume | null {
+  const target = store();
+
+  return target ? readRecord(target) : null;
 }
 
 export function clearResumeRecord() {
-  try {
-    window.sessionStorage.removeItem(RESUME_RECORD);
-  } catch {
-    // Nothing to clear.
-  }
+  const target = store();
+
+  if (target) clearRecord(target);
 }
 
 export interface BankLinkResult {
@@ -250,7 +235,11 @@ export function BankLinkIframeModal({
       setLoaded(true);
       // Only an event that proves the code was redeemed spends the record; the
       // frame merely being ready does not.
-      if (spendsResumeCode(message.kind)) clearResumeRecord();
+      {
+        const target = store();
+
+        if (target) onFrameEvent(message.kind, target);
+      }
 
       const tell = (requestId: string, state: "opened" | "blocked" | "closed") =>
         frame.current?.contentWindow?.postMessage(
@@ -261,7 +250,7 @@ export function BankLinkIframeModal({
       if (message.kind === "success") {
         done.current = true;
         latest.current.onSuccess({
-          linkId: message.linkId,
+          linkId: message.linkId ?? createdLink.current,
           connectionIds: message.connectionIds,
         });
       } else if (message.kind === "exit") {
