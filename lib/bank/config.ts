@@ -94,6 +94,26 @@ export function hostedOrigin(url: unknown): string | null {
   }
 }
 
+/** A hosted Bank Link address: a didit.me host and the /bank/link/<token> path. */
+export function hostedLinkUrl(url: unknown): string | null {
+  const origin = hostedOrigin(url);
+
+  if (!origin || typeof url !== "string") return null;
+
+  try {
+    const path = new URL(url).pathname;
+
+    return /^\/bank\/link\/[A-Za-z0-9_-]{8,}/.test(path) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a frame message proves the resume code was redeemed (and so spends the record). */
+export function spendsResumeCode(kind: FrameEvent["kind"]): boolean {
+  return kind === "progress" || kind === "success" || kind === "exit" || kind === "close";
+}
+
 export const FRAME_ID = /^frm_[A-Za-z0-9_-]{8,124}$/;
 
 /**

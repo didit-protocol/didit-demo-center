@@ -25,27 +25,6 @@ import { BANK_COUNTRIES, hostedOrigin } from "@/lib/bank/config";
 type Mode = "link" | "workflow";
 type Access = "ongoing" | "one_time";
 
-const LINKS_KEY = "didit-bank-demo-links";
-
-/** Links created whose connections are not saved yet: unresolved ones are kept across runs. */
-function savedLinks(): string[] {
-  try {
-    const value = JSON.parse(window.sessionStorage.getItem(LINKS_KEY) ?? "[]");
-
-    return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveLinks(ids: string[]) {
-  try {
-    window.sessionStorage.setItem(LINKS_KEY, JSON.stringify(ids));
-  } catch {
-    // Storage can be unavailable; the flow still works inside the frame.
-  }
-}
-
 const SETTINGS_KEY = "didit-bank-demo-settings";
 
 interface Settings {
@@ -90,7 +69,12 @@ async function readJson(url: string) {
 }
 
 /** A refusal that will not change on a retry (not found, not yours, gone). */
-const isDefinite = (status: number) => status >= 400 && status < 500 && status !== 408 && status !== 429;
+/**
+ * A refusal about the record itself that will not change on a retry. A 401 is
+ * the server's own credential failing, a 408 or 429 is transient: those retry.
+ */
+const isDefinite = (status: number) =>
+  status >= 400 && status < 500 && ![401, 408, 429].includes(status);
 
 type Settled =
   | { kind: "connections"; ids: string[] }
@@ -133,11 +117,22 @@ async function settleLink(linkId: string, known: string[]): Promise<Settled> {
 
 const KEPT_KEY = "didit-bank-demo-connections";
 
+/** One finished or running Bank Link, in the order it was started. */
+interface Run {
+  seq: number;
+  linkId: string;
+  /** The connections it produced; empty until its link is settled. */
+  ids: string[];
+}
+
 interface Kept {
   /** Connections shown, plus shown ones not read back yet. */
   shown: string[];
-  /** The connection of a finished run that is not shown yet (it may replace). */
-  pending: string[];
+  /** Runs not yet shown, oldest first. */
+  runs: Run[];
+  /** The run whose result is shown (0: restored from before), and the last one started. */
+  shownSeq: number;
+  seq: number;
   multiple: boolean;
 }
 
@@ -151,16 +146,25 @@ function keepConnections(kept: Kept) {
 }
 
 function keptConnections(): Kept {
-  const ids = (value: unknown) =>
+  const strings = (value: unknown) =>
     Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
 
   try {
     const value = JSON.parse(window.sessionStorage.getItem(KEPT_KEY) ?? "null");
 
     if (value && typeof value === "object") {
+      const runs: Run[] = (Array.isArray(value.runs) ? value.runs : []).flatMap(
+        (run: Record<string, unknown>) =>
+          typeof run?.linkId === "string" && typeof run.seq === "number"
+            ? [{ seq: run.seq, linkId: run.linkId, ids: strings(run.ids) }]
+            : [],
+      );
+
       return {
-        shown: ids(value.shown),
-        pending: ids(value.pending),
+        shown: strings(value.shown),
+        runs,
+        shownSeq: typeof value.shownSeq === "number" ? value.shownSeq : 0,
+        seq: Math.max(typeof value.seq === "number" ? value.seq : 0, ...runs.map((run) => run.seq)),
         multiple: value.multiple !== false,
       };
     }
@@ -168,7 +172,7 @@ function keptConnections(): Kept {
     // Falls through to nothing kept.
   }
 
-  return { shown: [], pending: [], multiple: true };
+  return { shown: [], runs: [], shownSeq: 0, seq: 0, multiple: true };
 }
 
 type Fetched =
@@ -186,13 +190,6 @@ async function fetchConnection(id: string): Promise<Fetched> {
   return isDefinite(status) ? { kind: "gone" } : { kind: "retry" };
 }
 
-/** Everything still unread: earlier connections, finished runs not shown, links not settled. */
-interface Left {
-  shown: string[];
-  pending: string[];
-  links: string[];
-}
-
 export function BankDemoPage() {
   const [mode, setMode] = React.useState<Mode>("link");
   const [access, setAccess] = React.useState<Access>("ongoing");
@@ -207,26 +204,27 @@ export function BankDemoPage() {
   const [syncing, setSyncing] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [starting, setStarting] = React.useState(false);
-  const [left, setLeft] = React.useState<Left>({ shown: [], pending: [], links: [] });
+  // True once the stored choices are applied: nothing is written before that.
+  const [hydrated, setHydrated] = React.useState(false);
+  const [outstanding, setOutstanding] = React.useState(0);
 
   const opener = React.useRef<HTMLElement | null>(null);
   const resultHeading = React.useRef<HTMLHeadingElement>(null);
   const multipleRef = React.useRef(true);
   const shownRef = React.useRef<BankConnection[]>([]);
-  // Ids shown before but not read back yet, finished runs' ids not shown yet,
-  // and links whose connections are not known yet.
+  // Shown ids not read back yet stay here until each read resolves.
   const lostRef = React.useRef<string[]>([]);
-  const pendingRef = React.useRef<string[]>([]);
-  const linksRef = React.useRef<string[]>([]);
-  // Counts results committed from a run, so a slower restore can be discarded.
-  const commitRef = React.useRef(0);
-  const currentLink = React.useRef<string | null>(null);
+  // Runs not shown yet, oldest first; seq grows with every run started.
+  const runsRef = React.useRef<Run[]>([]);
+  const seqRef = React.useRef(0);
+  // The newest run whose result is shown: an older run can never replace it.
+  const shownSeqRef = React.useRef(0);
 
   const linkMode = mode === "link";
   const emailValid = !linkMode || !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const busy = starting || syncing || modal;
   const canStart = emailValid && !busy;
-  const canRetry = left.shown.length + left.pending.length + left.links.length > 0 || !!workflowId;
+  const canRetry = outstanding > 0 || !!workflowId;
 
   const params = React.useMemo(
     () => ({
@@ -239,31 +237,22 @@ export function BankDemoPage() {
     [modal],
   );
 
-  // The choices a full-page bank return must find again.
+  // The choices a full-page bank return must find again; written only after
+  // the stored ones were applied.
   React.useEffect(() => {
-    saveSettings({ mode, access, country, workflowId });
-  }, [mode, access, country, workflowId]);
+    if (hydrated) saveSettings({ mode, access, country, workflowId });
+  }, [hydrated, mode, access, country, workflowId]);
 
-  // Something unread is always said, never left as a silent Retry.
-  React.useEffect(() => {
-    if (!syncing && canRetry) {
-      setNotice((current) => current ?? "Some connections could not be restored.");
-    }
-  }, [syncing, canRetry]);
-
-  /** Saves what a full-page hop or a refresh must bring back, and what Retry covers. */
+  /** Saves what a full-page hop or a refresh must bring back. */
   function persist() {
     keepConnections({
       shown: [...shownRef.current.map((item) => item.id), ...lostRef.current],
-      pending: pendingRef.current,
+      runs: runsRef.current,
+      shownSeq: shownSeqRef.current,
+      seq: seqRef.current,
       multiple: multipleRef.current,
     });
-    saveLinks(linksRef.current);
-    setLeft({
-      shown: [...lostRef.current],
-      pending: [...pendingRef.current],
-      links: [...linksRef.current],
-    });
+    setOutstanding(lostRef.current.length + runsRef.current.length);
   }
 
   function setMultiple(value: boolean) {
@@ -278,14 +267,24 @@ export function BankDemoPage() {
     persist();
   }
 
-  /** A link is unresolved until its connections are saved or it definitively ends. */
-  function trackLink(id: string) {
-    if (!linksRef.current.includes(id)) linksRef.current = [...linksRef.current, id];
+  /** A run is tracked from the moment its link exists until it is shown or ends. */
+  function trackRun(linkId: string): Run {
+    const kept = runsRef.current.find((run) => run.linkId === linkId);
+
+    if (kept) return kept;
+
+    seqRef.current += 1;
+
+    const run: Run = { seq: seqRef.current, linkId, ids: [] };
+
+    runsRef.current = [...runsRef.current, run];
     persist();
+
+    return run;
   }
 
-  function releaseLink(id: string) {
-    linksRef.current = linksRef.current.filter((item) => item !== id);
+  function releaseRun(linkId: string) {
+    runsRef.current = runsRef.current.filter((run) => run.linkId !== linkId);
     persist();
   }
 
@@ -301,13 +300,11 @@ export function BankDemoPage() {
     }, 0);
   }
 
-  /** Reads earlier connections back; a result committed meanwhile wins in single-bank mode. */
+  /** Reads earlier connections back; a newer result shown meanwhile wins in single-bank mode. */
   async function restoreShown(ids: string[]) {
-    const generation = commitRef.current;
     const answers = await Promise.all(ids.map(fetchConnection));
-    const superseded = commitRef.current !== generation && !multipleRef.current;
 
-    if (superseded) {
+    if (!multipleRef.current && shownSeqRef.current > 0) {
       lostRef.current = lostRef.current.filter((id) => !ids.includes(id));
       persist();
 
@@ -322,52 +319,62 @@ export function BankDemoPage() {
       ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
       ...found,
     ]);
+    if (again.length) setNotice("Some earlier connections could not be read.");
   }
 
-  /** Reads a finished run's connection; with one bank allowed it replaces everything older. */
-  async function readPending(ids: string[]) {
-    const answers = await Promise.all(ids.map(fetchConnection));
+  /** Reads a run's connections and shows them; one bank allowed retires only older runs. */
+  async function commitRun(run: Run) {
+    const answers = await Promise.all(run.ids.map(fetchConnection));
+
+    // Released meanwhile, or beaten by a newer result already shown.
+    if (!runsRef.current.some((item) => item.linkId === run.linkId)) return;
+    if (!multipleRef.current && run.seq <= shownSeqRef.current) {
+      releaseRun(run.linkId);
+
+      return;
+    }
+
     const found = answers.flatMap((a) => (a.kind === "ok" ? [a.connection] : []));
-    const again = ids.filter((_, index) => answers[index].kind === "retry");
+    const again = run.ids.filter((_, index) => answers[index].kind === "retry");
     const gone = answers.filter((a) => a.kind === "gone").length;
 
+    run.ids = again;
     if (found.length) {
-      commitRef.current += 1;
+      shownSeqRef.current = Math.max(shownSeqRef.current, run.seq);
       if (multipleRef.current) {
-        // Only the ids this read resolved leave the list; other runs' ids stay.
-        pendingRef.current = [...pendingRef.current.filter((id) => !ids.includes(id)), ...again];
         show([
           ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
           ...found,
         ]);
       } else {
-        // One bank allowed: the newest result replaces every older one, so
-        // superseded unread connections and runs are retired, not retried.
+        // The newest result replaces every older one: older unread banks and
+        // older runs are retired, newer runs stay.
         lostRef.current = [];
-        pendingRef.current = again;
-        linksRef.current = linksRef.current.filter((id) => !superseded.has(id));
+        runsRef.current = runsRef.current.filter((item) => item.seq >= run.seq);
         show(found.slice(-1));
       }
-    } else {
-      pendingRef.current = [...pendingRef.current.filter((id) => !ids.includes(id)), ...again];
-      persist();
     }
-    if (gone && !found.length && !again.length) {
+    if (!again.length) runsRef.current = runsRef.current.filter((item) => item !== run);
+    persist();
+    if (again.length) setNotice("The connection could not be read.");
+    else if (gone && !found.length) {
       setNotice("The connection from this run can no longer be read.");
     }
   }
 
-  /** Links retired by a single-bank replacement (set per read, see `load`). */
-  const superseded = React.useRef(new Set<string>()).current;
+  /** Settles a run's link into connections, then shows them. */
+  async function resolveRun(linkId: string, known: string[]) {
+    const run = trackRun(linkId);
 
-  async function load(linkId: string, known: string[]) {
-    setSyncing(true);
-    setNotice(null);
-    try {
-      const settled = await settleLink(linkId, known);
+    if (known.length && !run.ids.length) {
+      run.ids = known;
+      persist();
+    }
+    if (!run.ids.length) {
+      const settled = await settleLink(linkId, []);
 
       if (settled.kind === "ended" || settled.kind === "unfinished") {
-        releaseLink(linkId);
+        releaseRun(linkId);
         setNotice(
           settled.kind === "ended"
             ? settled.message
@@ -377,8 +384,7 @@ export function BankDemoPage() {
         return;
       }
       if (settled.kind === "transient" || settled.kind === "syncing") {
-        // The same link stays tracked and is asked again: no second consent.
-        trackLink(linkId);
+        // The run stays tracked and is asked again: no second consent.
         setNotice(
           settled.kind === "syncing"
             ? "The bank is connected, but its data is not ready yet."
@@ -387,22 +393,20 @@ export function BankDemoPage() {
 
         return;
       }
-
-      // The new connection is saved before its link is released, so a refresh
-      // while its data loads cannot lose it.
-      pendingRef.current = [
-        ...pendingRef.current,
-        ...settled.ids.filter((id) => !pendingRef.current.includes(id)),
-      ];
+      // Saved before it is read, so a refresh while its data loads loses nothing.
+      run.ids = settled.ids;
       persist();
-      superseded.clear();
-      linksRef.current.forEach((id) => id !== linkId && superseded.add(id));
-      releaseLink(linkId);
-      setWorkflow(null);
-      await readPending(settled.ids);
-      if (pendingRef.current.length) setNotice("The connection could not be read.");
+    }
+    setWorkflow(null);
+    await commitRun(run);
+  }
+
+  async function load(linkId: string, known: string[]) {
+    setSyncing(true);
+    setNotice(null);
+    try {
+      await resolveRun(linkId, known);
     } catch {
-      trackLink(linkId);
       setNotice("The connection could not be read. Check your connection.");
     } finally {
       setSyncing(false);
@@ -411,72 +415,78 @@ export function BankDemoPage() {
 
   /** Back from a full-page bank hop, a workflow callback or a refresh. */
   React.useEffect(() => {
+    // Everything stored is applied first, synchronously, before any write.
     const kept = keptConnections();
     const settings = savedSettings();
+    const query = new URLSearchParams(window.location.search);
+    const code = query.get("didit_resume");
+    const sessionId = query.get("verificationSessionId");
+    const callbackId = sessionId && isUuidLike(sessionId) ? sessionId : null;
+    const waitingId =
+      typeof settings.workflowId === "string" && isUuidLike(settings.workflowId)
+        ? settings.workflowId
+        : null;
 
     multipleRef.current = kept.multiple;
     setMultipleState(kept.multiple);
-    if (settings.mode === "link" || settings.mode === "workflow") setMode(settings.mode);
-    if (settings.access === "ongoing" || settings.access === "one_time") setAccess(settings.access);
-    if (typeof settings.country === "string") setCountry(settings.country);
     lostRef.current = kept.shown;
-    pendingRef.current = kept.pending;
-    linksRef.current = savedLinks();
+    runsRef.current = kept.runs;
+    seqRef.current = kept.seq;
+    shownSeqRef.current = kept.shownSeq;
+    setOutstanding(kept.shown.length + kept.runs.length);
+
+    const choices = {
+      mode: callbackId ? "workflow" : settings.mode === "workflow" ? "workflow" : "link",
+      access: settings.access === "one_time" ? "one_time" : "ongoing",
+      country: typeof settings.country === "string" ? settings.country : "auto",
+      workflowId: callbackId ?? waitingId,
+    } as const;
+
+    setMode(choices.mode);
+    setAccess(choices.access);
+    setCountry(choices.country);
+    setWorkflowId(choices.workflowId);
+    // A callback's session id is saved before it leaves the address bar.
+    if (callbackId) saveSettings(choices);
+
+    if (code || sessionId) {
+      query.delete("didit_resume");
+      query.delete("verificationSessionId");
+      query.delete("status");
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${query.toString() ? `?${query}` : ""}`,
+      );
+    }
+
+    // A blocked-popup hop returns with ?didit_resume=: the code stays on record
+    // until the frame redeems it, then the frame reopens at the step after the bank.
+    const record = readResumeRecord();
+    const withCode = code ? (record ? { ...record, code } : null) : record?.code ? { ...record, code: record.code } : null;
+
+    if (withCode && hostedOrigin(withCode.origin)) {
+      saveResumeRecord(withCode);
+      setResume(withCode as BankResume & { code: string });
+      setModal(true);
+    } else if (code) {
+      setNotice("That bank step could not be resumed. Connect again when you are ready.");
+    }
+    setHydrated(true);
 
     void (async () => {
       setSyncing(true);
 
       try {
-        // A blocked-popup hop returns with ?didit_resume=: scrub the address but
-        // keep the code on record until the frame accepts it, then reopen the
-        // frame at the step after the bank instead of reading the open link.
-        const query = new URLSearchParams(window.location.search);
-        const code = query.get("didit_resume");
-        const sessionId = query.get("verificationSessionId");
+        if (kept.shown.length) await restoreShown(kept.shown);
 
-        if (code || sessionId) {
-          query.delete("didit_resume");
-          query.delete("verificationSessionId");
-          query.delete("status");
-          window.history.replaceState(
-            null,
-            "",
-            `${window.location.pathname}${query.toString() ? `?${query}` : ""}`,
-          );
+        // Every run is read again, oldest first; the one being resumed in the
+        // frame waits for that frame. A newer result always beats an older run.
+        for (const run of [...runsRef.current]) {
+          if (withCode && run.linkId === withCode.linkId) continue;
+          await resolveRun(run.linkId, run.ids);
         }
-
-        const record = readResumeRecord();
-        const withCode = code ? (record ? { ...record, code } : null) : record?.code ? { ...record, code: record.code } : null;
-
-        if (withCode && hostedOrigin(withCode.origin)) {
-          saveResumeRecord(withCode);
-          setResume(withCode as BankResume & { code: string });
-          setModal(true);
-        } else if (code) {
-          setNotice("That bank step could not be resumed. Connect again when you are ready.");
-        }
-
-        // Earlier banks are restored first, so a result committed afterwards
-        // can never be overtaken by a slow restore.
-        if (kept.shown.length) {
-          lostRef.current = [];
-          await restoreShown(kept.shown);
-        }
-        if (kept.pending.length) await readPending(kept.pending);
-
-        // Every unresolved link is read again; the one being resumed in the
-        // frame (the newest) waits for that frame instead.
-        const links = withCode ? linksRef.current.slice(0, -1) : [...linksRef.current];
-
-        for (const id of links) await load(id, []);
-
-        // A workflow returning to this page, or one still being waited for.
-        if (sessionId && isUuidLike(sessionId)) {
-          setMode("workflow");
-          await readWorkflow(sessionId);
-        } else if (settings.workflowId && isUuidLike(settings.workflowId)) {
-          await readWorkflow(settings.workflowId);
-        }
+        if (choices.workflowId) await readWorkflow(choices.workflowId);
       } catch {
         setNotice("Earlier connections could not be restored. Check your connection.");
       } finally {
@@ -488,17 +498,12 @@ export function BankDemoPage() {
   }, []);
 
   async function retryAll() {
-    if (workflowId && !left.shown.length && !left.pending.length && !left.links.length) {
-      return readWorkflow(workflowId);
-    }
-
     setSyncing(true);
     setNotice(null);
     try {
-      // Only the ids still outstanding are attempted.
+      // Only what is still outstanding is attempted, oldest first.
       if (lostRef.current.length) await restoreShown([...lostRef.current]);
-      if (pendingRef.current.length) await readPending([...pendingRef.current]);
-      for (const id of [...linksRef.current]) await load(id, []);
+      for (const run of [...runsRef.current]) await resolveRun(run.linkId, run.ids);
       if (workflowId) await readWorkflow(workflowId);
     } catch {
       setNotice("The connections could not be read. Check your connection.");
@@ -745,24 +750,21 @@ export function BankDemoPage() {
         <BankLinkIframeModal
           params={params}
           resume={resume}
-          onClose={() => {
+          onClose={(linkId) => {
             clearResumeRecord();
-            // Closing gives the unfinished link up: nothing is waiting on it.
-            const open = currentLink.current ?? linksRef.current[linksRef.current.length - 1];
-
-            if (open) releaseLink(open);
-            currentLink.current = null;
             setModal(false);
+            // Closing gives up only the link this very modal opened.
+            if (linkId) releaseRun(linkId);
             returnFocus();
           }}
           onCreated={(linkId) => {
-            currentLink.current = linkId;
-            trackLink(linkId);
+            trackRun(linkId);
           }}
+          onDiscard={(linkId) => releaseRun(linkId)}
           onSuccess={(result) => {
             setModal(false);
             returnFocus();
-            void load(result.linkId ?? linksRef.current[linksRef.current.length - 1] ?? "", result.connectionIds);
+            if (result.linkId) void load(result.linkId, result.connectionIds);
           }}
         />
       ) : null}

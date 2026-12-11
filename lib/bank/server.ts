@@ -21,7 +21,7 @@ import {
   serverEnv,
 } from "../didit/server.ts";
 
-import { FRAME_ID, hostedOrigin, type LinkRequest } from "./config.ts";
+import { FRAME_ID, hostedLinkUrl, hostedOrigin, type LinkRequest } from "./config.ts";
 import { vendorPrefix } from "./visitor.ts";
 
 export interface Answer {
@@ -71,6 +71,10 @@ function owns(vendorData: unknown, visitor: string | null): boolean {
   );
 }
 
+/** An upstream 401 or 403 is this server's own credential failing, not the visitor's refusal. */
+const upstream = (status: number) =>
+  status === 401 || status === 403 ? 502 : status || 502;
+
 function failure(status: number, error: string): Answer {
   return { status, body: { error } };
 }
@@ -110,7 +114,7 @@ export async function createBankLink(
 
   if (!created.ok) {
     return failure(
-      created.status || 502,
+      upstream(created.status),
       diditMessage(created, "The bank link could not be created."),
     );
   }
@@ -211,7 +215,7 @@ export async function readConnection(
 
   if (!connection.ok) {
     return failure(
-      connection.status === 404 ? 404 : connection.status || 502,
+      connection.status === 404 ? 404 : upstream(connection.status),
       diditMessage(connection, "The connection could not be read."),
     );
   }
@@ -236,7 +240,7 @@ export async function readConnection(
   );
   if (!accountsAnswer.ok) {
     return failure(
-      accountsAnswer.status || 502,
+      upstream(accountsAnswer.status),
       diditMessage(accountsAnswer, "The accounts could not be read."),
     );
   }
@@ -315,7 +319,7 @@ export async function readBankLink(
 
   if (!link.ok) {
     return failure(
-      link.status === 404 ? 404 : link.status || 502,
+      link.status === 404 ? 404 : upstream(link.status),
       diditMessage(link, "The link could not be read."),
     );
   }
@@ -337,6 +341,15 @@ export async function readBankLink(
     },
   };
 }
+
+const STANDARD_ERROR_KEYS = new Set([
+  "code",
+  "message",
+  "request_id",
+  "field",
+  "next_action",
+  "retry_after",
+]);
 
 const sandboxProbes = new Map<string, { at: number; sandbox: boolean }>();
 
@@ -377,7 +390,7 @@ export async function isSandboxApplication(
   }
   // Approval needs a real probe link back (an id and an address), not just a
   // 2xx: an empty answer proves nothing.
-  if (probe.ok && isUuid(id) && hostedOrigin(probe.data?.url)) {
+  if (probe.ok && isUuid(id) && hostedLinkUrl(probe.data?.url)) {
     sandboxProbes.set(key, { at: now(), sandbox: true });
 
     return true;
@@ -393,7 +406,10 @@ export async function isSandboxApplication(
     refusal.field === "sandbox" &&
     // Didit's own generic wording of this refusal; a field error from a
     // malformed option carries a specific message instead.
-    refusal.message === "The request is not valid."
+    refusal.message === "The request is not valid." &&
+    // The standard error body and nothing else: extra detail (such as an
+    // invalid switch) means this is not the plain live-application refusal.
+    Object.keys(refusal).every((key) => STANDARD_ERROR_KEYS.has(key))
   ) {
     sandboxProbes.set(key, { at: now(), sandbox: false });
 
@@ -454,7 +470,7 @@ export async function createBankSession(
   }
   if (!created.ok || !created.data) {
     return failure(
-      created.status || 502,
+      upstream(created.status),
       diditMessage(created, "The verification session could not be created."),
     );
   }
@@ -483,7 +499,7 @@ export async function readBankSession(
 
   if (!decision.ok) {
     return failure(
-      decision.status === 404 ? 404 : decision.status || 502,
+      decision.status === 404 ? 404 : upstream(decision.status),
       diditMessage(decision, "The session could not be read."),
     );
   }

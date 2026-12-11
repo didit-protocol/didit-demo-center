@@ -255,7 +255,7 @@ test("a terminal workflow with no bank step, and one with two, are both answered
 
 const sandboxAnswer = (url) =>
   url.endsWith("/v3/bank/links/")
-    ? { status: 201, body: { id: UUID, url: "https://verify.didit.me/bank/link/x" } }
+    ? { status: 201, body: { id: UUID, url: "https://verify.didit.me/bank/link/abcdefgh12345" } }
     : url.endsWith("/cancel/")
       ? { status: 200, body: {} }
       : { status: 200, body: { session_id: UUID, url: "https://verify.didit.me/x" } };
@@ -293,6 +293,8 @@ test("an empty or ambiguous probe answer never approves or refuses a workflow", 
     ["empty-204", { status: 204, body: null }],
     ["no-url", { status: 201, body: { id: UUID } }],
     ["blank-url", { status: 201, body: { id: UUID, url: " " } }],
+    ["docs-url", { status: 201, body: { id: UUID, url: "https://docs.didit.me/" } }],
+    ["extra-detail", { status: 400, body: { code: "invalid_request", field: "sandbox", message: "The request is not valid.", detail: "Invalid switch." } }],
     ["bad-switch", { status: 400, body: { code: "invalid_request", field: "sandbox", message: "Invalid choice for switches." } }],
     ["other-400", { status: 400, body: { code: "invalid_request", field: "redirect_url" } }],
     ["sandbox-word", { status: 400, body: { detail: "sandbox is mentioned here" } }],
@@ -379,4 +381,27 @@ test("only events a redeeming frame sends count as progress", () => {
   assert.equal(config.parseFrameMessage({ type: "didit:ready" }).kind, "ready");
   assert.equal(config.parseFrameMessage(msg("error")).kind, "other");
   assert.equal(config.parseFrameMessage(msg("something_new")).kind, "other");
+});
+
+test("only redemption proof spends the saved resume code, and a refresh before it retries the same code", () => {
+  for (const kind of ["ready", "other"]) assert.equal(config.spendsResumeCode(kind), false, kind);
+  for (const kind of ["progress", "success", "exit", "close"]) assert.equal(config.spendsResumeCode(kind), true, kind);
+  // `didit:ready` then a refresh: the record is still there, so the same code is looked up again.
+  assert.equal(config.spendsResumeCode(config.parseFrameMessage({ type: "didit:ready" }).kind), false);
+  assert.equal(config.spendsResumeCode(config.parseFrameMessage({ type: "didit:bank_link:opened", v: 1, data: {} }).kind), true);
+});
+
+test("a hosted Bank Link address is a didit.me bank link path", () => {
+  assert.ok(config.hostedLinkUrl("https://verify.didit.me/bank/link/abcdefgh12345"));
+  for (const bad of ["https://docs.didit.me/", "https://verify.didit.me/", "http://verify.didit.me/bank/link/abcdefgh12345", "https://evil.example/bank/link/abcdefgh12345", " ", null]) {
+    assert.equal(config.hostedLinkUrl(bad), null, String(bad));
+  }
+});
+
+test("an upstream credential failure is a 502, never a visitor refusal", async () => {
+  const { env } = recorder(() => ({ status: 401, body: { detail: "bad key" } }));
+
+  assert.equal((await server.readBankLink(UUID, ALICE, env)).status, 502);
+  assert.equal((await server.readConnection(UUID, ALICE, env)).status, 502);
+  assert.equal((await server.readBankSession(UUID, ALICE, env)).status, 502);
 });

@@ -9,6 +9,7 @@ import {
   parseFrameMessage,
   popupStateMessage,
   resumeAddress,
+  spendsResumeCode,
 } from "@/lib/bank/config";
 
 /*
@@ -39,6 +40,8 @@ export interface BankResume {
   origin: string;
   instanceId: string;
   code: string | null;
+  /** The link this hop belongs to, so closing the resumed modal releases only it. */
+  linkId: string | null;
 }
 
 const RESUME_RECORD = "didit-bank-demo-resume";
@@ -56,7 +59,12 @@ export function readResumeRecord(): BankResume | null {
     const value = JSON.parse(window.sessionStorage.getItem(RESUME_RECORD) ?? "null");
 
     return value && typeof value.origin === "string" && typeof value.instanceId === "string"
-      ? { origin: value.origin, instanceId: value.instanceId, code: typeof value.code === "string" ? value.code : null }
+      ? {
+          origin: value.origin,
+          instanceId: value.instanceId,
+          code: typeof value.code === "string" ? value.code : null,
+          linkId: typeof value.linkId === "string" ? value.linkId : null,
+        }
       : null;
   } catch {
     return null;
@@ -85,6 +93,7 @@ export function BankLinkIframeModal({
   params,
   resume,
   onCreated,
+  onDiscard,
   onSuccess,
   onClose,
 }: {
@@ -93,8 +102,11 @@ export function BankLinkIframeModal({
   resume?: (BankResume & { code: string }) | null;
   /** The link exists: the page keeps its id in case the bank hop leaves the page. */
   onCreated: (linkId: string) => void;
+  /** A link this modal opened and replaced with a new one (Try again). */
+  onDiscard: (linkId: string) => void;
   onSuccess: (result: BankLinkResult) => void;
-  onClose: () => void;
+  /** The link this modal opened (null when it never got one). */
+  onClose: (linkId: string | null) => void;
 }) {
   const [phase, setPhase] = React.useState<Phase>({ kind: "creating" });
   const [loaded, setLoaded] = React.useState(false);
@@ -105,10 +117,12 @@ export function BankLinkIframeModal({
   const instanceId = React.useRef<string>("");
   const popup = React.useRef<{ window: Window; requestId: string; timer: number } | null>(null);
   const done = React.useRef(false);
+  // The link this very modal opened, so closing it can never touch another one.
+  const createdLink = React.useRef<string | null>(resume?.linkId ?? null);
   const dialog = React.useRef<HTMLDivElement>(null);
-  const latest = React.useRef({ onSuccess, onClose, onCreated });
+  const latest = React.useRef({ onSuccess, onClose, onCreated, onDiscard });
 
-  latest.current = { onSuccess, onClose, onCreated };
+  latest.current = { onSuccess, onClose, onCreated, onDiscard };
 
   // Create the link (and the frame id) once per attempt.
   React.useEffect(() => {
@@ -156,6 +170,12 @@ export function BankLinkIframeModal({
           return;
         }
 
+        // Try again replaces this modal's own earlier link, and only that one.
+        if (createdLink.current && !(resume && resumeLive)) {
+          latest.current.onDiscard(createdLink.current);
+          createdLink.current = null;
+        }
+
         const response = await fetch("/api/bank/links", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -176,6 +196,7 @@ export function BankLinkIframeModal({
           );
         }
         instanceId.current = crypto.randomUUID();
+        createdLink.current = String(data.link_id);
         latest.current.onCreated(String(data.link_id));
         setPhase({
           kind: "loading",
@@ -229,9 +250,7 @@ export function BankLinkIframeModal({
       setLoaded(true);
       // Only an event that proves the code was redeemed spends the record; the
       // frame merely being ready does not.
-      if (["progress", "success", "exit", "close"].includes(message.kind)) {
-        clearResumeRecord();
-      }
+      if (spendsResumeCode(message.kind)) clearResumeRecord();
 
       const tell = (requestId: string, state: "opened" | "blocked" | "closed") =>
         frame.current?.contentWindow?.postMessage(
@@ -249,7 +268,7 @@ export function BankLinkIframeModal({
         if (message.reason === "closed") {
           done.current = true;
           clearResumeRecord();
-          latest.current.onClose();
+          latest.current.onClose(createdLink.current);
         } else {
           // A definitive end: Try again must be a new link, not the spent code.
           setResumeLive(false);
@@ -268,7 +287,7 @@ export function BankLinkIframeModal({
       } else if (message.kind === "close") {
         done.current = true;
         clearResumeRecord();
-        latest.current.onClose();
+        latest.current.onClose(createdLink.current);
       } else if (message.kind === "open_bank") {
         // The person chose a bank: open its window now and say what happened.
         closePopup();
@@ -307,7 +326,12 @@ export function BankLinkIframeModal({
         // The window was blocked: the hosted page continues this bank step as
         // a top-level page and returns to /bank, where the pending link is read.
         if (message.resumeCode && instanceId.current) {
-          saveResumeRecord({ origin, instanceId: instanceId.current, code: null });
+          saveResumeRecord({
+            origin,
+            instanceId: instanceId.current,
+            code: null,
+            linkId: createdLink.current,
+          });
           window.location.assign(
             resumeAddress({
               origin,
@@ -370,7 +394,7 @@ export function BankLinkIframeModal({
   // (Escape and scroll lock)
   React.useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") latest.current.onClose();
+      if (event.key === "Escape") latest.current.onClose(createdLink.current);
     };
     const overflow = document.body.style.overflow;
 
@@ -403,7 +427,7 @@ export function BankLinkIframeModal({
       data-testid="bank-modal"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) onClose(createdLink.current);
       }}
     >
       <div
@@ -425,7 +449,7 @@ export function BankLinkIframeModal({
           aria-label="Close"
           className="bk-modal-x"
           type="button"
-          onClick={onClose}
+          onClick={() => onClose(createdLink.current)}
         >
           <X aria-hidden size={18} />
         </button>
@@ -469,7 +493,7 @@ export function BankLinkIframeModal({
                 type="button"
                 onClick={() => {
                   clearResumeRecord();
-                  onClose();
+                  onClose(createdLink.current);
                 }}
               >
                 Close
