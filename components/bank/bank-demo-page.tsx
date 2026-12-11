@@ -5,7 +5,9 @@ import { Plus } from "lucide-react";
 
 import {
   BankLinkIframeModal,
-  takeResumeRecord,
+  clearResumeRecord,
+  readResumeRecord,
+  saveResumeRecord,
   type BankResume,
 } from "./bank-link-iframe-modal";
 import {
@@ -42,6 +44,9 @@ function pendingLink(): string | null {
     return null;
   }
 }
+
+const isUuidLike = (value: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
 async function readJson(url: string) {
   try {
@@ -165,7 +170,7 @@ export function BankDemoPage() {
   const [email, setEmail] = React.useState("");
   const [country, setCountry] = React.useState("auto");
   const [modal, setModal] = React.useState(false);
-  const [resume, setResume] = React.useState<BankResume | null>(null);
+  const [resume, setResume] = React.useState<(BankResume & { code: string }) | null>(null);
   const [connections, setConnections] = React.useState<BankConnection[]>([]);
   const [workflow, setWorkflow] = React.useState<WorkflowResult | null>(null);
   const [syncing, setSyncing] = React.useState(false);
@@ -248,6 +253,20 @@ export function BankDemoPage() {
     return again;
   }
 
+  /** What is still unread: earlier connections and finished runs not shown yet. */
+  function outstanding() {
+    return { shown: [...lostRef.current], pending: [...pendingRef.current] };
+  }
+
+  /** Offers Retry for whatever is still unread, unless something else is already offered. */
+  function offerOutstanding() {
+    const left = outstanding();
+
+    if (!left.shown.length && !left.pending.length) return;
+    setRetry((current) => current ?? { kind: "restore", ...left });
+    setNotice((current) => current ?? "Some connections could not be restored.");
+  }
+
   /** Reads a finished run's connection; with one bank allowed it replaces the shown one. */
   async function readPending(ids: string[]) {
     const answers = await Promise.all(ids.map(fetchConnection));
@@ -255,8 +274,11 @@ export function BankDemoPage() {
     const again = ids.filter((_, index) => answers[index].kind === "retry");
     const gone = answers.filter((a) => a.kind === "gone").length;
 
-    pendingRef.current = again;
+    // Only the ids this read resolved leave the list; other runs' ids stay.
+    pendingRef.current = [...pendingRef.current.filter((id) => !ids.includes(id)), ...again];
     if (found.length) {
+      // One bank allowed: the new one replaces everything, so nothing earlier
+      // is left to retry.
       if (!multipleRef.current) lostRef.current = [];
       show(
         multipleRef.current
@@ -307,17 +329,20 @@ export function BankDemoPage() {
 
       // The new connection is saved before the pending link is dropped, so a
       // refresh while its data loads cannot lose it.
-      pendingRef.current = settled.ids;
+      pendingRef.current = [
+        ...pendingRef.current,
+        ...settled.ids.filter((id) => !pendingRef.current.includes(id)),
+      ];
       persist();
       keepPending(null);
       setWorkflow(null);
 
       const again = await readPending(settled.ids);
 
-      if (again.length) {
-        setRetry({ kind: "restore", shown: [], pending: again });
-        setNotice("The connection could not be read.");
-      }
+      if (again.length) setNotice("The connection could not be read.");
+      if (again.length) setRetry({ kind: "restore", ...outstanding() });
+      // Retry covers every id still unread after this run, earlier ones included.
+      offerOutstanding();
     } catch {
       setRetry({ kind: "link", linkId, known });
       setNotice("The connection could not be read. Check your connection.");
@@ -338,46 +363,48 @@ export function BankDemoPage() {
     void (async () => {
       setSyncing(true);
 
-      let lost: string[] = [];
-      let waiting: string[] = [];
-
       try {
-        // A blocked-popup hop returns with ?didit_resume=: reopen the frame at
-        // the step after the bank instead of reading the (still open) link.
+        // A blocked-popup hop returns with ?didit_resume=: scrub the address but
+        // keep the code on record until the frame accepts it, then reopen the
+        // frame at the step after the bank instead of reading the open link.
         const query = new URLSearchParams(window.location.search);
         const code = query.get("didit_resume");
+        const sessionId = query.get("verificationSessionId");
 
-        if (code) {
+        if (code || sessionId) {
           query.delete("didit_resume");
+          query.delete("verificationSessionId");
+          query.delete("status");
           window.history.replaceState(
             null,
             "",
             `${window.location.pathname}${query.toString() ? `?${query}` : ""}`,
           );
+        }
 
-          const record = takeResumeRecord();
+        const record = readResumeRecord();
+        const withCode = code ? (record ? { ...record, code } : null) : record?.code ? { ...record, code: record.code } : null;
 
-          if (record && hostedOrigin(record.origin)) {
-            setResume({ code, origin: record.origin, instanceId: record.instanceId });
-            setModal(true);
-          } else {
-            setNotice("That bank step could not be resumed. Connect again when you are ready.");
-          }
+        if (withCode && hostedOrigin(withCode.origin)) {
+          saveResumeRecord(withCode);
+          setResume(withCode as BankResume & { code: string });
+          setModal(true);
+        } else if (code) {
+          setNotice("That bank step could not be resumed. Connect again when you are ready.");
         }
 
         if (kept.shown.length) {
           lostRef.current = [];
-          lost = await restoreShown(kept.shown);
+          await restoreShown(kept.shown);
         }
-        if (kept.pending.length) waiting = await readPending(kept.pending);
+        if (kept.pending.length) await readPending(kept.pending);
 
         const id = pendingLink();
 
-        if (id && !code) await load(id, []);
-        else if (lost.length || waiting.length) {
-          setRetry({ kind: "restore", shown: lost, pending: waiting });
-          setNotice("Some connections could not be restored.");
-        }
+        if (id && !withCode) await load(id, []);
+        // A workflow returning to this page: read its owner-checked decision.
+        if (sessionId && isUuidLike(sessionId)) await readWorkflow(sessionId);
+        offerOutstanding();
       } catch {
         setNotice("Earlier connections could not be restored. Check your connection.");
       } finally {
@@ -396,12 +423,15 @@ export function BankDemoPage() {
     setNotice(null);
     setRetry(null);
     try {
-      // Only the ids this retry attempts are updated.
-      const lost = target.shown.length ? await restoreShown(target.shown) : [];
-      const waiting = target.pending.length ? await readPending(target.pending) : [];
+      // Only the ids this retry attempts are updated; what is still unread
+      // afterwards, after any replacement, is what Retry offers next.
+      if (target.shown.length) await restoreShown(target.shown);
+      if (target.pending.length) await readPending(target.pending);
 
-      if (lost.length || waiting.length) {
-        setRetry({ kind: "restore", shown: lost, pending: waiting });
+      const left = outstanding();
+
+      if (left.shown.length || left.pending.length) {
+        setRetry({ kind: "restore", ...left });
         setNotice("Some connections could not be restored.");
       }
     } catch {
@@ -422,17 +452,20 @@ export function BankDemoPage() {
         `/api/bank/sessions/${encodeURIComponent(sessionId)}`,
       );
 
-      if (!ok || !data || (data.terminal === false && !(data.steps ?? []).length)) {
+      if (!ok || !data) {
         setRetry({ kind: "workflow", sessionId });
-        setNotice(
-          ok && data
-            ? "The workflow is still running. Check again in a moment."
-            : "The workflow decision is not available yet.",
-        );
+        setNotice("The workflow decision is not available yet.");
 
         return;
       }
-      setWorkflow(data as WorkflowResult);
+      if ((data.steps ?? []).length) setWorkflow(data as WorkflowResult);
+      if (data.terminal === false) {
+        // Still running: later steps can appear, so it stays refreshable.
+        setRetry({ kind: "workflow", sessionId });
+        setNotice("The workflow is still running. Refresh in a moment.");
+      } else if (!(data.steps ?? []).length) {
+        setWorkflow(data as WorkflowResult);
+      }
     } finally {
       setSyncing(false);
     }
@@ -639,6 +672,7 @@ export function BankDemoPage() {
           resume={resume}
           onClose={() => {
             keepPending(null);
+            clearResumeRecord();
             setModal(false);
             returnFocus();
           }}

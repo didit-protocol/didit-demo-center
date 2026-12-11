@@ -128,7 +128,9 @@ export async function createBankLink(
   // id of the frame's path.
   const frameId = await framePolicy({ token }, env);
 
-  if (!frameId) return failure(502, "The bank frame is not available.");
+  if (!frameId || frameId === "unavailable") {
+    return failure(502, "The bank frame is not available.");
+  }
 
   return {
     status: 200,
@@ -373,17 +375,23 @@ export async function isSandboxApplication(
   if (isUuid(id)) {
     await callDidit("POST", apiPath`/v3/bank/links/${id}/cancel/`, {}, env);
   }
-  if (probe.ok) {
+  // Approval needs a real probe link back (an id and an address), not just a
+  // 2xx: an empty answer proves nothing.
+  if (probe.ok && isUuid(id) && str(probe.data?.url)) {
     sandboxProbes.set(key, { at: now(), sandbox: true });
 
     return true;
   }
 
-  // Only Didit's explicit refusal of the sandbox option means "live".
-  const refusedSandbox =
-    probe.status === 400 && JSON.stringify(probe.data ?? {}).includes("sandbox");
+  // Only Didit's explicit refusal of the sandbox option means "live": the
+  // standard error body naming the `sandbox` field of an invalid request.
+  const refusal = obj(probe.data);
 
-  if (refusedSandbox) {
+  if (
+    probe.status === 400 &&
+    refusal.code === "invalid_request" &&
+    refusal.field === "sandbox"
+  ) {
     sandboxProbes.set(key, { at: now(), sandbox: false });
 
     return false;
@@ -514,7 +522,16 @@ export async function readBankSession(
       session_id: id,
       status,
       // Still running: no bank result yet and no final answer either.
-      terminal: !!status && !["In Progress", "Not Started", "Resumed"].includes(status),
+      terminal:
+        !!status &&
+        [
+          "Approved",
+          "Declined",
+          "In Review",
+          "Expired",
+          "Kyc Expired",
+          "Abandoned",
+        ].includes(status),
       steps,
     },
   };
@@ -534,13 +551,23 @@ export async function frameForResume(
 
   const answer = await framePolicy({ resume_code: resumeCode }, env);
 
+  if (answer === "unavailable") {
+    return failure(503, "The bank step could not be checked. Try again.");
+  }
+
   return answer
     ? { status: 200, body: { frame_id: answer } }
     : failure(410, "That bank step can no longer be resumed.");
 }
 
-/** The public, non-consuming frame policy: the frame id, or null. */
-async function framePolicy(body: Json, env: DiditEnv): Promise<string | null> {
+/**
+ * The public, non-consuming frame policy: the frame id, null when Didit says
+ * the token or code is not valid, "unavailable" when it could not be asked.
+ */
+async function framePolicy(
+  body: Json,
+  env: DiditEnv,
+): Promise<string | null | "unavailable"> {
   try {
     const response = await env.fetch(`${env.apiBase}/v3/bank/link-session/frame-policy/`, {
       method: "POST",
@@ -549,13 +576,15 @@ async function framePolicy(body: Json, env: DiditEnv): Promise<string | null> {
       cache: "no-store",
       signal: AbortSignal.timeout(env.timeoutMs ?? 30_000),
     });
+    if (!response.ok) return "unavailable";
+
     const policy = obj(await response.json().catch(() => null));
     const frameId = str(policy.frame_id);
 
-    return policy.valid === true && frameId && FRAME_ID.test(frameId)
-      ? frameId
-      : null;
+    if (policy.valid === true && frameId && FRAME_ID.test(frameId)) return frameId;
+
+    return policy.valid === false ? null : "unavailable";
   } catch {
-    return null;
+    return "unavailable";
   }
 }

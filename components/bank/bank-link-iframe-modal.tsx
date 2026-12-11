@@ -29,16 +29,21 @@ export interface BankLinkParams {
 /** How long the hosted page may take to say it is ready. */
 const READY_TIMEOUT_MS = 20_000;
 
-/** The record a blocked-popup redirect leaves, and what the return brings back. */
+/**
+ * The record of a blocked-popup bank hop. It is written when the page leaves
+ * (origin and instance), completed with the code when the visitor comes back,
+ * and kept until the frame accepts the code or the visitor gives up, so a
+ * refresh in between cannot lose a still-valid return.
+ */
 export interface BankResume {
-  code: string;
   origin: string;
   instanceId: string;
+  code: string | null;
 }
 
 const RESUME_RECORD = "didit-bank-demo-resume";
 
-export function saveResumeRecord(record: { origin: string; instanceId: string }) {
+export function saveResumeRecord(record: BankResume) {
   try {
     window.sessionStorage.setItem(RESUME_RECORD, JSON.stringify(record));
   } catch {
@@ -46,17 +51,23 @@ export function saveResumeRecord(record: { origin: string; instanceId: string })
   }
 }
 
-export function takeResumeRecord(): { origin: string; instanceId: string } | null {
+export function readResumeRecord(): BankResume | null {
   try {
     const value = JSON.parse(window.sessionStorage.getItem(RESUME_RECORD) ?? "null");
 
-    window.sessionStorage.removeItem(RESUME_RECORD);
-
     return value && typeof value.origin === "string" && typeof value.instanceId === "string"
-      ? value
+      ? { origin: value.origin, instanceId: value.instanceId, code: typeof value.code === "string" ? value.code : null }
       : null;
   } catch {
     return null;
+  }
+}
+
+export function clearResumeRecord() {
+  try {
+    window.sessionStorage.removeItem(RESUME_RECORD);
+  } catch {
+    // Nothing to clear.
   }
 }
 
@@ -79,7 +90,7 @@ export function BankLinkIframeModal({
 }: {
   params: BankLinkParams;
   /** Set when the visitor comes back from a full-page bank hop: no new link. */
-  resume?: BankResume | null;
+  resume?: (BankResume & { code: string }) | null;
   /** The link exists: the page keeps its id in case the bank hop leaves the page. */
   onCreated: (linkId: string) => void;
   onSuccess: (result: BankLinkResult) => void;
@@ -88,6 +99,8 @@ export function BankLinkIframeModal({
   const [phase, setPhase] = React.useState<Phase>({ kind: "creating" });
   const [loaded, setLoaded] = React.useState(false);
   const [attempt, setAttempt] = React.useState(0);
+  // A resume code is single use: once it is refused for good, Try again starts a fresh link.
+  const [resumeLive, setResumeLive] = React.useState(Boolean(resume));
   const frame = React.useRef<HTMLIFrameElement>(null);
   const instanceId = React.useRef<string>("");
   const popup = React.useRef<{ window: Window; requestId: string; timer: number } | null>(null);
@@ -106,7 +119,7 @@ export function BankLinkIframeModal({
     setPhase({ kind: "creating" });
     void (async () => {
       try {
-        if (resume) {
+        if (resume && resumeLive) {
           const answer = await fetch("/api/bank/frames", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -115,7 +128,13 @@ export function BankLinkIframeModal({
           });
           const frameData = await answer.json().catch(() => null);
 
+          if (answer.status === 410) {
+            // Definitely gone: forget the code; the next attempt is a new link.
+            clearResumeRecord();
+            setResumeLive(false);
+          }
           if (!answer.ok || !frameData?.frame_id) {
+            // A 503 keeps the code: Try again asks the lookup again.
             throw new Error(
               (frameData && typeof frameData.error === "string" && frameData.error) ||
                 "This bank step can no longer be resumed. Start again.",
@@ -205,8 +224,10 @@ export function BankLinkIframeModal({
       const message = parseFrameMessage(event.data);
 
       if (!message || done.current) return;
-      // Any valid message from the frame means the hosted page is running.
+      // Any valid message from the frame means the hosted page is running and
+      // has accepted the resume code, which is spent now.
       setLoaded(true);
+      clearResumeRecord();
 
       const tell = (requestId: string, state: "opened" | "blocked" | "closed") =>
         frame.current?.contentWindow?.postMessage(
@@ -223,8 +244,12 @@ export function BankLinkIframeModal({
       } else if (message.kind === "exit") {
         if (message.reason === "closed") {
           done.current = true;
+          clearResumeRecord();
           latest.current.onClose();
         } else {
+          // A definitive end: Try again must be a new link, not the spent code.
+          setResumeLive(false);
+          clearResumeRecord();
           setPhase({
             kind: "error",
             cancelled: message.reason === "cancelled",
@@ -238,6 +263,7 @@ export function BankLinkIframeModal({
         }
       } else if (message.kind === "close") {
         done.current = true;
+        clearResumeRecord();
         latest.current.onClose();
       } else if (message.kind === "open_bank") {
         // The person chose a bank: open its window now and say what happened.
@@ -277,7 +303,7 @@ export function BankLinkIframeModal({
         // The window was blocked: the hosted page continues this bank step as
         // a top-level page and returns to /bank, where the pending link is read.
         if (message.resumeCode && instanceId.current) {
-          saveResumeRecord({ origin, instanceId: instanceId.current });
+          saveResumeRecord({ origin, instanceId: instanceId.current, code: null });
           window.location.assign(
             resumeAddress({
               origin,
@@ -432,7 +458,14 @@ export function BankLinkIframeModal({
               >
                 Try again
               </button>
-              <button className="bk-btn" type="button" onClick={onClose}>
+              <button
+                className="bk-btn"
+                type="button"
+                onClick={() => {
+                  clearResumeRecord();
+                  onClose();
+                }}
+              >
                 Close
               </button>
             </div>

@@ -255,7 +255,7 @@ test("a terminal workflow with no bank step, and one with two, are both answered
 
 const sandboxAnswer = (url) =>
   url.endsWith("/v3/bank/links/")
-    ? { status: 201, body: { id: UUID } }
+    ? { status: 201, body: { id: UUID, url: "https://verify.didit.me/bank/link/x" } }
     : url.endsWith("/cancel/")
       ? { status: 200, body: {} }
       : { status: 200, body: { session_id: UUID, url: "https://verify.didit.me/x" } };
@@ -272,7 +272,7 @@ test("the sandbox check is per credential, sends no Bank Link registration and n
 
   // A live key in the same process is verified on its own, not waved through.
   const live = recorder(
-    (url) => (url.endsWith("/v3/bank/links/") ? { status: 400, body: { sandbox: ["Not a sandbox application."] } } : sandboxAnswer(url)),
+    (url) => (url.endsWith("/v3/bank/links/") ? { status: 400, body: { code: "invalid_request", field: "sandbox", message: "no" } } : sandboxAnswer(url)),
     "live-key",
   );
   const refused = await server.createBankSession("https://demos.didit.me", UUID, ALICE, live.env, () => "abc");
@@ -286,6 +286,37 @@ test("the sandbox check is per credential, sends no Bank Link registration and n
 
   assert.equal(unknown.status, 503);
   assert.equal(broken.calls.some((call) => call.url.endsWith("/v3/session/")), false);
+});
+
+test("an empty or ambiguous probe answer never approves or refuses a workflow", async () => {
+  for (const [key, answer] of [
+    ["empty-204", { status: 204, body: null }],
+    ["no-url", { status: 201, body: { id: UUID } }],
+    ["other-400", { status: 400, body: { code: "invalid_request", field: "redirect_url" } }],
+    ["sandbox-word", { status: 400, body: { detail: "sandbox is mentioned here" } }],
+  ]) {
+    const run = recorder((url) => (url.endsWith("/v3/bank/links/") ? answer : sandboxAnswer(url)), key);
+    const result = await server.createBankSession("https://demos.didit.me", UUID, ALICE, run.env, () => "abc");
+
+    assert.equal(result.status, 503, key);
+    assert.equal(run.calls.some((call) => call.url.endsWith("/v3/session/")), false, key);
+  }
+});
+
+test("a frame lookup that could not be made is a 503, a refused code is a 410", async () => {
+  const down = recorder(() => ({ status: 503, body: {} }));
+  const gone = recorder(() => ({ status: 200, body: { valid: false, frame_id: null, allowed_origins: [] } }));
+
+  assert.equal((await server.frameForResume("rsc_abcdefgh.ijklmnop", down.env)).status, 503);
+  assert.equal((await server.frameForResume("rsc_abcdefgh.ijklmnop", gone.env)).status, 410);
+});
+
+test("only the explicit final statuses are terminal", async () => {
+  for (const [status, terminal] of [["Resubmitted", false], ["Awaiting User", false], ["In Progress", false], ["In Review", true], ["Kyc Expired", true]]) {
+    const run = recorder(() => decision([{ status: "Approved", method: "open_banking" }], status));
+
+    assert.equal((await server.readBankSession(UUID, ALICE, run.env)).body.terminal, terminal, status);
+  }
 });
 
 test("a resumed frame carries the code, never the token", () => {
