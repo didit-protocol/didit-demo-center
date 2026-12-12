@@ -3,7 +3,7 @@
  * (CLAUDE.md, "URLs are permanent"). No `@/` imports: `npm test` loads it
  * straight from Node.
  */
-import { docs } from "./docs";
+import { DOC_PATHS, docs } from "./docs";
 import { PRODUCT_DEMOS } from "./product-demos/demos";
 
 /** Flow plumbing, not pages: hosted-flow returns, Didit Authentication and the API. */
@@ -41,6 +41,13 @@ export const HUB_AND_INDUSTRY_DEMOS = {
     title: "Fintech demo: Alder",
     description:
       "Alder, a fictional neobank on Didit: passkey sign-up, KYC and AML before the IBAN, a 5,000 EUR transfer released by a selfie and an account takeover blocked.",
+  },
+  bank: {
+    path: "/bank",
+    title: "Bank Verification demo: embedded Bank Link",
+    docs: docs(DOC_PATHS.bankLink),
+    description:
+      "Bank Verification demo: connect one or several banks in an embedded Didit Bank Link iframe and see the holder, accounts, balances and recent transactions live.",
   },
   igaming: {
     path: "/igaming",

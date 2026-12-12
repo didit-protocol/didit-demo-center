@@ -68,8 +68,13 @@ export function warmVerification(): () => void {
  */
 export async function openVerification(
   url: string,
+  /** True when the page that asked is gone: the SDK is then never started. */
+  isCancelled?: () => boolean,
 ): Promise<VerificationResult> {
   const sdk = await loadSdk();
+
+  // The page may have unmounted while the SDK downloaded.
+  if (isCancelled?.()) return { type: "cancelled" };
 
   return new Promise((resolve) => {
     sdk.shared.onComplete = (result) => {

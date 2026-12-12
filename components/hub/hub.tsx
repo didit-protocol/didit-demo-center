@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Fingerprint } from "lucide-react";
 
 import { MobileNav } from "./mobile-nav";
+import { BankHubSection } from "@/components/bank/bank-hub-section";
 
 import { DiditRing, TONE_CLASS, ToneIcon } from "@/components/didit-live/icons";
 import { ProductDemosSection } from "@/components/product-demos/product-demos-section";
@@ -306,6 +307,8 @@ export function Hub() {
           </ul>
         </div>
       </section>
+
+      <BankHubSection />
 
       <ProductDemosSection cards={cards} counts={counts} />
 

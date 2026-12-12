@@ -5,7 +5,8 @@ import { defineConfig, devices } from "@playwright/test";
  * Aurora Play (`npm run test:e2e:aurora-play`), Alder
  * (`npm run test:e2e:alder`), Northmarket (`npm run test:e2e:northmarket`),
  * the Demo Center chrome (`npm run test:e2e:demo-center`) and the product
- * demos (`npm run test:e2e:product-demos`).
+ * demos (`npm run test:e2e:product-demos`) and the Bank Verification demo
+ * (`npm run test:e2e:bank`).
  *
  * They run against the production build, so build first:
  *   npm run build && npm run test:e2e:crypto-exchange

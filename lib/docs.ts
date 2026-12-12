@@ -28,6 +28,7 @@ export const DOC_PATHS = {
   webSdk: "integration/web-sdks/javascript-sdk",
   sandbox: "integration/sandbox-testing",
   verificationStatuses: "integration/verification-statuses",
+  bankLink: "integration/bank-link/hosted-link",
 } as const;
 
 export const DOC_LINKS = Object.fromEntries(
