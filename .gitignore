@@ -43,3 +43,6 @@ next-env.d.ts
 # playwright output
 /test-results/
 /playwright-report/
+
+# Playwright MCP console logs can hold session tokens (W51-32)
+.playwright-mcp/
