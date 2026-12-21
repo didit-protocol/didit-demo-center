@@ -28,11 +28,12 @@ export const coreKyc = defineProductDemo({
   family: "identity",
   area: "Onboarding",
   mode: "live",
+  preview: ["full-kyc-onboarding"],
   title: "Core KYC",
-  blurb: "ID, passive liveness and face match, decided in seconds.",
+  blurb: "Scan an ID, check liveness and match the selfie to the ID photo.",
   description:
     "Core KYC demo: scan an ID and take a selfie on the Didit sandbox. The document is read and checked, passive liveness runs and the face is matched to the ID.",
-  lede: "Scan an ID, take a selfie and get a decision: the document is read and checked, the selfie is a live person and the face matches the ID portrait.",
+  lede: "Scan an ID and take a selfie to see how Didit checks the document and matches your face to the ID photo.",
   icon: "id-scan",
   glyph: "identity",
   workflow: auroraPlay.workflows.kyc,
@@ -40,16 +41,16 @@ export const coreKyc = defineProductDemo({
   check: "Core KYC",
   steps: [
     {
-      title: "Start the demo",
-      body: "We create a real session on the Didit sandbox.",
+      title: "Have your ID ready",
+      body: "Use a passport, national ID card or driving licence.",
     },
     {
       title: "Scan your ID and take a selfie",
-      body: "On this computer, or scan the code with your phone.",
+      body: "Use this device or scan the code to continue on your phone.",
     },
     {
       title: "See the decision",
-      body: "The document, the checks and the console view.",
+      body: "Review the document checks and face match in the console.",
     },
   ],
   tags: [
@@ -58,18 +59,6 @@ export const coreKyc = defineProductDemo({
     "Face match 1:1",
     "IP analysis",
   ],
-  preview: {
-    title: "Verify your identity",
-    body: "Scan an ID document, then take a selfie so we can check it is you.",
-    duration: "About 2 minutes",
-    items: [
-      {
-        title: "Your ID document",
-        detail: "Passport, ID card or driving licence",
-      },
-      { title: "One selfie", detail: "Passive: no gestures, no head turns" },
-    ],
-  },
   docsPath: "core-technology/id-verification/overview",
 });
 
@@ -79,11 +68,13 @@ export const kycAndAml = defineProductDemo({
   family: "identity",
   area: "Onboarding",
   mode: "live",
+  preview: ["full-kyc-onboarding", "aml-screening"],
   title: "KYC and AML",
-  blurb: "Core KYC plus sanctions, PEP and adverse media.",
+  blurb:
+    "Verify an identity and screen for sanctions, political exposure and adverse media.",
   description:
     "KYC and AML demo: Didit Core KYC with an ID and a selfie, then the person on the ID is screened against sanctions, PEP and adverse media with no extra step.",
-  lede: "Core KYC, then the person on the ID is screened against sanctions, PEP and adverse media in the background, with no extra step for them.",
+  lede: "Verify your identity with an ID and a selfie. Didit screens the name on your ID for sanctions, political exposure and adverse media.",
   icon: "aml-screening",
   glyph: "txn",
   // The KYC and AML onboarding workflow the Alder demo runs.
@@ -92,34 +83,19 @@ export const kycAndAml = defineProductDemo({
   check: "KYC and AML",
   steps: [
     {
-      title: "Start the demo",
-      body: "We create a real session on the Didit sandbox.",
+      title: "Choose an ID",
+      body: "Use a passport, national ID card or driving licence with a clear portrait.",
     },
     {
       title: "Scan your ID and take a selfie",
-      body: "AML screening runs on the name from the document.",
+      body: "Didit screens the name on your ID in the background.",
     },
     {
       title: "See the decision",
-      body: "The checks, the screening and the console view.",
+      body: "Review the identity checks and screening results in the console.",
     },
   ],
   tags: ["ID verification", "Liveness", "Face match 1:1", "AML screening"],
-  preview: {
-    title: "Verify your identity",
-    body: "Scan an ID document, then take a selfie so we can check it is you.",
-    duration: "About 2 minutes",
-    items: [
-      {
-        title: "Your ID document",
-        detail: "Passport, ID card or driving licence",
-      },
-      {
-        title: "One selfie",
-        detail: "We check it is you and that you are present",
-      },
-    ],
-  },
   docsPath: "core-technology/aml-screening/overview",
 });
 
@@ -129,11 +105,12 @@ export const liveness = defineProductDemo({
   family: "identity",
   area: "Biometrics",
   mode: "live",
+  preview: ["liveness"],
   title: "Liveness",
-  blurb: "A selfie and nothing else, for resets and step-ups.",
+  blurb: "Take a selfie to see how Didit detects a live person.",
   description:
     "Liveness demo: one selfie and nothing else. Didit passive liveness tells a real, present person from a photo, a screen, a mask or an injected video.",
-  lede: "A selfie and nothing else: passive liveness tells a real, present person from a photo, a screen, a mask or an injected video, in about two seconds.",
+  lede: "Take one selfie to see how Didit checks for a live person without asking you to move or turn your head.",
   icon: "liveness",
   glyph: "data",
   workflow: pick(
@@ -144,27 +121,19 @@ export const liveness = defineProductDemo({
   check: "Liveness",
   steps: [
     {
-      title: "Start the demo",
-      body: "We create a real session on the Didit sandbox.",
+      title: "Find good lighting",
+      body: "Face the light and keep your whole face in view.",
     },
     {
       title: "Take a selfie",
-      body: "On this computer, or scan the code with your phone.",
+      body: "Use this device or scan the code with your phone.",
     },
     {
       title: "See the decision",
-      body: "The score, the checks and the console view.",
+      body: "Review the liveness score and checks in the console.",
     },
   ],
   tags: ["Passive liveness", "IP analysis"],
-  preview: {
-    title: "Take a selfie",
-    body: "Look at the camera for a moment. We check it is a real, live person.",
-    duration: "About 2 minutes",
-    items: [
-      { title: "One selfie", detail: "Passive: no gestures, no head turns" },
-    ],
-  },
   docsPath: "core-technology/liveness/overview",
 });
 
@@ -174,11 +143,13 @@ export const adaptiveAge = defineProductDemo({
   family: "identity",
   area: "Age assurance",
   mode: "live",
+  preview: ["age-estimation", "age-verification"],
   title: "Adaptive age check",
-  blurb: "A selfie first; an ID only inside the buffer zone.",
+  blurb:
+    "Start with a selfie. Show ID only if the estimate is close to the age limit.",
   description:
     "Adaptive age check demo: Didit estimates the age from a selfie, passes or declines clear cases at once and asks for an ID only inside the buffer zone.",
-  lede: "A selfie estimates the age. Clearly over the line passes at once, clearly under is declined, and only the buffer zone in between is asked for an ID.",
+  lede: "Didit estimates your age from a selfie and asks for ID only if the estimate is close to the age limit.",
   icon: "age-estimation-18",
   glyph: "identity",
   workflow: auroraPlay.workflows.age,
@@ -186,34 +157,19 @@ export const adaptiveAge = defineProductDemo({
   check: "Age check",
   steps: [
     {
-      title: "Start the demo",
-      body: "We create a real session on the Didit sandbox.",
+      title: "Allow camera access",
+      body: "You can use this device or continue on your phone.",
     },
     {
       title: "Take a selfie",
-      body: "An ID scan follows only if the estimate is close to the line.",
+      body: "Scan an ID only if the estimate is close to the limit.",
     },
     {
       title: "See the decision",
-      body: "The estimate, the branch it took and the console view.",
+      body: "Review the estimate and whether the flow asked for an ID.",
     },
   ],
   tags: ["Age estimation", "ID verification", "IP analysis"],
-  preview: {
-    title: "Confirm your age",
-    body: "Take a selfie and we estimate your age. We only ask for an ID if we need to.",
-    duration: "About a minute",
-    items: [
-      {
-        title: "One selfie",
-        detail: "Your age is estimated, not stored as a birthday",
-      },
-      {
-        title: "An ID, only if needed",
-        detail: "When the estimate is close to the limit",
-      },
-    ],
-  },
   docsPath: "core-technology/age-estimation/overview",
 });
 
@@ -223,11 +179,12 @@ export const ageEstimation = defineProductDemo({
   family: "identity",
   area: "Age assurance",
   mode: "live",
+  preview: ["age-estimation"],
   title: "Age estimation, ISO 27566",
-  blurb: "An age band from a selfie. No document, no identity.",
+  blurb: "Review an age estimate and liveness result in the console.",
   description:
     "Age estimation demo: take one selfie and Didit passive liveness confirms a live person and shows an estimated age in years, with no document or identity.",
-  lede: "Facial age estimation to ISO/IEC 27566: a selfie gives an age band with passive liveness, and no document or identity is collected.",
+  lede: "See your estimated age and liveness result from a single selfie. You won’t need an ID.",
   icon: "age-estimation-18",
   glyph: "identity",
   workflow: ACCS_ESTIMATION_WORKFLOW_ID,
@@ -235,25 +192,19 @@ export const ageEstimation = defineProductDemo({
   check: "Age estimation",
   steps: [
     {
-      title: "Start the demo",
-      body: "We create a real session on the Didit sandbox.",
+      title: "Face the camera",
+      body: "Find even light and remove anything covering your face.",
     },
     {
       title: "Take a selfie",
-      body: "On this computer, or scan the code with your phone.",
+      body: "Use this device or scan the code with your phone.",
     },
     {
       title: "See the decision",
-      body: "The age band, liveness and the console view.",
+      body: "Review the estimated age and liveness result in the console.",
     },
   ],
   tags: ["Age estimation", "Passive liveness"],
-  preview: {
-    title: "Confirm your age",
-    body: "Take a selfie. We estimate your age band and keep nothing else.",
-    duration: "About a minute",
-    items: [{ title: "One selfie", detail: "No document, no name" }],
-  },
   docsPath: "core-technology/age-estimation/overview",
 });
 
@@ -263,11 +214,12 @@ export const ageVerification = defineProductDemo({
   family: "identity",
   area: "Age assurance",
   mode: "live",
+  preview: ["age-verification"],
   title: "Age verification, ISO 27566",
-  blurb: "Age proven by a trusted source, shared as yes or no.",
+  blurb: "Use an ID and selfie to prove you meet an age requirement.",
   description:
     "Age verification demo: scan an ID and take a selfie. Didit reads the date of birth, matches the face to the ID portrait and shows the age in the decision.",
-  lede: "Age verification to ISO/IEC 27566: the age comes from an ID document, matched to a live selfie, and your service only learns whether the person is over the limit.",
+  lede: "Scan an ID and take a selfie to see how Didit matches your face and checks your date of birth against an age limit.",
   icon: "id-scan",
   glyph: "data",
   workflow: ACCS_VERIFICATION_WORKFLOW_ID,
@@ -275,28 +227,19 @@ export const ageVerification = defineProductDemo({
   check: "Age verification",
   steps: [
     {
-      title: "Start the demo",
-      body: "We create a real session on the Didit sandbox.",
+      title: "Choose an ID",
+      body: "Use a document that shows your date of birth and photo.",
     },
     {
       title: "Scan your ID and take a selfie",
-      body: "On this computer, or scan the code with your phone.",
+      body: "Use this device or scan the code with your phone.",
     },
     {
       title: "See the decision",
-      body: "Over the limit or not, and the console view.",
+      body: "Review the age-limit result and checks in the console.",
     },
   ],
   tags: ["ID verification", "Passive liveness", "Face match 1:1"],
-  preview: {
-    title: "Prove your age",
-    body: "Scan an ID and take a selfie. Only the answer to the age question is shared.",
-    duration: "About 2 minutes",
-    items: [
-      { title: "Your ID document", detail: "The date of birth proves the age" },
-      { title: "One selfie", detail: "Matched to the ID portrait" },
-    ],
-  },
   docsPath: "core-technology/age-estimation/overview",
 });
 
@@ -306,11 +249,13 @@ export const proofOfAddress = defineProductDemo({
   family: "identity",
   area: "Documents",
   mode: "live",
+  preview: ["proof-of-address"],
   title: "Proof of address",
-  blurb: "A bill or statement, parsed and tamper-checked.",
+  blurb:
+    "Check a utility bill or bank statement for a valid address and signs of tampering.",
   description:
     "Proof of address demo: upload a utility bill or bank statement and see the Didit decision with the document type and whether the address check passed.",
-  lede: "Upload a utility bill or bank statement: the address, the issuer and the date are read from it, and the document is checked for edits.",
+  lede: "Upload a utility bill or bank statement to see how Didit checks the document and reads your address, the issuer and the date.",
   icon: "proof-of-address",
   glyph: "identity",
   workflow: pick(
@@ -321,30 +266,19 @@ export const proofOfAddress = defineProductDemo({
   check: "Proof of address",
   steps: [
     {
-      title: "Start the demo",
-      body: "We create a real session on the Didit sandbox.",
+      title: "Find a recent bill or statement",
+      body: "Make sure your full name, address and the issue date are visible.",
     },
     {
       title: "Upload a document",
-      body: "A recent bill or statement, as a photo or a PDF.",
+      body: "Choose a photo or PDF of a recent bill or statement.",
     },
     {
       title: "See the decision",
-      body: "The parsed address, the checks and the console view.",
+      body: "Review the extracted address and document checks in the console.",
     },
   ],
   tags: ["Proof of address", "IP analysis"],
-  preview: {
-    title: "Confirm your address",
-    body: "Upload a recent utility bill or bank statement with your name and address.",
-    duration: "About a minute",
-    items: [
-      {
-        title: "One document",
-        detail: "Photo or PDF, from the last three months",
-      },
-    ],
-  },
   docsPath: "core-technology/proof-of-address/overview",
 });
 
@@ -354,11 +288,12 @@ export const questionnaires = defineProductDemo({
   family: "identity",
   area: "Declarations",
   mode: "live",
+  preview: ["questionnaires"],
   title: "Questionnaires",
-  blurb: "Source of funds or risk questions in the same session.",
+  blurb: "Ask about risk or the source of funds during verification.",
   description:
     "Questionnaires demo preview: how Didit asks source of funds or PEP questions inside a verification session. This demo cannot be started yet.",
-  lede: "Ask the questions your policy needs, such as source of funds or a PEP declaration, inside the same session; the answers come back with the decision.",
+  lede: "Preview how people answer questions about their source of funds or public roles during verification.",
   icon: "questionnaires",
   glyph: "identity",
   // Not published on the demo application yet; the page says so.
@@ -367,27 +302,19 @@ export const questionnaires = defineProductDemo({
   check: "Questionnaire",
   steps: [
     {
-      title: "Start the demo",
-      body: "We create a real session on the Didit sandbox.",
+      title: "Review the flow",
+      body: "See where questions can appear during verification.",
     },
     {
-      title: "Answer the questions",
-      body: "They branch on your earlier answers.",
+      title: "Explore the questions",
+      body: "Answers can determine which question comes next.",
     },
     {
-      title: "See the decision",
-      body: "Your answers with the decision, and the console view.",
+      title: "Review the outcome",
+      body: "See how answers can accompany the verification decision.",
     },
   ],
   tags: ["Questionnaires", "ID verification"],
-  preview: {
-    title: "A few questions",
-    body: "Tell us where your funds come from and whether you hold a public role.",
-    duration: "About 2 minutes",
-    items: [
-      { title: "Short questionnaire", detail: "Single choice and free text" },
-    ],
-  },
   docsPath: "core-technology/questionnaires/overview",
 });
 
@@ -397,21 +324,28 @@ export const faceSearch = defineProductDemo({
   family: "identity",
   area: "Biometrics",
   mode: "sample",
+  preview: ["face-search-1ton"],
   title: "Face search 1:N",
-  blurb: "A new face against everyone you onboarded.",
+  blurb: "See how a selfie can reveal duplicate accounts.",
   description:
     "Face search 1:N demo: a sample Didit decision that searches a new selfie against every face your application approved or blocked, to catch duplicates.",
-  lede: "Search a new selfie against every face your application has approved or blocked, to catch duplicate accounts and returning banned users. This sample shows a decision without sending anything.",
+  lede: "See how Didit compares one selfie with approved and blocked faces, then reports a match on the blocklist.",
   icon: "face-search",
   glyph: "data",
   industry: null,
   steps: [
     {
       title: "Read the request",
-      body: "A selfie searched against your blocklist first.",
+      body: "The sample request includes a selfie and the lists to search.",
     },
-    { title: "See the matches", body: "The closest face is on the blocklist." },
-    { title: "Build it", body: "One call, with the selfie as a file." },
+    {
+      title: "See the matches",
+      body: "The closest match is on the blocklist.",
+    },
+    {
+      title: "Review the response",
+      body: "See how the match and its similarity score appear in the response.",
+    },
   ],
   tags: ["Face search 1:N", "Blocklist"],
   fixture: {
@@ -449,11 +383,13 @@ export const ipAndDevice = defineProductDemo({
   family: "identity",
   area: "Signals",
   mode: "sample",
+  preview: ["device-ip-analysis"],
   title: "IP and device",
-  blurb: "VPN, data centre and distance signals on every check.",
+  blurb:
+    "Check for VPNs and compare IP location with the ID’s issuing country.",
   description:
     "IP and device demo: a sample Didit decision with the network and device signals of a session: VPN or Tor, data centre ranges and distance from the document.",
-  lede: "Every session reads the network and the device: VPN or Tor, data centre ranges, and how far the IP is from the document's country. This sample shows a decision without sending anything; the Aurora Play demo runs signals live.",
+  lede: "See why a data center IP address and a location outside the country that issued the ID flag this session for review.",
   icon: "ip-analysis",
   glyph: "data",
   industry: {
@@ -462,14 +398,17 @@ export const ipAndDevice = defineProductDemo({
     note: "The Aurora Play casino demo reads the device live.",
   },
   steps: [
-    { title: "Read the request", body: "The decision of a finished session." },
     {
-      title: "See the signals",
-      body: "A data centre range far from the document's country.",
+      title: "Read the request",
+      body: "The sample shows the decision for a completed session.",
     },
     {
-      title: "Run it live",
-      body: "The Aurora Play casino demo reads the device live.",
+      title: "See the signals",
+      body: "A hosting IP and the location difference both raise flags.",
+    },
+    {
+      title: "Explore the live flow",
+      body: "Aurora Play shows how device signals appear during sign-up.",
     },
   ],
   tags: ["IP analysis", "Device signals"],
@@ -500,11 +439,12 @@ export const biometricAuth = defineProductDemo({
   family: "authentication",
   area: "Re-authentication",
   mode: "live",
+  preview: ["biometric-authentication"],
   title: "Biometric authentication",
-  blurb: "A fresh selfie against the verified portrait.",
+  blurb: "Match a new selfie to a reference photo you choose.",
   description:
     "Biometric authentication demo: choose a reference photo of yourself, take a fresh selfie with Didit liveness and see if the face matches that photo.",
-  lede: "Confirm it is still the same person: a fresh selfie with liveness, matched against the portrait you verified before. Choose a photo of yourself to stand in for that portrait.",
+  lede: "Choose a reference photo and take a fresh selfie. Didit checks for a live person and compares the two faces.",
   icon: "biometric-authentication",
   glyph: "auth",
   // The selfie step-up the Kestrel demo runs.
@@ -515,26 +455,18 @@ export const biometricAuth = defineProductDemo({
   steps: [
     {
       title: "Choose a reference photo",
-      body: "It stands in for the portrait you verified before.",
+      body: "Choose a clear, front-facing photo of yourself.",
     },
     {
       title: "Take a selfie",
-      body: "Liveness first, then the match to that photo.",
+      body: "Didit checks liveness before comparing the faces.",
     },
     {
       title: "See the decision",
-      body: "The match score and the console view.",
+      body: "Review the match score in the console.",
     },
   ],
   tags: ["Passive liveness", "Face match 1:1"],
-  preview: {
-    title: "Confirm it is you",
-    body: "Take a selfie. We match it to the photo on your account.",
-    duration: "About 30 seconds",
-    items: [
-      { title: "One selfie", detail: "Matched to your verified portrait" },
-    ],
-  },
   docsPath: "core-technology/biometric-auth/overview",
 });
 
@@ -544,11 +476,12 @@ export const multiFactor = defineProductDemo({
   family: "authentication",
   area: "Re-authentication",
   mode: "live",
+  preview: ["biometric-2fa", "phone-verification"],
   title: "Multi-factor",
-  blurb: "A live face bound to a phone the user controls.",
+  blurb: "Take a selfie and confirm a code sent to your phone.",
   description:
     "Multi-factor demo: two factors in one Didit session, a live selfie with passive liveness and then a one-time code sent to a phone the person controls.",
-  lede: "Two factors in one session: a live selfie, then a code sent to a phone number the person controls.",
+  lede: "Combine a selfie with a one-time code sent to your phone, then review both checks in a single session.",
   icon: "phone-verification",
   glyph: "auth",
   workflow: pick(
@@ -559,25 +492,19 @@ export const multiFactor = defineProductDemo({
   check: "Multi-factor",
   steps: [
     {
-      title: "Start the demo",
-      body: "We create a real session on the Didit sandbox.",
+      title: "Have your phone ready",
+      body: "You’ll need a camera and a phone that can receive text messages.",
     },
     {
       title: "Take a selfie, then enter a code",
-      body: "The code goes to the phone number you give.",
+      body: "Enter the code sent to the phone number you provide.",
     },
-    { title: "See the decision", body: "Both factors and the console view." },
+    {
+      title: "See the decision",
+      body: "Review the results of both checks in the console.",
+    },
   ],
   tags: ["Passive liveness", "Phone verification"],
-  preview: {
-    title: "Confirm it is you",
-    body: "Take a selfie, then enter the code we send to your phone.",
-    duration: "About a minute",
-    items: [
-      { title: "One selfie", detail: "Passive: no gestures, no head turns" },
-      { title: "Your phone", detail: "A one-time code by text message" },
-    ],
-  },
   docsPath: "core-technology/phone-verification/overview",
 });
 
@@ -587,11 +514,12 @@ export const captcha = defineProductDemo({
   family: "authentication",
   area: "Bot protection",
   mode: "sample",
+  preview: ["bot-protection"],
   title: "Didit CAPTCHA",
-  blurb: "One face check instead of a grid of traffic lights.",
+  blurb: "See how a face check can replace a CAPTCHA puzzle.",
   description:
     "Didit CAPTCHA demo: a sample decision for one passive face check instead of a puzzle, verified by your server before the form is accepted.",
-  lede: "A bot wall people do not mind: one passive face check instead of a puzzle, verified by your server before the form is accepted. This sample shows a decision without sending anything.",
+  lede: "See how Didit uses a passive liveness check to detect bots and how your server verifies the CAPTCHA token.",
   icon: "liveness",
   glyph: "auth",
   industry: {
@@ -602,12 +530,15 @@ export const captcha = defineProductDemo({
   steps: [
     {
       title: "Read the request",
-      body: "Your server checks the token from the widget.",
+      body: "The server receives the token from the widget.",
     },
-    { title: "See the checks", body: "A live person on a known browser." },
     {
-      title: "Run it live",
-      body: "The Aurora Play sign-up has bot protection on the form.",
+      title: "See the checks",
+      body: "The sample passes liveness and automation checks.",
+    },
+    {
+      title: "Explore the live flow",
+      body: "Aurora Play includes bot protection on its sign-up form.",
     },
   ],
   tags: ["Passive liveness", "Bot protection"],
@@ -637,11 +568,12 @@ export const businessVerification = defineProductDemo({
   family: "business",
   area: "KYB",
   mode: "sample",
+  preview: ["business-verification"],
   title: "Business verification",
-  blurb: "The company from the registry, documents and a score.",
+  blurb: "Review a company’s registration, documents and risk score.",
   description:
     "Business verification demo: a sample Didit KYB decision with the company read from its registry, its documents checked and a risk score.",
-  lede: "The company is read from its registry, its documents are checked and it gets a risk score, in one session. This sample shows a decision without sending anything; the Northmarket demo runs it live.",
+  lede: "See how registry records, company documents and sanctions screening contribute to a business verification decision.",
   icon: "kyb",
   glyph: "business",
   industry: {
@@ -652,15 +584,15 @@ export const businessVerification = defineProductDemo({
   steps: [
     {
       title: "Read the request",
-      body: "A company by name, country and number.",
+      body: "The example identifies Northwind Trading B.V. in the Netherlands.",
     },
     {
       title: "See the checks",
-      body: "The registry, the documents and the score.",
+      body: "The registry and company document checks pass, with no sanctions matches.",
     },
     {
-      title: "Run it live",
-      body: "The Northmarket marketplace demo verifies sellers live.",
+      title: "Explore the live flow",
+      body: "Northmarket shows how seller verification works in a marketplace.",
     },
   ],
   tags: ["Business verification", "Documents", "AML screening"],
@@ -699,11 +631,12 @@ export const keyPeople = defineProductDemo({
   family: "business",
   area: "KYB",
   mode: "sample",
+  preview: ["shareholders-and-ubos"],
   title: "Key people and UBOs",
-  blurb: "The ownership chain to the people, then KYC on each.",
+  blurb: "Trace company ownership and check each person’s verification status.",
   description:
     "Key people and UBOs demo: a sample Didit KYB decision listing a company's owners and director with each person's KYC status, one still not finished.",
-  lede: "Follow the ownership chain to the people who own and run the company, then verify each of them. This sample shows a decision without sending anything; the Northmarket demo runs it live.",
+  lede: "Review identity checks for two business owners and a director. See which missing check keeps the company in review.",
   icon: "key-people",
   glyph: "business",
   industry: {
@@ -712,14 +645,17 @@ export const keyPeople = defineProductDemo({
     note: "The Northmarket marketplace demo verifies a seller and its owners live.",
   },
   steps: [
-    { title: "Read the request", body: "The decision of a business session." },
     {
-      title: "See the people",
-      body: "Two owners found; one still has to verify.",
+      title: "Read the request",
+      body: "The sample shows the decision for a business session.",
     },
     {
-      title: "Run it live",
-      body: "The Northmarket marketplace demo verifies a seller and its owners.",
+      title: "See the people",
+      body: "One owner has yet to complete identity verification.",
+    },
+    {
+      title: "Explore the live flow",
+      body: "Northmarket shows verification for a seller and its owners.",
     },
   ],
   tags: ["Key people", "ID verification", "AML screening"],
@@ -749,11 +685,12 @@ export const transactionMonitoring = defineProductDemo({
   family: "transactions",
   area: "Monitoring",
   mode: "sample",
+  preview: ["transaction-monitoring"],
   title: "Transaction monitoring",
-  blurb: "Your rules on every payment, a case past the line.",
+  blurb: "See which rules flag a payment for review.",
   description:
     "Transaction monitoring demo: a sample Didit decision for a 5,000 EUR transfer to a new payee, with the rules and risk scores applied to the payment.",
-  lede: "Rules and risk scores on every payment, deposit, withdrawal and payout. This sample shows a real decision without sending anything; the Alder demo runs it live.",
+  lede: "See why a €5,000 transfer to a new payee triggers a review, even when the other payment checks pass.",
   icon: "transactions",
   glyph: "txn",
   industry: {
@@ -762,14 +699,17 @@ export const transactionMonitoring = defineProductDemo({
     note: "The Alder fintech demo sends real transactions.",
   },
   steps: [
-    { title: "Read the request", body: "A 5,000 EUR transfer to a new payee." },
     {
-      title: "See what the rules did",
-      body: "One rule held it; the others passed.",
+      title: "Read the request",
+      body: "The sample transfer is for 5,000 EUR to a new payee.",
     },
     {
-      title: "Run it live",
-      body: "The Alder fintech demo sends real transactions.",
+      title: "Review the results",
+      body: "The new-payee rule holds the transfer for review.",
+    },
+    {
+      title: "Explore the live flow",
+      body: "Alder shows transaction monitoring during a payment.",
     },
   ],
   tags: ["Transaction monitoring", "AML screening", "Device signals"],
@@ -813,11 +753,13 @@ export const walletScreening = defineProductDemo({
   family: "transactions",
   area: "Crypto",
   mode: "sample",
+  preview: ["wallet-screening"],
   title: "Wallet screening",
-  blurb: "Direct and indirect exposure of an address, by hop.",
+  blurb:
+    "Trace a crypto wallet’s direct and indirect exposure to risky addresses.",
   description:
     "Wallet screening demo: a sample Didit decision for a crypto address, with its direct and indirect exposure to risky sources shown hop by hop.",
-  lede: "Screen a wallet before you accept its funds: direct and indirect exposure to risky sources, hop by hop. This sample shows a decision without sending anything; the Kestrel demo runs it live.",
+  lede: "Trace a Bitcoin deposit back two transfers to see how exposure to a mixer flags the wallet for review.",
   icon: "wallet-screening",
   glyph: "txn",
   industry: {
@@ -828,15 +770,15 @@ export const walletScreening = defineProductDemo({
   steps: [
     {
       title: "Read the request",
-      body: "An incoming deposit's sending address.",
+      body: "The sample identifies the sending wallet for an incoming deposit.",
     },
     {
       title: "See the exposure",
-      body: "Indirect exposure two hops away held it.",
+      body: "A mixer two transfers away raises a review flag.",
     },
     {
-      title: "Run it live",
-      body: "The Kestrel crypto exchange demo screens every deposit.",
+      title: "Explore the live flow",
+      body: "Kestrel shows how wallet screening works for a deposit.",
     },
   ],
   tags: ["Wallet screening", "Transaction monitoring"],
@@ -871,11 +813,13 @@ export const amlScreening = defineProductDemo({
   family: "transactions",
   area: "AML",
   mode: "sample",
+  preview: ["aml-screening"],
   title: "AML screening",
-  blurb: "A name you hold against sanctions, PEP and media.",
+  blurb:
+    "Screen a name against sanctions lists, political exposure and adverse media.",
   description:
     "AML screening demo: a sample Didit decision that screens a name you hold against sanctions, PEP and adverse media without a verification session.",
-  lede: "Screen a name you already hold against sanctions, PEP and adverse media, without a verification session. This sample shows a decision without sending anything; the Kestrel demo runs screening live.",
+  lede: "Screen a sample name against sanctions lists, politically exposed person records and adverse media. See which matches need review.",
   icon: "aml-screening",
   glyph: "txn",
   industry: {
@@ -886,12 +830,15 @@ export const amlScreening = defineProductDemo({
   steps: [
     {
       title: "Read the request",
-      body: "A name, a date of birth and a nationality.",
+      body: "The sample includes a name, date of birth and nationality.",
     },
-    { title: "See the hits", body: "Two possible matches to review." },
     {
-      title: "Run it live",
-      body: "The Kestrel crypto exchange demo screens every new customer.",
+      title: "See the hits",
+      body: "A sanctions match and an adverse media article need review.",
+    },
+    {
+      title: "Explore the live flow",
+      body: "Kestrel shows screening during customer onboarding.",
     },
   ],
   tags: ["AML screening", "Ongoing monitoring"],

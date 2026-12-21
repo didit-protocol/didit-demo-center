@@ -8,14 +8,15 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowDown,
   CircleCheck,
   CircleSlash,
-  SquareTerminal,
+  ArrowUpRight,
 } from "lucide-react";
 
-import { Code, Crumbs, Eyebrow, Status, Steps } from "./parts";
+import { VerificationPreview } from "./verification-preview";
+import { ApiLink, Crumbs, Details, Intro, Status } from "./parts";
 
-import { diditUrls } from "@/lib/didit/config";
 import { docs } from "@/lib/docs";
 
 /*
@@ -48,78 +49,80 @@ function RuleIcon({ state }: { state: RuleState }) {
 export function SampleDemo({ demo }: { demo: Sample }) {
   const { fixture } = demo;
   const verdict = VERDICT[fixture.verdict];
-  const request = [
-    "# the request",
-    `${fixture.request.method} ${diditUrls.api}${fixture.request.path}`,
-    ...(fixture.request.body ? [fixture.request.body] : []),
-    "",
-    "# the response",
-    fixture.response,
-  ];
 
   return (
-    <div className="pd-grid" data-mode="sample" data-testid="product-demo">
-      <div className="pd-left">
-        <Crumbs demo={demo} />
-        <Eyebrow demo={demo} />
-        <h1>{demo.title}</h1>
-        <p className="pd-lede">{demo.lede}</p>
-        <div className="pd-meta">
-          <Status kind="line" label="Sample decision" />
-          <span>Free in the sandbox</span>
-        </div>
-        <Steps steps={demo.steps} />
-        <div className="pd-cta">
-          {demo.industry ? (
-            <Link className="pd-btn is-pri" href={demo.industry.route}>
-              Open the {demo.industry.name} demo
-              <ArrowRight aria-hidden size={18} />
-            </Link>
-          ) : null}
-          <a
-            className={`pd-btn ${demo.industry ? "is-sec" : "is-pri"}`}
-            href={docs(demo.docsPath)}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <SquareTerminal aria-hidden size={18} />
-            The API reference
-          </a>
-        </div>
-      </div>
-      <div className="pd-right">
-        <section aria-label="Sample decision" className="pd-card pd-sample">
-          <header className="pd-card-h">
-            <b>Sample decision</b>
-            <span>{fixture.ref} · a fixture, nothing sent</span>
-          </header>
-          <div className="pd-sample-head">
-            <strong>{fixture.headline}</strong>
-            <Status kind={verdict.kind} label={verdict.label} />
-            {fixture.score ? (
-              <span className={`pd-score is-${verdict.kind}`}>
-                {fixture.score.label} <b>{fixture.score.value}</b>
-              </span>
-            ) : null}
+    <div data-mode="sample" data-testid="product-demo">
+      <Crumbs />
+      <div className="pd-hero">
+        <div className="pd-copy">
+          <Intro demo={demo} />
+          <div className="pd-cta">
+            <a className="pd-btn is-pri" href="#sample-decision">
+              View sample decision <ArrowDown aria-hidden size={17} />
+            </a>
+            <ApiLink />
           </div>
-          <ul className="pd-rules">
-            {fixture.rules.map((rule) => (
-              <li key={rule.title}>
-                <RuleIcon state={rule.state} />
-                <span>
-                  <b>{rule.title}</b>
-                  <span> · {rule.detail}</span>
-                </span>
-                <Status
-                  kind={RULE[rule.state].kind}
-                  label={RULE[rule.state].label}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-        <Code label="The request and the response" lines={request} />
+        </div>
+        <VerificationPreview demo={demo} />
       </div>
+      <div className="pd-section pd-example" id="sample-decision" tabIndex={-1}>
+        <div>
+          <h2>Sample decision</h2>
+          <p>
+            {demo.industry?.note ??
+              "Explore the checks behind this result using sample data."}
+          </p>
+          {demo.industry ? (
+            <Link className="pd-btn is-sec" href={demo.industry.route}>
+              Open the {demo.industry.name} demo{" "}
+              <ArrowRight aria-hidden size={17} />
+            </Link>
+          ) : (
+            <a
+              className="pd-btn is-sec"
+              href={docs(demo.docsPath)}
+              rel="noreferrer"
+              target="_blank"
+            >
+              API reference <ArrowUpRight aria-hidden size={17} />
+            </a>
+          )}
+        </div>
+        <div className="pd-stage pd-sample-stage">
+          <section aria-label="Sample decision" className="pd-card pd-sample">
+            <header className="pd-card-h">
+              <b>{demo.title}</b>
+              <span>{fixture.ref}</span>
+            </header>
+            <div className="pd-sample-head">
+              <strong>{fixture.headline}</strong>
+              <div>
+                <Status kind={verdict.kind} label={verdict.label} />
+                {fixture.score ? (
+                  <span className="pd-score">
+                    {fixture.score.label} <b>{fixture.score.value}</b>
+                  </span>
+                ) : null}
+              </div>
+            </div>
+            <ul className="pd-rules">
+              {fixture.rules.map((rule) => (
+                <li key={rule.title}>
+                  <RuleIcon state={rule.state} />
+                  <div>
+                    <b>{rule.title}</b>
+                    <span>{rule.detail}</span>
+                  </div>
+                  <span className={`is-${RULE[rule.state].kind}`}>
+                    {RULE[rule.state].label}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
+      <Details demo={demo} />
     </div>
   );
 }

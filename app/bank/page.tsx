@@ -1,11 +1,12 @@
 import { Metadata } from "next";
-import Link from "next/link";
 
+import "@/styles/demos/product-demos.css";
+import "@/styles/demos/product-page.css";
 import "@/styles/demos/bank.css";
 
+import { DemoFooter } from "@/components/hub/demo-footer";
+import { Crumbs, TopBar } from "@/components/product-demos/parts";
 import { BankDemoPage } from "@/components/bank/bank-demo-page";
-import { siteConfig } from "@/config/site";
-import { DOC_PATHS, docs } from "@/lib/docs";
 import { HUB_AND_INDUSTRY_DEMOS } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -16,30 +17,13 @@ export const metadata: Metadata = {
 
 export default function BankPage() {
   return (
-    <div className="bk">
-      <header className="bk-nav">
-        <Link href="/">Didit Demo Center</Link>
-        <span aria-hidden>/</span>
-        <b>Bank Verification</b>
-      </header>
-      <main className="bk-main">
-        <p className="bk-eyebrow">Demo Center · Sandbox</p>
-        <h1>Bank Verification and Bank Link, embedded.</h1>
-        <p className="bk-lede">
-          This demo uses Didit Bank Verification and Bank Link: connect one or
-          several banks in an embedded iframe, then see the verified holder,
-          accounts, balances and recent transactions Didit returns. Read about{" "}
-          <a href={`${siteConfig.links.website}/products/bank-verification`} rel="noreferrer" target="_blank">
-            Didit Bank Verification
-          </a>{" "}
-          and its{" "}
-          <a href={docs(DOC_PATHS.bankLink)} rel="noreferrer" target="_blank">
-            Bank Link integration guide
-          </a>
-          .
-        </p>
+    <div className="bk pd pd-product g-txn">
+      <TopBar />
+      <main className="pd-main">
+        <Crumbs />
         <BankDemoPage />
       </main>
+      <DemoFooter />
     </div>
   );
 }

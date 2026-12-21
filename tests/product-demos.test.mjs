@@ -48,6 +48,8 @@ test("all 18, in the hub's order, 10 live and 8 samples", () => {
   );
   assert.deepEqual(PRODUCT_DEMOS.slice(0, 3).map((demo) => demo.id), ["core-kyc", "kyc-and-aml", "liveness"]);
   assert.equal(PRODUCT_DEMOS.at(-1).id, "aml-screening");
+  assert.deepEqual(getProductDemo("core-kyc").preview, ["full-kyc-onboarding"]);
+  assert.deepEqual(getProductDemo("kyc-and-aml").preview, ["full-kyc-onboarding", "aml-screening"]);
 });
 
 test("the filter's counts match the Main board", () => {
@@ -74,9 +76,11 @@ test("every config is complete, with a unique id and route", () => {
     assert.ok(demo.blurb && demo.lede && demo.area && demo.docsPath, demo.id);
     assert.match(demo.icon, /^[a-z0-9-]+$/, demo.id);
 
+    assert.ok(Array.isArray(demo.preview) && demo.preview.length > 0, demo.id);
+    for (const scene of demo.preview) assert.match(scene, /^[a-z0-9-]+$/, demo.id);
+
     if (demo.mode === "live") {
       assert.ok(demo.time.short && demo.time.long && demo.check, demo.id);
-      assert.ok(demo.preview.items.length > 0, demo.id);
     } else {
       assert.ok(demo.fixture.rules.length > 0, demo.id);
       assert.match(demo.fixture.request.path, /^\//, demo.id);

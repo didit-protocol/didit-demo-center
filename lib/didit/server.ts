@@ -121,10 +121,17 @@ export async function callDidit<T = unknown>(
   }
 
   try {
+    // Let fetch set the multipart boundary for file uploads.
+    const multipart = body instanceof FormData;
     const response = await env.fetch(url, {
       method,
-      headers: { "x-api-key": env.apiKey, "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: {
+        "x-api-key": env.apiKey,
+        ...(multipart
+          ? { Accept: "application/json" }
+          : { "Content-Type": "application/json" }),
+      },
+      body: multipart ? body : JSON.stringify(body),
       cache: "no-store",
       signal: env.timeoutMs ? AbortSignal.timeout(env.timeoutMs) : undefined,
     });

@@ -1,17 +1,36 @@
 # Didit Demo Center
 
-[demos.didit.me](https://demos.didit.me): four industry demos with Didit
-inside each one (a casino, a bank, a marketplace and a crypto exchange), and
-the module catalogue at `/modules`: every Didit module, runnable, with the
-request that created it.
+[demos.didit.me](https://demos.didit.me) brings product demos and four branded
+industry demos together. The catalogue at `/` includes live verification flows,
+sample decisions, the selfie-based age estimate at `/try-age-estimation` and
+bank verification at `/bank`.
 
 ## The Demo Center
 
-The front page (`/`) lists the four industry demos. Each demo walks the same
-five steps (sign up, verify, transact, stop fraud, console) inside its own
-brand, under the Demo Center bar, with the Didit live layer floating over it.
-Aurora Play (`/igaming`) and Kestrel (`/crypto-exchange`) are on this shell;
-the other two keep their current screens until they move to it.
+Aurora Play (`/igaming`), Alder (`/fintech`), Northmarket (`/marketplace`) and
+Kestrel (`/crypto-exchange`) share the same five steps. Visitors can sign up,
+verify, transact, test fraud controls and review the decisions in the console.
+The step guide and live checks sit beside the app on desktop. On smaller
+screens the Didit live bar opens the guide and checks in a panel.
+
+### Website media
+
+`components/hub/website-dots.tsx` uses the homepage settings and loads
+`vendor/website-art/cbg-engine.js`. Refresh the engine from the website's
+`public/media/kiku/js/cbg-engine.js` and keep the two copies identical.
+
+The 18 product previews use the original website hero illustrations. Sync
+their HTML, controllers, styles and assets with Node 22.13 or later.
+
+```sh
+node scripts/sync-demo-media.mjs ../fe-didit-website-KikuEdit
+```
+
+The generated documents live in `public/media/kiku/scenes`. Each runs in a
+separate frame to isolate its CSS and controls. The sizing adapter and AML
+replay live in `public/demos/scene.css` and `public/demos/scene.js`. Previewing
+a product does not start a verification session. The featured identity card
+shares the ID, phone and selfie assets with the previews.
 
 ### One shared Didit client: `lib/didit/`
 
@@ -240,12 +259,14 @@ Kestrel's own brand (dark, Space Grotesk and IBM Plex Mono, teal) is
 
 ## Site chrome
 
-The navbar, announcement bar and footer are **not written here**. They are
-vendored byte-for-byte from
-[fe-didit-website-v4](https://github.com/didit-protocol/fe-didit-website-v4) into
-[`vendor/didit-website`](vendor/didit-website), the same way
-[fe-didit-help-center](https://github.com/didit-protocol/fe-didit-help-center)
-does it, so didit.me, help.didit.me and demos.didit.me present identical chrome.
+The catalogue, product and bank pages use the Kiku Help Center header layout
+and the Kiku website footer in `components/hub/demo-header.tsx` and
+`components/hub/demo-footer.tsx`. Keep the Didit logo, spacing, links and
+button treatments aligned with those upstream components. The industry apps
+retain their step navigation and live controls.
+
+The legacy website chrome remains under [`vendor/didit-website`](vendor/didit-website)
+and is synced separately from the website repository.
 
 ```sh
 npm run sync:website-chrome    # refresh from a sibling clone of the website

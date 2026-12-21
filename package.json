@@ -19,6 +19,7 @@
     "test:e2e:bank": "playwright test e2e/bank.spec.ts",
     "igaming:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/igaming-setup.mjs",
     "fintech:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fintech-setup.mjs",
+    "sync:demo-media": "node scripts/sync-demo-media.mjs",
     "sync:design-system": "node scripts/sync-design-system.mjs",
     "sync:website-chrome": "node scripts/sync-website-chrome.mjs",
     "check:website-chrome": "node scripts/check-website-chrome-parity.mjs",

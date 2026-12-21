@@ -1,10 +1,10 @@
 import type { Page, Route } from "@playwright/test";
 
-import fs from "node:fs";
 import path from "node:path";
 
 import { projectSession } from "../lib/igaming/records";
 
+import { readRecording } from "./read-recording";
 import { refusedTransaction } from "./transaction-rules";
 
 /**
@@ -44,9 +44,7 @@ type Recording = {
 };
 
 export function recording(name: string): Recording {
-  return JSON.parse(
-    fs.readFileSync(path.join(FIXTURES, `${name}.json`), "utf8"),
-  );
+  return readRecording(FIXTURES, name, VERIFY);
 }
 
 const ONBOARDING_SESSION = String(
@@ -123,6 +121,9 @@ function standInPage(title: string, sessionId: string) {
 <button id="complete" style="height:44px;padding:0 22px;border:0;border-radius:999px;background:#2567ff;color:#fff;font-size:14px;cursor:pointer">Complete</button>
 </div>
 <script>
+// The desktop SDK keeps the frame hidden until the hosted flow reports its layout.
+parent.postMessage({ type: "didit:layout", data: { kind: "handoff", contentHeight: 660 } }, "*");
+parent.postMessage({ type: "didit:ready" }, "*");
 document.getElementById("complete").onclick = function () {
   parent.postMessage({ type: "didit:completed", data: { sessionId: "${sessionId}", status: "Approved" } }, "*");
 };

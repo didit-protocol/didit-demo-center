@@ -38,7 +38,7 @@ import {
   withdrawalStage,
 } from "@/lib/crypto-exchange/transactions";
 
-const NAV = ["Markets", "Trade", "Portfolio", "Earn", "Wallet"] as const;
+const NAV = ["Markets", "Trade"] as const;
 
 export function KestrelMark({ size = 28 }: { size?: number }) {
   return (
@@ -280,12 +280,18 @@ function Landing(props: SignUpCardProps) {
   return (
     <div className="ks-land">
       <div className="ks-hero">
-        <span className="ks-promo">Travel Rule built in</span>
-        <h1>Buy, hold and send crypto. Safely.</h1>
+        <span className="ks-promo">
+          <ShieldCheck aria-hidden size={14} /> Travel Rule built in
+        </span>
+        <h1>Buy, hold and send crypto.</h1>
         <p>
-          Euro deposits by SEPA Instant, withdrawals to any wallet, with the
-          Travel Rule built in.
+          Deposit euros with SEPA Instant and withdraw crypto to your own
+          wallet.
         </p>
+        <div className="ks-market-heading">
+          <b>Market snapshot</b>
+          <span>EUR pairs</span>
+        </div>
         <div className="ks-coins">
           {MARKETS.slice(0, 3).map((market) => (
             <div key={market.symbol} className="ks-coincard">
@@ -701,7 +707,6 @@ export function Exchange({
   toast,
   onSignIn,
   onSignUp,
-  onConsole,
   children,
 }: {
   signedIn: boolean;
@@ -710,8 +715,6 @@ export function Exchange({
   toast: { tone: "info" | "error"; text: string } | null;
   onSignIn(): void;
   onSignUp(): void;
-  /** A phone's way into the console view: the Demo Center bar has no room. */
-  onConsole(): void;
   children?: React.ReactNode;
 }) {
   return (
@@ -734,15 +737,6 @@ export function Exchange({
           ))}
         </nav>
         <span className="ks-nav-r">
-          <button
-            aria-label="Console view"
-            className="ks-iconbtn ks-console"
-            title="Console view"
-            type="button"
-            onClick={onConsole}
-          >
-            <DiditRing />
-          </button>
           {signedIn ? (
             <>
               <span aria-hidden className="ks-iconbtn ks-hide-phone">

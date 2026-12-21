@@ -73,8 +73,8 @@
 .nm-toast.is-error { background: #B42318; }
 
 /* sign up */
-.nm-signup { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 408px; gap: 48px; padding: 0 0 0 0; position: relative; }
-.nm-hero { display: flex; flex-direction: column; gap: 18px; padding-top: 10px; position: relative; min-height: 0; }
+.nm-signup { flex: none; align-items: start; display: grid; grid-template-columns: minmax(0, 1fr) 408px; gap: 48px; padding: 0 0 0 0; position: relative; }
+.nm-hero { display: flex; flex-direction: column; gap: 18px; padding-top: 10px; position: relative; min-width: 0; }
 .nm-hero h1 { margin: 6px 0 0; font-family: var(--font-fraunces), "Fraunces", Georgia, serif; font-size: 46px; line-height: 52px; font-weight: 600; letter-spacing: -1.4px; }
 .nm-hero p { margin: 0; max-width: 470px; font-size: 16px; line-height: 24px; color: var(--nm-muted); }
 .nm-hero .nm-badge { align-self: flex-start; height: 26px; padding: 0 10px; font-size: 12.5px; }
@@ -150,62 +150,91 @@
 .nm-details .nm-row { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 12px 0; }
 .nm-tile { width: 44px; height: 44px; border-radius: 12px; background: #F4EFE7; display: grid; place-items: center; color: var(--nm-ink); }
 
-/* a computer: keep the screens clear of the live feed */
-@media (min-width: 1200px) {
-  .nm-signup { grid-template-columns: minmax(0, 1fr) 408px 300px; gap: 48px; }
-  /* the open feed (372px, 20px from the edge) never covers the order total */
-  [data-app="northmarket"]:has(> .lv) .nm-body.is-checkout { padding-right: 412px; }
-  [data-app="northmarket"]:has(> .lv) .nm-checkout { grid-template-columns: minmax(0, 1fr) 360px; }
-}
-@media (max-width: 1100px) {
-  .nm-search { display: none; }
-  .nm-head-r .nm-desk-only { display: none; }
-  .nm-signup { grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; }
-  .nm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .nm-split, .nm-checkout { grid-template-columns: minmax(0, 1fr); }
-}
 
-/* the phone: one column, the product first */
-@media (max-width: 767px) {
-  .nm-head { height: 58px; padding: 0 16px; gap: 12px; }
-  .nm-logo { font-size: 21px; }
-  .nm-cats, .nm-head-r .nm-link, .nm-head-r .nm-ava, .nm-head-r .nm-ini, .nm-head-r .nm-btn, .nm-head-r .nm-desk-ic, .nm-desk-only, .nm-shots { display: none; }
-  .nm-phone-only { display: flex; }
-  .nm-head-r { gap: 18px; }
-  /* room to scroll every action clear of the open live feed */
-  .nm-body { padding: 18px 16px 400px; overflow-y: auto; gap: 16px; }
-  .nm-signup { flex: none; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .nm-hero { min-height: auto; }
-  .nm-hero h1 { font-size: 32px; line-height: 36px; letter-spacing: -0.8px; }
-  .nm-hero p { font-size: 14.5px; line-height: 21px; }
-  .nm-form { padding: 22px 18px 16px; }
-  .nm-title { flex-wrap: wrap; }
-  .nm-title .nm-acts { margin-left: 0; width: 100%; }
-  .nm-h1 { font-size: 28px; line-height: 32px; }
-  /* the text across the card, the button below it at full width */
-  .nm-banner { flex-wrap: wrap; align-items: flex-start; }
-  .nm-banner > span { flex: 1 1 calc(100% - 36px); }
-  .nm-banner .nm-btn { margin-left: 0; flex: 1 1 100%; }
-  .nm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .nm-kpi b { font-size: 22px; }
-  .nm-listings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .nm-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
-  .nm-row .nm-th { width: 44px; height: 44px; }
-  .nm-row .nm-badge { display: none; }
-  .nm-pair { grid-template-columns: minmax(0, 1fr); }
-  /* checkout: the product page first, edge to edge */
-  .nm-body.is-checkout { padding-top: 0; }
-  .nm-body.is-checkout > .nm-h1 { display: none; }
-  .nm-checkout { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
-  .nm-checkout > .nm-summary { order: -1; background: none; border: 0; padding: 0; margin: 0 -16px; gap: 10px; }
-  .nm-hero-photo { display: block; position: relative; height: 380px; background: #EFE8DD center/cover no-repeat; }
-  .nm-hero-photo span { position: absolute; left: 14px; bottom: 14px; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(255, 255, 255, .94); display: inline-flex; align-items: center; font-weight: 700; font-size: 13px; }
-  .nm-summary .nm-sum-item { grid-template-columns: minmax(0, 1fr); padding: 6px 16px 0; }
-  .nm-summary .nm-sum-item .nm-photo { display: none; }
-  .nm-summary .nm-sum-item b.nm-price { display: block; }
-  .nm-summary .nm-lines { margin: 0 16px; }
-  .nm-place { flex-direction: column; align-items: stretch; gap: 8px; }
-  .nm-form { margin-top: 0; }
-  .nm-sum-item p { display: none; }
+/* Seller studio layouts follow the available app width. */
+.nm-head { height: 68px; padding: 0 28px; gap: 20px; }
+.nm-cats { height: 44px; padding: 0 28px; gap: 22px; }
+.nm-body { padding: 28px; gap: 20px; overflow-y: auto; }
+.nm-logo { letter-spacing: -1.2px; }
+.nm-btn.is-pri { background: #c94a12; border-color: #c94a12; }
+.nm-btn:not(:disabled):hover { filter: brightness(.96); }
+.nm :focus-visible { outline: 2px solid var(--nm-orange-2); outline-offset: 3px; }
+.nm-input:focus-within { outline: none; }
+.nm-signup { grid-template-columns: minmax(0, 1fr) minmax(0, 375px); gap: 28px; }
+.nm-hero { padding: 14px 0 0; gap: 14px; }
+.nm-hero h1 { font-size: clamp(36px, 4.7cqi, 58px); line-height: 1.07; letter-spacing: -.045em; }
+.nm-hero p { font-size: 16px; line-height: 1.55; }
+.nm-shots { position: static; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 12px; align-items: stretch; }
+.nm-shot, .nm-shot:nth-child(1), .nm-shot:nth-child(2), .nm-shot:nth-child(3) { width: 100%; min-width: 0; height: auto; aspect-ratio: 3 / 4; margin: 0; transform: none; border-radius: 12px; box-shadow: none; }
+.nm-form { margin-top: 0; padding: 24px; border-radius: 20px; gap: 12px; }
+.nm-form h2 { font-size: 28px; }
+.nm-input { border-radius: 10px; }
+.nm-card, .nm-summary { border-radius: 18px; box-shadow: 0 2px 6px #30201009; }
+.nm-title { flex-wrap: wrap; }
+.nm-kpi { padding: 16px; }
+.nm-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.nm-listings { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.nm-photo { border-radius: 10px; }
+.nm-item b { font-size: 15px; }
+.nm-item > span { font-size: 13px; }
+.nm-checkout { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 20px; }
+.nm-hero-photo { display: block; position: relative; aspect-ratio: 5 / 3; background: #efe8dd center/cover no-repeat; border-radius: 12px; }
+.nm-hero-photo span { position: absolute; left: 10px; bottom: 10px; background: #fff; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.nm-summary .nm-sum-item { grid-template-columns: 72px minmax(0, 1fr); }
+.nm-summary .nm-sum-item .nm-photo { aspect-ratio: 1; }
+.nm-place { flex-wrap: wrap; }
+@container industry-app (max-width: 1050px) {
+  .nm-search { display: none; }
+  .nm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nm-split { grid-template-columns: minmax(0, 1fr); }
+  .nm-listings { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-.nm-price { display: none; font-family: var(--font-fraunces), "Fraunces", Georgia, serif; font-size: 26px; font-weight: 600; letter-spacing: -0.5px; }
+@container industry-app (min-width: 661px) and (max-width: 840px) {
+  .nm-signup { grid-template-columns: minmax(0, 1fr) 315px; gap: 20px; }
+  .nm-form { padding: 20px; }
+}
+@container industry-app (max-width: 660px) {
+  .nm-signup { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .nm-shot, .nm-shot:nth-child(1), .nm-shot:nth-child(2), .nm-shot:nth-child(3) { aspect-ratio: 5 / 3; }
+}
+@container industry-app (max-width: 760px) {
+  .nm-head { padding: 0 18px; }
+  .nm-cats { padding: 0 18px; gap: 16px; overflow-x: auto; white-space: nowrap; }
+  .nm-head-r .nm-desk-ic, .nm-desk-only { display: none; }
+  .nm-body { padding: 18px 16px 32px; gap: 16px; }
+  .nm-checkout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .nm-hero { padding: 0; }
+  .nm-hero h1 { font-size: 36px; }
+  .nm-shots { margin-top: 0; }
+  .nm-banner { flex-wrap: wrap; align-items: flex-start; }
+  .nm-banner > span { flex: 1 1 calc(100% - 40px); }
+  .nm-banner .nm-btn { margin-left: 0; flex: 1 1 100%; }
+  .nm-listings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nm-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 9px; }
+  .nm-row .nm-th { width: 44px; height: 44px; }
+  .nm-row .nm-badge { grid-column: 2 / -1; justify-self: start; }
+  .nm-pair { grid-template-columns: minmax(0, 1fr); }
+  .nm-checkout > .nm-summary { order: -1; }
+  .nm-price { display: block; }
+  .nm-place { flex-direction: column; align-items: stretch; }
+}
+@container industry-app (max-width: 480px) {
+  .nm-head { height: 58px; padding: 0 14px; gap: 8px; }
+  .nm-logo { font-size: 22px; }
+  .nm-cats, .nm-head-r .nm-ava, .nm-head-r .nm-ini { display: none; }
+  .nm-phone-only { display: flex; }
+  .nm-form { padding: 20px 16px; }
+  .nm-h1 { font-size: 28px; line-height: 1.15; }
+  .nm-kpi { padding: 12px; }
+  .nm-kpi b { font-size: 22px; }
+  .nm-hold .nm-acts { flex-wrap: wrap; }
+  .nm-card, .nm-summary { padding: 16px; }
+}
+.nm-price { font-family: var(--font-fraunces), "Fraunces", Georgia, serif; font-size: 26px; font-weight: 600; }
+.nm-h2 small { margin-left: auto; font-family: var(--font-dm-sans), "DM Sans", sans-serif; font-size: 13px; font-weight: 600; color: var(--nm-muted); }
+@container industry-app (max-width: 480px) {
+  .nm-head-r { gap: 8px; }
+  .nm-head-r .nm-ic { display: none; }
+  .nm-head-r .nm-btn { height: 36px; padding: 0 10px; font-size: 13px; }
+  .nm-head-r .nm-link { font-size: 12px; }
+}

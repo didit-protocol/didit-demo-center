@@ -535,25 +535,13 @@ export function AuroraDemo() {
   const offerItem = activity.find((item) => item.key === offerKey) ?? null;
   const callouts: CalloutSpec[] = [];
 
-  if (modal === "signup" && authOn && didit.device) {
-    callouts.push({
-      id: "signup-device",
-      anchor: "passkey",
-      tone: "sig",
-      side: "right",
-      title: `${didit.device.browser} on ${didit.device.os}`,
-    });
-  } else if (
-    modal === "cashier" &&
-    cashierItem?.record?.status === "AWAITING_USER"
-  ) {
+  if (modal === "cashier" && cashierItem?.record?.status === "AWAITING_USER") {
     const hit = cashierItem.record.ruleHits[0];
 
     callouts.push({
       id: "rule",
       anchor: "hold",
       tone: "hold",
-      side: "left",
       title: hit ? `Rule hit: ${ruleName(hit.title)}` : "Held for an ID check",
     });
   } else if (modal === "offer" && previous) {
@@ -561,7 +549,6 @@ export function AuroraDemo() {
       id: "device",
       anchor: "account",
       tone: "sig",
-      side: "left",
       title: `Same device as ${previous}`,
     });
   } else if (!modal && state && ageApproved) {
@@ -569,7 +556,6 @@ export function AuroraDemo() {
       id: "monitored",
       anchor: "balance",
       tone: "txn",
-      side: "left",
       title: "Every deposit is monitored",
     });
   }

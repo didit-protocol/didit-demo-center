@@ -85,8 +85,6 @@
 .ks-ava { width: 34px; height: 34px; }
 .ks-nav .ks-ava { width: 36px; height: 36px; box-shadow: 0 0 0 2px var(--ks-line); }
 .ks-ava.is-initials { display: grid; place-items: center; flex: none; background: #1C2631; color: #5EE6D4; font-weight: 600; font-size: 13.5px; letter-spacing: .2px; }
-.ks-console { display: none !important; }
-.ks-console img { width: 11px; height: 16px; }
 .ks-tick span { display: inline-flex; gap: 6px; }
 
 /* Signed out: the landing with the sign-up card */
@@ -187,44 +185,6 @@
 
 /* A phone: the portfolio home instead of the trading screen */
 .ks-phone { display: none; }
-@media (min-width: 1200px) { .ks-layer { padding-right: 380px; } }
-@media (max-width: 1180px) {
-  .ks-trade { grid-template-columns: 240px minmax(0, 1fr); }
-  .ks-trade > .ks-col:last-child { display: none; }
-  .ks-land { grid-template-columns: minmax(0, 1fr) 380px; padding: 32px; gap: 32px; }
-  .ks-coincard .p { font-size: 13px; }
-}
-@media (max-width: 860px) {
-  .ks-land { grid-template-columns: minmax(0, 1fr); }
-  .ks-nav nav { display: none; }
-}
-@media (max-width: 767px) {
-  .ks { font-size: 14px; overflow-y: auto; display: block; }
-  .ks-nav { height: 56px; padding: 0 16px; position: sticky; top: 0; z-index: 2; }
-  .ks-nav .ks-hide-phone, .ks-tick, .ks-trade, .ks-banner:not(.is-phone) { display: none !important; }
-  .ks-nav-r { gap: 8px; }
-  .ks-nav .ks-btn { height: 40px; padding: 0 12px; font-size: 14px; }
-  .ks-nav .ks-console { display: grid !important; width: 40px; height: 40px; }
-  .ks-banner.is-phone { flex-wrap: wrap; padding: 14px 16px; }
-  .ks-banner.is-phone .ks-btn { margin-left: 0; width: 100%; }
-  .ks-phone { display: flex; flex-direction: column; padding: 0 0 96px; }
-  .ks-land { padding: 24px 16px 96px; gap: 24px; overflow: visible; }
-  .ks-hero h1 { font-size: 34px; line-height: 40px; }
-  .ks-coins { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .ks-coincard { padding: 10px; min-width: 0; }
-  /* The change drops under the symbol: three cards share 390 px. */
-  .ks-coincard .h { flex-wrap: wrap; row-gap: 4px; }
-  .ks-coincard .h span:last-child { margin-left: 0; flex-basis: 100%; }
-  .ks-coincard .p { font-size: 11.5px; }
-  .ks-card { padding: 20px; }
-  .ks-layer { padding: 12px 8px 76px; align-items: flex-end; }
-  .ks-layer .ks-modal { width: 100%; padding: 20px; }
-  .ks-modal-x { right: 16px; top: 16px; }
-  .ks-grid2 { grid-template-columns: 1fr; }
-  .ks-step { grid-template-columns: 30px minmax(0, 1fr); align-items: start; }
-  .ks-step > :nth-child(3) { grid-column: 2; justify-self: start; }
-  .ks-toast { top: 64px; }
-}
 .ks-pf { padding: 24px 16px 0; display: flex; flex-direction: column; gap: 8px; }
 .ks-pf small { font-size: 14px; color: var(--ks-muted); }
 .ks-pf .v { font-size: 34px; line-height: 40px; font-weight: 500; letter-spacing: -0.5px; }
@@ -238,3 +198,102 @@
 .ks-hold .r { align-items: flex-end; font-size: 14px; }
 .ks-hold .x b { font-weight: 600; }
 .ks-hold .x span, .ks-hold .r span { color: var(--ks-faint); font-size: 13px; }
+
+/* The exchange adapts to its own panel, including when the live rail is open. */
+.ks { overflow-y: auto; scrollbar-color: #293b45 transparent; }
+.ks-nav { height: 64px; padding: 0 24px; gap: 30px; background: #10191e; }
+.ks-logo { font-size: 23px; letter-spacing: -1px; }
+.ks-nav nav { height: 100%; gap: 20px; }
+.ks-nav nav span { display: flex; align-items: center; position: relative; }
+.ks-nav nav span.is-on::after { content: ""; height: 2px; position: absolute; bottom: 0; left: 0; right: 0; background: var(--ks-teal); }
+.ks-tick { height: 38px; background: #0c1419; gap: 24px; }
+.ks-land { flex: 1 0 auto; align-items: center; justify-content: center; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); padding: 36px clamp(24px, 4cqi, 60px) 40px; gap: clamp(24px, 4cqi, 60px);
+  background: radial-gradient(ellipse at 10% 12%, rgba(28,200,180,.085), transparent 54%), #090f13; }
+.ks-hero { gap: 18px; max-width: 640px; }
+.ks-promo { gap: 6px; height: 27px; padding: 0 10px; border: 1px solid rgba(28,200,180,.23); border-radius: 7px; }
+.ks-hero h1 { font-size: clamp(34px, 4.7cqi, 64px); line-height: 1.04; letter-spacing: -.055em; max-width: 12ch; }
+.ks-hero p { font-size: 16px; line-height: 1.55; max-width: 44ch; color: #a6b6bf; }
+.ks-market-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.ks-market-heading b { font-size: 17px; font-weight: 600; }
+.ks-market-heading span { font-size: 12px; color: var(--ks-muted); }
+.ks-coins { margin-top: -6px; gap: 8px; }
+.ks-coincard { border-color: #25353c; border-radius: 12px; background: #101a20; padding: 12px; gap: 9px; min-width: 0; }
+.ks-coincard .h { gap: 6px; flex-wrap: wrap; }
+.ks-coincard .h span:last-child { margin-left: 0; font-size: 11px; }
+.ks-coincard .p { font-size: clamp(11px, 1.45cqi, 16px); }
+.ks-coincard svg { height: 32px; }
+.ks-card { border: 1px solid #293940; background: #10191e; padding: 24px; border-radius: 16px; gap: 12px; box-shadow: 0 24px 60px -28px #000; }
+.ks-card h2 { font-size: 25px; letter-spacing: -.8px; }
+.ks-card > p, .ks-fine { color: #a0afb8; }
+.ks-input { background: #0b1217; border-color: #304048; }
+.ks-input select { appearance: auto; cursor: pointer; }
+.ks-btn.is-teal { background: #29cbb7; border-color: #29cbb7; }
+.ks-btn:focus-visible, .ks button:focus-visible, .ks select:focus-visible { outline: 2px solid #6be4d2; outline-offset: 2px; }
+.ks-trade { flex: 1 0 auto; min-height: 0; grid-template-columns: 220px minmax(0, 1fr) 230px; }
+.ks-col { overflow: visible; }
+.ks-pair { gap: 12px; flex-wrap: wrap; padding: 14px; }
+.ks-pair .p { font-size: 21px; }
+.ks-chart { min-height: 270px; }
+.ks-activity { height: 170px; }
+.ks-mkt { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; padding: 10px; }
+.ks-mkt > svg { display: none; }
+.ks-book > div { grid-template-columns: minmax(0, 1fr) 65px 50px; padding: 5px 8px; gap: 3px; }
+.ks-modal { background: #111b20; border-color: #304048; }
+.ks-layer { align-items: center; padding: 20px; }
+.ks-layer .ks-modal { max-width: 100%; }
+.ks-modal h2 { padding-right: 36px; font-size: 23px; }
+.ks-modal-x { top: 20px; right: 20px; }
+.ks-step { background: #152127; border-color: #29383e; }
+@container industry-app (max-width: 1050px) {
+  .ks-trade { grid-template-columns: minmax(0, 1fr) 220px; }
+  .ks-trade > .ks-col:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--ks-line); border-right: 0; }
+  .ks-mkts { display: flex; overflow-x: auto; }
+  .ks-mkt { min-width: 150px; flex: 1; border-right: 1px solid var(--ks-line); }
+  .ks-mkt .x span { display: none; }
+  .ks-mkt .r { gap: 3px; }
+  .ks-land { gap: 24px; }
+}
+@container industry-app (min-width: 701px) and (max-width: 850px) {
+  .ks-land { grid-template-columns: minmax(0, 1fr) 320px; }
+  .ks-coincard { padding: 9px; }
+  .ks-coincard .h span:last-child { flex-basis: 100%; }
+  .ks-coincard .p { font-size: 10px; }
+}
+@container industry-app (max-width: 700px) {
+  .ks-land { grid-template-columns: minmax(0, 1fr); align-items: start; padding: 24px 18px 90px; gap: 24px; }
+  .ks-hero { display: contents; }
+  .ks-promo { justify-self: start; }
+  .ks-hero .ks-market-heading, .ks-hero .ks-coins { order: 2; }
+  .ks-hero .ks-coins { margin-top: 0; }
+  .ks-hero h1 { max-width: none; }
+  .ks-coincard .p { font-size: 14px; }
+}
+@container industry-app (max-width: 767px) {
+  .ks { display: block; font-size: 14px; }
+  .ks-nav { height: 58px; padding: 0 12px; position: sticky; top: 0; z-index: 2; gap: 8px; }
+  .ks-logo { font-size: 20px; gap: 5px; }
+  .ks-nav-r { gap: 6px; }
+  .ks-nav nav { display: none; }
+  .ks-nav .ks-btn { height: 38px; padding: 0 10px; font-size: 13px; }
+  .ks-nav .ks-hide-phone, .ks-tick, .ks-trade, .ks-banner:not(.is-phone) { display: none !important; }
+  .ks-phone { display: flex; flex-direction: column; padding: 0 0 90px; }
+  .ks-land { padding: 20px 14px 32px; gap: 14px; }
+  .ks-hero { gap: 12px; }
+  .ks-hero h1 { font-size: 34px; line-height: 1.08; }
+  .ks-hero p { font-size: 14px; }
+  .ks-market-heading { margin-top: 4px; }
+  .ks-coincard { padding: 8px; gap: 6px; }
+  .ks-coincard .h span:last-child { flex-basis: 100%; }
+  .ks-coincard .p { font-size: 10px; }
+  .ks-card { padding: 18px; }
+  .ks-banner.is-phone { display: flex; flex-wrap: wrap; padding: 14px 16px; }
+  .ks-banner.is-phone .ks-btn { margin-left: 0; width: 100%; }
+  .ks-layer { padding: 12px 8px 80px; align-items: flex-end; }
+  .ks-layer .ks-modal { width: 100%; padding: 18px; }
+  .ks-modal-x { right: 14px; top: 14px; }
+  .ks-grid2 { grid-template-columns: 1fr; }
+  .ks-step { grid-template-columns: 30px minmax(0, 1fr); align-items: start; }
+  .ks-step > :nth-child(3) { grid-column: 2; justify-self: start; }
+  .ks-toast { top: 64px; }
+}
+.ks-modal:focus { outline: none; }

@@ -333,11 +333,12 @@ test("an order whose claim fails once is retried and still shows its hold", asyn
 });
 
 test("restart returns to the sign-up screen", async ({ page }) => {
-  // The restart button is in the computer's bar.
-  test.skip(isPhone(page), "The phone bar has no restart button");
   await mockNorthmarket(page);
   await openFirstShop(page);
 
+  if (isPhone(page)) {
+    await page.getByRole("button", { name: /Switch industry demo/ }).click();
+  }
   await page.getByRole("button", { name: "Restart the demo" }).click();
   const form = page.getByRole("form", { name: "Open your shop" });
 

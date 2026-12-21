@@ -40,6 +40,11 @@ export function apiKey(): string {
   return process.env.API_KEY || "";
 }
 
+/** The standalone selfie demo can use a separate application. */
+export function ageDemoKey(): string {
+  return process.env.DIDIT_AGE_API_KEY?.trim() || apiKey().trim();
+}
+
 /**
  * The Authentication publishable key: a public identifier of the demo
  * application, so it may be rendered into the page. When it is unset (the

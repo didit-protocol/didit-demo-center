@@ -3,25 +3,24 @@
 import type { ConsoleTab } from "@/lib/didit/console";
 
 import * as React from "react";
-import { ArrowRight, ImageUp, Loader2, SquareTerminal } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, ImageUp, Loader2, X } from "lucide-react";
 
-import { Code, Crumbs, Eyebrow, Glyph, Status, Steps, Tags } from "./parts";
+import { ApiLink, Crumbs, Details, Glyph, Intro, Status } from "./parts";
 import { VerificationPreview } from "./verification-preview";
 
 import { ConsoleView } from "@/components/didit-live/console-view";
 import { DiditRing } from "@/components/didit-live/icons";
 import { LiveFeed } from "@/components/didit-live/live-feed";
 import { openVerification } from "@/lib/didit/browser";
-import { diditUrls } from "@/lib/didit/config";
+import { docs } from "@/lib/docs";
 import { useDidit } from "@/lib/didit/provider";
 import { WarmFlow } from "@/lib/didit/warm-flow";
 import { useLive } from "@/lib/didit/use-live";
 import {
-  AVAILABILITY_LABEL,
   EXAMPLE_WORKFLOW_ID,
   type LiveDemo as Live,
   availability,
-  sessionCurl,
 } from "@/lib/product-demos/define";
 import {
   type DecisionView,
@@ -30,14 +29,6 @@ import {
   readDecision,
   sessionEvent,
 } from "@/lib/product-demos/decision";
-
-/*
- * A live product demo: the ProductDemo board before the run (the steps, the
- * verification modal it opens and the call behind it), then the
- * ProductDemoResult board (the decision, the live feed) and the
- * ProductDemoConsole board (the console view). Every value on the result
- * comes from the visitor's own session on the demo application.
- */
 
 type Phase = "intro" | "starting" | "verifying" | "reading" | "result";
 
@@ -74,10 +65,16 @@ export function LiveDemo({ demo }: { demo: Live }) {
   } | null>(null);
   const [consoleOpen, setConsoleOpen] = React.useState(false);
   const [tab, setTab] = React.useState("person");
+  const [retryId, setRetryId] = React.useState<string | null>(null);
+  const [readingFile, setReadingFile] = React.useState(false);
+  const decisionRef = React.useRef<HTMLElement>(null);
+  const launchRef = React.useRef<HTMLButtonElement>(null);
+
+  React.useEffect(() => {
+    if (phase === "result") decisionRef.current?.focus();
+  }, [phase]);
   const busy =
     phase === "starting" || phase === "verifying" || phase === "reading";
-  // The status next to the title reads the same condition as Start.
-  const status = AVAILABILITY_LABEL[availability(demo)];
   const blocked =
     availability(demo) !== "live" || (demo.requiresPortrait && !portrait);
 
@@ -86,37 +83,51 @@ export function LiveDemo({ demo }: { demo: Live }) {
     async (sessionId: string) => {
       setPhase("reading");
       setError(null);
-      let body: Record<string, unknown> = {};
+      setRetryId(null);
+      try {
+        let body: Record<string, unknown> = {};
 
-      for (let attempt = 0; attempt < 6; attempt += 1) {
-        const response = await fetch(
-          `/api/product-demos/${demo.id}/session?sessionId=${encodeURIComponent(sessionId)}`,
-          { cache: "no-store" },
-        );
+        for (let attempt = 0; attempt < 6; attempt += 1) {
+          const response = await fetch(
+            `/api/product-demos/${demo.id}/session?sessionId=${encodeURIComponent(sessionId)}`,
+            { cache: "no-store" },
+          );
 
-        body = await readJson(response);
-        if (!response.ok) {
-          setError(String(body.error ?? "The decision could not be read."));
-          setPhase("intro");
+          body = await readJson(response);
+          if (
+            !response.ok ||
+            !body.decision ||
+            typeof body.decision !== "object"
+          ) {
+            setRetryId(sessionId);
+            setError(String(body.error ?? "The decision could not be read."));
+            setPhase("intro");
 
-          return;
+            return;
+          }
+          const status = String((body.decision as { status?: string }).status);
+
+          if (!["In Progress", "Not Started"].includes(status)) break;
+          await new Promise((resolve) => window.setTimeout(resolve, 1500));
         }
-        const status = String((body.decision as { status?: string }).status);
+        const decision = body.decision as Record<string, unknown>;
+        const view = readDecision(decision);
 
-        if (!["In Progress", "Not Started"].includes(status)) break;
-        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        for (const event of decisionEvents(demo, sessionId, view))
+          live.push(event);
+        setSession({
+          id: sessionId,
+          vendorData: String(decision.vendor_data ?? ""),
+          view,
+        });
+        setPhase("result");
+      } catch {
+        setError(
+          "We couldn’t load your decision. Check your connection and try again.",
+        );
+        setRetryId(sessionId);
+        setPhase("intro");
       }
-      const decision = body.decision as Record<string, unknown>;
-      const view = readDecision(decision);
-
-      for (const event of decisionEvents(demo, sessionId, view))
-        live.push(event);
-      setSession({
-        id: sessionId,
-        vendorData: String(decision.vendor_data ?? ""),
-        view,
-      });
-      setPhase("result");
     },
     [demo, live],
   );
@@ -134,46 +145,64 @@ export function LiveDemo({ demo }: { demo: Live }) {
   }, []);
 
   async function start() {
-    if (blocked || busy) return;
-    setPhase("starting");
-    setError(null);
-    const response = await fetch(`/api/product-demos/${demo.id}/session`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(portrait ? { portrait: portrait.data } : {}),
-    });
-    const body = await readJson(response);
+    if (blocked || busy || readingFile) return;
+    setRetryId(null);
+    try {
+      setPhase("starting");
+      setError(null);
+      const response = await fetch(`/api/product-demos/${demo.id}/session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(portrait ? { portrait: portrait.data } : {}),
+      });
+      const body = await readJson(response);
 
-    if (!response.ok || typeof body.url !== "string") {
-      setError(String(body.error ?? "The session could not be created."));
+      if (
+        !response.ok ||
+        typeof body.url !== "string" ||
+        typeof body.sessionId !== "string"
+      ) {
+        setError(String(body.error ?? "The session could not be created."));
+        setPhase("intro");
+
+        return;
+      }
+      const sessionId = String(body.sessionId);
+
+      live.push(sessionEvent(demo, sessionId));
+      setPhase("verifying");
+      const result = await openVerification(body.url);
+
+      if (result.type === "completed")
+        return finish(result.session?.sessionId ?? sessionId);
       setPhase("intro");
-
-      return;
+      setError(
+        result.type === "cancelled"
+          ? "You closed the verification before it finished. Start again whenever you like."
+          : "The verification stopped before it finished. Try again.",
+      );
+    } catch {
+      setPhase("intro");
+      setError(
+        "We couldn’t open verification. Check your connection and try again.",
+      );
     }
-    const sessionId = String(body.sessionId);
-
-    live.push(sessionEvent(demo, sessionId));
-    setPhase("verifying");
-    const result = await openVerification(body.url);
-
-    if (result.type === "completed")
-      return finish(result.session?.sessionId ?? sessionId);
-    setPhase("intro");
-    setError(
-      result.type === "cancelled"
-        ? "You closed the verification before it finished. Start again whenever you like."
-        : "The verification stopped before it finished. Try again.",
-    );
   }
 
   function choosePortrait(file: File | undefined) {
     if (!file) return;
+    setError(null);
+    setPortrait(null);
     if (!/^image\/(jpeg|png|webp)$/.test(file.type))
       return setError("Choose a JPEG, PNG or WebP photo.");
     if (file.size > MAX_PORTRAIT)
       return setError("The photo must be 2 MB or smaller.");
     const reader = new FileReader();
 
+    setReadingFile(true);
+    reader.onloadend = () => setReadingFile(false);
+    reader.onerror = () =>
+      setError("We couldn’t read this photo. Try a different one.");
     reader.onload = () => {
       setError(null);
       setPortrait({ data: String(reader.result), name: file.name });
@@ -184,7 +213,9 @@ export function LiveDemo({ demo }: { demo: Live }) {
   function again() {
     setSession(null);
     setConsoleOpen(false);
+    setTab("person");
     setPhase("intro");
+    requestAnimationFrame(() => launchRef.current?.focus());
   }
 
   const integration = [
@@ -278,141 +309,183 @@ export function LiveDemo({ demo }: { demo: Live }) {
 
   const view = phase === "result" ? session?.view : null;
 
+  const result = view
+    ? view.status === "pending"
+      ? "The session is still pending. You can check for an updated decision below."
+      : "Review the decision and open the console to see each check in your session."
+    : undefined;
+
   return (
-    <div
-      className="pd-grid"
-      data-mode="live"
-      data-phase={phase}
-      data-testid="product-demo"
-    >
-      <WarmFlow />
-      <div className="pd-left">
-        <Crumbs demo={demo} />
-        <Eyebrow demo={demo} />
-        <h1>{demo.title}</h1>
-        <p className="pd-lede">
-          {view
-            ? view.status === "approved"
-              ? `${demo.check} passed. This is the decision your backend receives, and the same session is already in the console.`
-              : view.status === "pending"
-                ? "The session is not finished yet. This is what your backend receives so far."
-                : `${demo.check} ${view.statusLabel.toLowerCase()}. This is the decision your backend receives, and the same session is already in the console.`
-            : demo.lede}
-        </p>
-        <div className="pd-meta">
-          <Status kind={status.kind} label={status.page} />
-          {view || !demo.workflow ? null : <span>{demo.time.long}</span>}
-          <span>Free in the sandbox</span>
-        </div>
-
-        {view && session ? (
-          <>
-            <section
-              aria-label="Decision"
-              className="pd-card pd-decision"
-              data-testid="decision"
-            >
-              <header className="pd-card-h">
-                <span className="pd-tile">
-                  <Glyph demo={demo} size={20} />
-                </span>
-                <b>Decision</b>
-                <Status
-                  kind={STATUS_KIND[view.status]}
-                  label={view.statusLabel}
-                />
-              </header>
-              <div className="pd-decision-b">
-                {view.portrait ? (
-                  <img
-                    alt="Your selfie from this session"
-                    className="pd-portrait"
-                    src={view.portrait}
+    <div data-mode="live" data-phase={phase} data-testid="product-demo">
+      {demo.workflow && <WarmFlow />}
+      <Crumbs />
+      <div className="pd-hero">
+        <div className="pd-copy">
+          <Intro demo={demo} result={result} />
+          {view && session ? (
+            <>
+              <section
+                ref={decisionRef}
+                aria-label="Decision"
+                className="pd-card pd-decision"
+                data-testid="decision"
+                tabIndex={-1}
+              >
+                <header className="pd-card-h">
+                  <span className="pd-tile">
+                    <Glyph demo={demo} size={20} />
+                  </span>
+                  <b>Decision</b>
+                  <Status
+                    kind={STATUS_KIND[view.status]}
+                    label={view.statusLabel}
                   />
-                ) : null}
-                <dl>
-                  {view.rows.map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                </header>
+                <div className="pd-decision-b">
+                  {view.portrait ? (
+                    <img
+                      alt="Your verification portrait"
+                      className="pd-portrait"
+                      src={view.portrait}
+                    />
+                  ) : null}
+                  <dl>
+                    {view.rows.map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </section>
+              <div className="pd-cta">
+                <button
+                  className="pd-btn is-pri"
+                  type="button"
+                  onClick={() => setConsoleOpen(true)}
+                >
+                  <DiditRing className="pd-ring" />
+                  Open the console view
+                </button>
+                <button className="pd-btn is-sec" type="button" onClick={again}>
+                  Run it again
+                </button>
               </div>
-            </section>
-            <div className="pd-cta">
-              <button
-                className="pd-btn is-pri"
-                type="button"
-                onClick={() => setConsoleOpen(true)}
-              >
-                <DiditRing className="pd-ring" />
-                Open the console view
-              </button>
-              <button className="pd-btn is-sec" type="button" onClick={again}>
-                Run it again
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <Steps steps={demo.steps} />
-            <Tags demo={demo} />
-            {demo.requiresPortrait ? (
-              <label className="pd-portrait-pick">
-                <ImageUp aria-hidden size={18} />
-                <span>
-                  <b>{portrait ? portrait.name : "Choose a reference photo"}</b>
-                  <small>
-                    A clear photo of your face, up to 2 MB. It is sent as the
-                    session&apos;s portrait_image and never stored by this site.
-                  </small>
-                </span>
-                <input
-                  accept="image/jpeg,image/png,image/webp"
-                  className="sr-only"
-                  type="file"
-                  onChange={(event) => choosePortrait(event.target.files?.[0])}
-                />
-              </label>
-            ) : null}
-            <div className="pd-cta">
-              <button
-                className="pd-btn is-pri"
-                disabled={blocked || busy}
-                type="button"
-                onClick={start}
-              >
-                {busy ? (
-                  <Loader2 aria-hidden className="animate-spin" size={18} />
-                ) : null}
-                {phase === "reading"
-                  ? "Reading the decision"
-                  : "Start the demo"}
-                {busy ? null : <ArrowRight aria-hidden size={18} />}
-              </button>
-              <a className="pd-btn is-sec" href="#api-call">
-                <SquareTerminal aria-hidden size={18} />
-                The API call
-              </a>
-            </div>
-            <p className="pd-note">
-              {demo.workflow
-                ? "Runs a real session on the Didit sandbox. Nothing is billed."
-                : "This workflow is not published on this environment yet, so the demo cannot start here."}
-            </p>
-          </>
-        )}
-        {error ? (
-          <p className="pd-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </div>
 
-      <div className="pd-right">
+              {view.status === "pending" && (
+                <button
+                  className="pd-guide"
+                  type="button"
+                  onClick={() => finish(session.id)}
+                >
+                  Refresh decision
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              {demo.requiresPortrait && demo.workflow && (
+                <div className="pd-upload">
+                  <label className="pd-portrait-pick">
+                    {portrait ? (
+                      <img alt="" src={portrait.data} />
+                    ) : (
+                      <ImageUp aria-hidden size={22} />
+                    )}
+                    <span>
+                      <b>
+                        {portrait ? portrait.name : "Choose a reference photo"}
+                      </b>
+                      <small>
+                        {portrait
+                          ? "Choose a different photo"
+                          : "JPEG, PNG or WebP up to 2 MB"}
+                      </small>
+                    </span>
+                    <input
+                      accept="image/jpeg,image/png,image/webp"
+                      aria-label="Choose a reference photo"
+                      className="sr-only"
+                      disabled={busy || readingFile}
+                      type="file"
+                      onChange={(event) => {
+                        choosePortrait(event.currentTarget.files?.[0]);
+                        event.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
+                  {portrait && (
+                    <button
+                      aria-label="Remove photo"
+                      disabled={busy}
+                      type="button"
+                      onClick={() => setPortrait(null)}
+                    >
+                      <X aria-hidden size={18} />
+                    </button>
+                  )}
+                </div>
+              )}
+              {demo.requiresPortrait && demo.workflow && (
+                <p className="pd-file-note">
+                  Didit receives your reference photo when you start the demo.
+                </p>
+              )}
+              <div className="pd-cta">
+                {demo.workflow ? (
+                  <button
+                    ref={launchRef}
+                    aria-live="polite"
+                    className="pd-btn is-pri"
+                    disabled={blocked || busy || readingFile}
+                    type="button"
+                    onClick={start}
+                  >
+                    {busy && (
+                      <Loader2 aria-hidden className="animate-spin" size={18} />
+                    )}
+                    {phase === "reading"
+                      ? "Reading decision…"
+                      : phase === "starting"
+                        ? "Starting demo…"
+                        : phase === "verifying"
+                          ? "Verifying…"
+                          : "Start the demo"}
+                    {!busy && <ArrowRight aria-hidden size={18} />}
+                  </button>
+                ) : (
+                  <a
+                    className="pd-btn is-pri"
+                    href={docs(demo.docsPath)}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    Read the guide <ArrowUpRight aria-hidden size={18} />
+                  </a>
+                )}
+                <ApiLink />
+              </div>
+              {demo.id === "age-estimation" && (
+                <Link className="pd-guide" href="/try-age-estimation">
+                  Try the quick selfie demo <ArrowRight aria-hidden size={16} />
+                </Link>
+              )}
+            </>
+          )}
+          {error && (
+            <div className="pd-error" role="alert">
+              {error}
+              {retryId && (
+                <button type="button" onClick={() => finish(retryId)}>
+                  Retry decision
+                </button>
+              )}
+            </div>
+          )}
+        </div>
         {view ? (
-          <div className="pd-feed">
+          <div className="pd-stage pd-feed">
             <LiveFeed
               events={live.events}
               integration={integration}
@@ -421,27 +494,10 @@ export function LiveDemo({ demo }: { demo: Live }) {
             />
           </div>
         ) : (
-          <>
-            <VerificationPreview
-              demo={demo}
-              disabled={blocked || busy}
-              onStart={start}
-            />
-            <Code
-              id="api-call"
-              label="The call behind this demo"
-              lines={[
-                "# the call behind this demo, with your workflow id",
-                ...sessionCurl(diditUrls.api),
-                "",
-                "# then, in the browser",
-                "await startVerification({ url })",
-              ]}
-            />
-          </>
+          <VerificationPreview demo={demo} />
         )}
       </div>
-
+      <Details demo={demo} />
       <ConsoleView
         app={{ name: "Didit demos", initial: "D" }}
         open={consoleOpen && tabs.length > 0}

@@ -8,15 +8,14 @@ import * as React from "react";
 import { type CalloutSpec, Callouts } from "./callouts";
 import { type ConsoleTab, ConsoleView } from "./console-view";
 import { DemoBar, type DemoBarProps } from "./demo-bar";
+import { IndustryGuide } from "./industry-guide";
 import { LiveFeed, type ProductTile } from "./live-feed";
+
+import "@/styles/demos/industry.css";
 
 import { useDidit } from "@/lib/didit/provider";
 
-/**
- * One industry demo inside the Demo Center: the dark bar, the customer app
- * filling the rest of the screen, the Didit live layer floating over it, the
- * callouts pinned to the app and the console view.
- */
+/** The branded app and the guide share the viewport. The guide folds on smaller screens. */
 export function DemoShell({
   demo,
   app,
@@ -72,11 +71,21 @@ export function DemoShell({
         onRestart={onRestart}
         onStep={onStep}
       />
-      <div ref={appRef} className="dx-app" data-app={app}>
-        {children}
-        <Callouts callouts={callouts} container={appRef} />
+      <div className="dx-workspace">
+        <div ref={appRef} className="dx-app" data-app={app}>
+          {children}
+        </div>
         <LiveFeed
+          appRef={appRef}
           events={events}
+          guide={<IndustryGuide app={app} step={step} />}
+          highlights={(onLocate) => (
+            <Callouts
+              callouts={callouts}
+              container={appRef}
+              onLocate={onLocate}
+            />
+          )}
           integration={integration}
           person={visitor}
           quiet={quiet}

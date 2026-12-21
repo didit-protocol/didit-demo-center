@@ -14,7 +14,6 @@ import {
   MessageCircle,
   Monitor,
   Package,
-  Plus,
   ScanFace,
   Search,
   ShieldCheck,
@@ -186,10 +185,10 @@ export function SignUpScreen({
     <div className="nm-signup">
       <div className="nm-hero">
         <span className="nm-badge">For sellers</span>
-        <h1>Your shop on Northmarket, open today.</h1>
+        <h1>Give great design a second life.</h1>
         <p>
-          6% per sale and nothing to list. Paid out two days after delivery,
-          protected against lost parcels and fake claims.
+          List your pieces for free. Pay 6% when you sell and receive your
+          payout two days after delivery.
         </p>
         <div aria-hidden className="nm-shots">
           {[PHOTOS.camera, PHOTOS.lamp, PHOTOS.bag].map((src) => (
@@ -256,6 +255,11 @@ export function SignUpScreen({
               </button>
             </span>
           </>
+        ) : null}
+        {authEnabled && !codeSent ? (
+          <span aria-hidden className="nm-or">
+            or continue with email
+          </span>
         ) : null}
         {authEnabled && codeSent ? (
           <label className="nm-field">
@@ -350,9 +354,6 @@ function Listing({ item }: { item: ShopItem }) {
         className="nm-photo"
         style={{ backgroundImage: `url(${item.photo})` }}
       >
-        <span aria-hidden className="nm-heart">
-          <Star size={16} />
-        </span>
         {item.tag ? <span className="nm-tag">{item.tag}</span> : null}
       </div>
       <b>{eur(item.price)}</b>
@@ -414,10 +415,6 @@ export function HubScreen({
         <span className="nm-acts nm-desk-only">
           <button className="nm-btn" type="button" onClick={onBuyerView}>
             Shop page
-          </button>
-          <button className="nm-btn is-pri" type="button">
-            <Plus aria-hidden size={16} />
-            New listing
           </button>
         </span>
       </div>
@@ -504,9 +501,7 @@ export function HubScreen({
       </div>
       <div className="nm-split">
         <section className="nm-card">
-          <h2 className="nm-h2">
-            Recent orders <a href="#orders">All orders</a>
-          </h2>
+          <h2 className="nm-h2">Recent orders</h2>
           {RECENT_ORDERS.map((order) => (
             <div key={order.id} className="nm-row">
               <span
@@ -867,7 +862,7 @@ export function OutletScreen({
         </section>
         <section className="nm-card">
           <h2 className="nm-h2">
-            Listings <a href="#listings">{OUTLET_LISTINGS.length} items</a>
+            Listings <small>{OUTLET_LISTINGS.length} items</small>
           </h2>
           <div className="nm-listings">
             {OUTLET_LISTINGS.map((item) => (

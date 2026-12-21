@@ -45,9 +45,6 @@ export const metadata: Metadata = {
     description: siteConfig.description,
     site: "@Diditprotocol",
   },
-  icons: {
-    icon: "/favicon.ico",
-  },
 };
 
 /**

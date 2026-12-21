@@ -107,11 +107,9 @@ export function SignUpCard({
       </span>
       <small className="al-step-of">Step 1 of 3 · Your account</small>
       <h2>Open your Alder account</h2>
-      <p className="al-muted">
-        {authEnabled
-          ? "Sign in with your face or fingerprint. No password, ever."
-          : "Your name and email, then your ID and a selfie."}
-      </p>
+      {authEnabled && !codeSent && (
+        <p className="al-muted">Sign in with your face or fingerprint.</p>
+      )}
       {authEnabled && !codeSent ? (
         <>
           <button
@@ -145,6 +143,11 @@ export function SignUpCard({
             </button>
           </span>
         </>
+      ) : null}
+      {authEnabled && !codeSent ? (
+        <span aria-hidden className="al-or">
+          or continue with email
+        </span>
       ) : null}
       {!authEnabled ? (
         <label className="al-field">

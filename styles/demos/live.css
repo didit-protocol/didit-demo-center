@@ -1,17 +1,12 @@
 @import "../../vendor/didit-design-system/ds.css";
 
-/* The Demo Center chrome (the bar above every demo), the Didit live layer that floats over each customer app (the
-   event feed, the collapsed pill and the callouts) and the console view modal, on design system v4: white surfaces,
-   hairlines, DS v4 buttons, statuses, tags and tiles from vendor/didit-design-system (imported above, so every
-   page that brings the live layer brings the design system with it). Product colours are the DS v4 categories and
-   only reach glyphs, dots and lines: Authentication cat-auth, Signals identity-data, Verification cat-identity, Transactions cat-transactions, on hold the review tokens and
-   blocked the danger tokens. Each customer app keeps its own brand in its own sheet (aurora.css ...). */
+/* Shared feed and console styles. The industry workspace and guide live in industry.css. */
 
 /* The design system names its faces "Didit Grotesk" and "Didit Grotesk Mono": the same files this app serves. */
 @font-face { font-family: "Didit Grotesk"; src: url("../fonts/DiditGrotesk-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 @font-face { font-family: "Didit Grotesk Mono"; src: url("../fonts/DiditGroteskMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 
-.dx, .hub, .lv, .lv-pill, .co, .cv-scrim { --lv-font: "Didit Grotesk", -apple-system, "Helvetica Neue", Arial, sans-serif; }
+.dx, .hub, .lv, .lv-pill, .cv-scrim { --lv-font: "Didit Grotesk", -apple-system, "Helvetica Neue", Arial, sans-serif; }
 .dx { width: 100%; height: 100vh; height: 100dvh; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column;
       font-family: var(--lv-font); background: var(--c-surface); color: var(--c-text); }
 .dx *, .dx *::before, .dx *::after { box-sizing: border-box; }
@@ -28,49 +23,6 @@
 :where(.dx, .lv, .lv-pill, .cv-scrim) :where(button) { background: none; border: 0; padding: 0; }
 :where(.dx, .lv, .lv-pill, .cv-scrim) :where(a) { text-decoration: none; }
 .dx :focus-visible, .lv-pill :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
-
-/* ---------- Demo Center bar ---------- */
-.dx-bar { flex: none; height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px 0 20px; background: var(--c-surface);
-          border-bottom: 1px solid var(--c-line); color: var(--c-heading); position: relative; z-index: 7; font-size: 14px; line-height: 20px; }
-.dx-logo { height: 22px; width: auto; display: block; }
-.dx-sep { width: 1px; height: 20px; background: var(--c-line); flex: none; }
-.dx-center { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; color: var(--c-heading); white-space: nowrap; }
-.dx-switch { position: relative; display: inline-flex; align-items: center; height: 32px; border-radius: var(--radius-sm); border: 1px solid var(--c-line);
-             background: var(--c-surface); font-size: 13px; color: var(--c-heading); white-space: nowrap; }
-.dx-switch > button { height: 100%; padding: 0 10px 0 5px; display: inline-flex; align-items: center; gap: 8px; }
-.dx-switch em { font-style: normal; color: var(--c-text-subtle); }
-.dx-switch svg { color: var(--c-text-subtle); }
-.dx-bm { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: none; font-size: 11px; font-weight: 700; color: #FFFFFF; }
-/* the five steps: a segmented control */
-.dx-steps { flex: 1; min-width: 0; display: flex; justify-content: center; }
-.dx-track { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--c-surface-2); border: 1px solid var(--c-line); }
-.dx-step { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 5px; border-radius: var(--radius-pill); font-size: 13px; line-height: 16px;
-           color: var(--c-text-subtle); white-space: nowrap; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
-.dx-step .n { width: 20px; height: 20px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 11px; line-height: 1; font-weight: 600;
-              font-variant-numeric: tabular-nums; background: var(--c-surface-3); color: var(--c-text-subtle); }
-.dx-step:not(.is-on):hover { color: var(--c-heading); }
-.dx-step.is-done { color: var(--c-text); }
-.dx-step.is-done .n { background: var(--c-success-bg); color: var(--c-success); }
-.dx-step.is-on { background: var(--c-surface); color: var(--c-heading); font-weight: 500; box-shadow: var(--c-shadow-thumb); }
-.dx-step.is-on .n { background: var(--c-accent); color: var(--c-on-accent); }
-.dx-r { display: flex; align-items: center; gap: 8px; flex: none; }
-.dx-r .dd-btn img { width: 10px; height: 15px; }
-/* the demo switcher and the phone's step menu */
-.dx-menu { position: absolute; left: 0; top: 38px; z-index: 20; width: 260px; padding: 6px; border-radius: var(--radius-md); background: var(--c-surface);
-           border: 1px solid var(--c-line); box-shadow: var(--c-shadow-pop); display: flex; flex-direction: column; gap: 2px; }
-.dx-menu a, .dx-menu button { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px; border-radius: var(--radius-sm); font-size: 13px; color: var(--c-heading); text-align: left; }
-.dx-menu a:hover, .dx-menu button:hover, .dx-menu a[aria-current="page"] { background: var(--c-hover); }
-.dx-menu a em { font-style: normal; color: var(--c-text-subtle); margin-left: auto; }
-.dx-menu .n { width: 22px; height: 22px; border-radius: 999px; display: inline-grid; place-items: center; flex: none; font-size: 11px; font-weight: 600;
-              background: var(--c-surface-3); color: var(--c-text-subtle); }
-.dx-menu .n.is-done { background: var(--c-success-bg); color: var(--c-success); }
-.dx-menu .n.is-on { background: var(--c-accent); color: var(--c-on-accent); }
-.dx-steps-phone { display: none; position: relative; margin-left: auto; }
-.dx-steps-phone .dx-step.is-on { border: 1px solid var(--c-line); }
-.dx-steps-phone .dx-menu { left: auto; right: 0; width: 220px; }
-
-/* the customer app fills the rest */
-.dx-app { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 
 /* ---------- Didit live: the event feed (a DS v4 card) ---------- */
 .lv { position: absolute; right: 20px; bottom: 20px; width: 372px; z-index: 6; border-radius: var(--radius-lg); background: var(--c-surface);
@@ -124,27 +76,6 @@
 .lv-pill .lv-dots { display: inline-flex; gap: 4px; }
 .lv-pill .lv-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--cat); }
 .lv-pill .lv-go { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--c-heading); }
-
-/* ---------- callouts: Didit pinned to the moment in the app ---------- */
-.co { position: absolute; z-index: 5; display: flex; align-items: center; gap: 0; pointer-events: none; transform: translateY(-50%); font-family: var(--lv-font);
-      transition: opacity .2s ease; }
-.co-dot { width: 14px; height: 14px; border-radius: 999px; background: var(--cat); border: 2px solid var(--c-surface);
-          box-shadow: 0 0 0 5px color-mix(in srgb, var(--cat) 24%, transparent), 0 0 0 11px color-mix(in srgb, var(--cat) 10%, transparent); flex: none;
-          animation: co-pulse 2.2s ease-in-out infinite; }
-.co-line { height: 1.5px; background: var(--cat); flex: none; }
-.co-card { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 12px; background: var(--c-surface); color: var(--c-heading);
-           border: 1px solid var(--c-line); box-shadow: var(--c-shadow-pop), 0 14px 32px -14px rgba(11, 12, 18, .35); max-width: var(--co-max, none); }
-.co-card .co-ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--c-surface-3); color: var(--cat-ink); flex: none; }
-.co-card span { display: flex; flex-direction: column; gap: 1px; }
-.co-card small { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 15px; font-weight: 500; color: var(--c-text-subtle); }
-.co-card small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--cat); }
-.co-card b { font-size: 13px; font-weight: 600; line-height: 17px; overflow-wrap: anywhere; }
-.co.is-rev { flex-direction: row-reverse; }
-.co.is-down { flex-direction: column; align-items: flex-start; transform: translate(-7px, -7px); }
-.co.is-down .co-line { width: 1.5px; margin-left: 6px; }
-@keyframes co-pulse { 0%, 100% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--cat) 24%, transparent), 0 0 0 11px color-mix(in srgb, var(--cat) 10%, transparent); }
-                      50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--cat) 18%, transparent), 0 0 0 15px color-mix(in srgb, var(--cat) 5%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .co-dot { animation: none; } }
 
 /* ---------- console view modal ---------- */
 .cv-scrim { position: fixed; inset: 0; z-index: 60; background: var(--c-scrim); backdrop-filter: blur(3px); display: grid; place-items: center; font-family: var(--lv-font); }
@@ -283,10 +214,6 @@
 .cs-kv dd .cs-tag { vertical-align: middle; }
 
 /* ---------- smaller screens ---------- */
-@media (max-width: 1100px) {
-  .dx-steps .dx-step:not(.is-on) .l { display: none; }
-  .dx-center, .dx-sep { display: none; }
-}
 @media (max-width: 860px) {
   .cv-body { grid-template-columns: minmax(0, 1fr); padding: 8px; }
   .cs-rail, .cs-nav { display: none; }
@@ -298,21 +225,12 @@
   .cv-top { gap: 10px; }
   .cv-top b { display: none; }
 }
-/* the phone: the bar keeps the lockup and the current step; the feed starts as the pill (live-feed.tsx) */
 @media (max-width: 767px) {
-  .dx-bar { height: 44px; padding: 0 12px; gap: 10px; }
-  .dx-logo { height: 18px; }
-  .dx-center, .dx-sep { display: inline-block; }
-  .dx-switch, .dx-r, .dx-steps { display: none; }
-  .dx-steps-phone { display: block; }
-  .dx-steps-phone .dx-step.is-on { height: 32px; padding: 0 14px 0 4px; }
-  .dx-steps-phone .dx-step.is-on .n { width: 22px; height: 22px; }
   .lv { left: 12px; right: 12px; bottom: 76px; width: auto; }
   .lv-prods { display: none; }
   .lv-list { max-height: 34dvh; }
   .lv-pill { left: 12px; right: 12px; bottom: 16px; justify-content: flex-start; height: 50px; font-size: 15px; }
   .lv-pill .lv-go { margin-left: auto; }
-  .co { display: none; }
   .cv { width: 100vw; height: 100dvh; border-radius: 0; }
   .cv-scrim { place-items: stretch; }
 }

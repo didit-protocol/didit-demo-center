@@ -37,6 +37,17 @@ function Layer({
   onClose(): void;
   children: React.ReactNode;
 }) {
+  const dialog = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+
+    dialog.current?.focus({ preventScroll: true });
+
+    return () => {
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, []);
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -51,10 +62,12 @@ function Layer({
     <div className="ks-layer">
       <div aria-hidden className="ks-scrim" onMouseDown={onClose} />
       <div
+        ref={dialog}
         aria-label={label}
         aria-modal="true"
         className="ks-modal"
         role="dialog"
+        tabIndex={-1}
       >
         <button
           aria-label="Close"
