@@ -1,4 +1,4 @@
-import { Banknote, Building2, ListChecks, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 export interface BankTransaction {
   id: string;
@@ -48,17 +48,25 @@ const METHOD_LABEL: Record<string, string> = {
 function StepRows({ step }: { step: WorkflowStep }) {
   const rows: [string, string][] = [
     ["Decision", step.status ?? "Unknown"],
-    ["Method", METHOD_LABEL[step.method ?? ""] ?? step.method ?? "Not evaluated"],
+    [
+      "Method",
+      METHOD_LABEL[step.method ?? ""] ?? step.method ?? "Not evaluated",
+    ],
     ["Ownership", step.ownership_result ?? "Not available"],
     [
       "Account",
-      [step.institution, step.account].filter(Boolean).join(" · ") || "Not shared",
+      [step.institution, step.account].filter(Boolean).join(" · ") ||
+        "Not shared",
     ],
     [
       "Financial data",
       [
-        step.collected.length ? `Collected: ${step.collected.join(", ")}` : null,
-        step.not_collected.length ? `Not collected: ${step.not_collected.join(", ")}` : null,
+        step.collected.length
+          ? `Collected: ${step.collected.join(", ")}`
+          : null,
+        step.not_collected.length
+          ? `Not collected: ${step.not_collected.join(", ")}`
+          : null,
       ]
         .filter(Boolean)
         .join(" · ") || "None returned",
@@ -89,7 +97,9 @@ export function BankWorkflowResult({ result }: { result: WorkflowResult }) {
       ) : (
         result.steps.map((step, index) => (
           <section key={index} className="bk-inst">
-            {result.steps.length > 1 ? <b>Bank verification {index + 1}</b> : null}
+            {result.steps.length > 1 ? (
+              <b>Bank verification {index + 1}</b>
+            ) : null}
             <StepRows step={step} />
           </section>
         ))
@@ -101,37 +111,12 @@ export function BankWorkflowResult({ result }: { result: WorkflowResult }) {
 export interface BankConnection {
   id: string;
   access: string | null;
-  institution: { name: string; country: string | null; logo_url: string | null };
+  institution: {
+    name: string;
+    country: string | null;
+    logo_url: string | null;
+  };
   accounts: BankAccount[];
-}
-
-const WILL_SHOW = [
-  { icon: ShieldCheck, title: "Verified holder", body: "The name the bank holds for the account." },
-  { icon: Building2, title: "Connected institutions", body: "One or several banks, each with its own accounts." },
-  { icon: Banknote, title: "Accounts and balances", body: "Masked IBANs, types and current balances." },
-  { icon: ListChecks, title: "Recent transactions", body: "The latest movements on every account." },
-];
-
-export function BankEmpty() {
-  return (
-    <div className="bk-empty" data-testid="bank-empty">
-      <b>Nothing connected yet</b>
-      <p>Connect a bank account and this is what Didit returns:</p>
-      <ul>
-        {WILL_SHOW.map(({ icon: Icon, title, body }) => (
-          <li key={title}>
-            <span className="bk-ico">
-              <Icon aria-hidden size={18} />
-            </span>
-            <span>
-              <b>{title}</b>
-              <small>{body}</small>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
 }
 
 export function BankSyncing() {
@@ -161,7 +146,11 @@ function accountLabel(account: BankAccount) {
   return `${account.name ?? type}${account.iban_last4 ? ` · •••• ${account.iban_last4}` : ""}`;
 }
 
-export function BankConnected({ connections }: { connections: BankConnection[] }) {
+export function BankConnected({
+  connections,
+}: {
+  connections: BankConnection[];
+}) {
   const accounts = connections.flatMap((item) => item.accounts);
   const names = new Set(accounts.map((account) => account.holder_name));
   // One shared heading only when every account names the same holder.
@@ -180,7 +169,8 @@ export function BankConnected({ connections }: { connections: BankConnection[] }
           <b>{holder ?? "Shown on each account"}</b>
         </span>
         <em>
-          {connections.length} {connections.length === 1 ? "connection" : "connections"}
+          {connections.length}{" "}
+          {connections.length === 1 ? "connection" : "connections"}
         </em>
       </div>
       {connections.map((connection) => (
@@ -196,7 +186,12 @@ export function BankConnected({ connections }: { connections: BankConnection[] }
             <span>
               <b>{connection.institution.name}</b>
               <small>
-                {[connection.institution.country, connection.access === "ongoing" ? "Ongoing access" : "One-time"]
+                {[
+                  connection.institution.country,
+                  connection.access === "ongoing"
+                    ? "Ongoing access"
+                    : "One-time",
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </small>
@@ -212,21 +207,28 @@ export function BankConnected({ connections }: { connections: BankConnection[] }
                   <b>{accountLabel(account)}</b>
                   <small>
                     {(account.type ?? "account").replace(/_/g, " ")}
-                    {shared ? "" : ` · ${account.holder_name ?? "Holder not shared"}`}
+                    {shared
+                      ? ""
+                      : ` · ${account.holder_name ?? "Holder not shared"}`}
                   </small>
                 </span>
                 <strong>
                   {account.balances_unavailable ? (
                     <span className="bk-unavail">Balance unavailable</span>
                   ) : account.balances[0] ? (
-                    amount(account.balances[0].amount, account.balances[0].currency)
+                    amount(
+                      account.balances[0].amount,
+                      account.balances[0].currency,
+                    )
                   ) : (
                     "No balance"
                   )}
                 </strong>
               </div>
               {account.transactions_unavailable ? (
-                <p className="bk-none bk-unavail">Transactions could not be loaded.</p>
+                <p className="bk-none bk-unavail">
+                  Transactions could not be loaded.
+                </p>
               ) : account.transactions.length ? (
                 <ul className="bk-tx">
                   {account.transactions.map((row) => (
@@ -235,7 +237,11 @@ export function BankConnected({ connections }: { connections: BankConnection[] }
                         <b>{row.description}</b>
                         <small>{row.date ?? ""}</small>
                       </span>
-                      <span className={row.direction === "credit" ? "is-in" : undefined}>
+                      <span
+                        className={
+                          row.direction === "credit" ? "is-in" : undefined
+                        }
+                      >
                         {amount(row.amount, row.currency)}
                       </span>
                     </li>

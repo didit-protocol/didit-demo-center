@@ -2,14 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { mockAurora } from "./aurora-mocks";
 
-/**
- * The Demo Center chrome on design system v4, checked where it is drawn: the
- * bar and the Didit live feed on Aurora Play at 1440 (the desktop project)
- * and 390 (the phone project). Geometry and computed styles stand in for
- * pixel baselines, so the check holds on any machine's fonts.
- */
-
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1440) < 640;
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1440) < 1100;
 
 async function box(locator: Locator) {
   const rect = await locator.boundingBox();
@@ -19,131 +12,154 @@ async function box(locator: Locator) {
   return rect!;
 }
 
-function css(locator: Locator, property: string) {
-  return locator.evaluate(
-    (element, name) => getComputedStyle(element).getPropertyValue(name),
-    property,
-  );
-}
-
-test("the bar: white, a hairline, the colour lockup and the DS v4 controls", async ({
+test("industry navigation retains the Didit and app brands", async ({
   page,
 }) => {
   await mockAurora(page);
   await page.goto("/igaming");
 
-  // The banner role skips the copy React streams in hidden before hydrating.
-  const bar = page.getByRole("banner");
+  const bar = page.getByRole("banner", { name: "Demo Center" });
 
   await expect(bar).toBeVisible();
-  expect(await css(bar, "background-color")).toBe("rgb(255, 255, 255)");
-  expect(await css(bar, "border-bottom-width")).toBe("1px");
-  expect(await css(bar, "border-bottom-color")).toBe("rgb(237, 237, 237)");
-  expect((await box(bar)).height).toBe(isPhone(page) ? 44 : 56);
+  await expect(
+    bar.getByRole("link", { name: "Didit Demo Center" }),
+  ).toHaveAttribute("href", "/");
   await expect(bar.getByRole("img", { name: "Didit" })).toHaveAttribute(
     "src",
-    "/brand/didit-lockup-colour.png",
+    "/logos/primary-horizontal-light.svg",
+  );
+  await expect(page.locator(".dx-app:visible")).toHaveAttribute(
+    "data-app",
+    "aurora",
   );
 
-  if (isPhone(page)) {
-    // The phone keeps the current step only, as a raised segment.
-    const current = page.getByRole("button", { name: /^Step 1 of 5/ });
+  const switcher = bar.getByRole("button", {
+    name: /Switch industry demo, current demo: Aurora Play/,
+  });
 
-    await expect(current).toBeVisible();
-    expect(await css(current, "background-color")).toBe("rgb(255, 255, 255)");
+  await switcher.click();
+  const menu = page.getByRole("navigation", { name: "Industry demos" });
 
-    return;
-  }
-
-  // The five steps as one segmented control: a track with the current step raised.
-  const track = bar.locator(".dx-track");
-  const current = track.locator('[aria-current="step"]');
-
-  await expect(track.getByRole("button")).toHaveCount(5);
-  expect(await css(track, "background-color")).toBe("rgb(248, 248, 248)");
-  expect(await css(current, "background-color")).toBe("rgb(255, 255, 255)");
-  expect(await css(current.locator(".n"), "background-color")).toBe(
-    "rgb(37, 103, 255)",
+  await expect(menu.getByRole("link", { name: /Aurora Play/ })).toHaveAttribute(
+    "aria-current",
+    "page",
   );
-  // Sandbox is the DS v4 warning status; Console view the secondary small
-  // button; restart a ghost icon button.
-  const sandbox = bar.getByText("Sandbox", { exact: true });
-
-  await expect(sandbox).toHaveClass(/dd-status-warning/);
-  expect(await css(sandbox, "background-color")).toBe("rgb(255, 247, 224)");
-  const consoleView = bar.getByRole("button", { name: "Console view" });
-
-  await expect(consoleView).toHaveClass(/dd-btn-secondary/);
-  expect((await box(consoleView)).height).toBe(32);
-  const restart = bar.getByRole("button", { name: "Restart the demo" });
-
-  await expect(restart).toHaveClass(/dd-btn-ghost/);
-  expect(await box(restart)).toMatchObject({ width: 32, height: 32 });
+  await expect(
+    menu.getByRole("link", { name: /All industry demos/ }),
+  ).toHaveAttribute("href", "/#demos");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(switcher).toBeFocused();
+  await switcher.click();
+  await menu.getByRole("link", { name: /Alder/ }).click();
+  await expect(page).toHaveURL(/\/fintech$/);
+  await expect(page.locator(".dx-app:visible")).toHaveAttribute(
+    "data-app",
+    "alder",
+  );
 });
 
-test("the feed: a hairline card on a computer, the collapsed pill on a phone", async ({
-  page,
-}) => {
+test("guide and live checks share the workspace", async ({ page }) => {
   await mockAurora(page);
   await page.goto("/igaming");
 
+  const app = page.locator(".dx-app:visible");
   const feed = page.getByTestId("didit-live");
   const pill = page.getByTestId("didit-live-pill");
 
   if (isPhone(page)) {
-    // It starts folded, so the lobby stays in view, and opens on a tap.
     await expect(pill).toBeVisible();
     await expect(feed).toHaveCount(0);
-    const folded = await box(pill);
-    // While the page streams, Next keeps a hidden copy of it: measure the shown one.
-    const app = await box(page.locator(".dx-app:visible"));
+    const appRect = await box(app);
+    const pillRect = await box(pill);
 
-    expect(folded.x).toBe(app.x + 12);
-    expect(folded.x + folded.width).toBe(app.x + app.width - 12);
-    expect(folded.y + folded.height).toBe(app.y + app.height - 16);
-    expect(await css(pill, "background-color")).toBe("rgb(255, 255, 255)");
+    expect(appRect.y + appRect.height).toBeLessThanOrEqual(pillRect.y + 1);
+    expect(pillRect.y + pillRect.height).toBeLessThanOrEqual(
+      page.viewportSize()!.height + 1,
+    );
     await pill.getByRole("button", { name: /Didit live, \d+ checks?/ }).click();
+  } else {
     await expect(feed).toBeVisible();
-    await expect(pill).toHaveCount(0);
-    // The fold button puts it back.
-    await feed.getByRole("button", { name: "Fold the feed" }).click();
-    await expect(pill).toBeVisible();
+    const appRect = await box(app);
+    const panelRect = await box(
+      page.getByRole("complementary", { name: "Demo guide and live checks" }),
+    );
 
-    return;
+    expect(appRect.x + appRect.width).toBeLessThan(panelRect.x);
   }
 
   await expect(feed).toBeVisible();
-  const card = await box(feed);
-  // The page keeps a stable scrollbar gutter: measure from the app's edges.
-  const app = await box(page.locator(".dx-app:visible"));
+  const guide = page.getByRole("region", { name: "Demo guide" });
 
-  expect(card.width).toBe(372);
-  expect(app.x + app.width - (card.x + card.width)).toBe(20);
-  expect(app.y + app.height - (card.y + card.height)).toBe(20);
-  expect(await css(feed, "background-color")).toBe("rgb(255, 255, 255)");
-  expect(await css(feed, "border-top-width")).toBe("1px");
-  expect(await css(feed, "border-top-color")).toBe("rgb(237, 237, 237)");
-  // Signals reads the device on load: its glyph sits in a neutral tile in
-  // the Signals colour, after a module dot in the same colour.
-  const event = feed.locator(".lv-ev.p-sig").first();
-
-  await expect(event).toContainText("Signals");
-  const tile = event.locator(".lv-ic");
-
-  expect(await css(tile, "background-color")).toBe("rgb(242, 242, 242)");
-  expect(await css(tile, "color")).toBe("rgb(7, 121, 155)");
-  expect(
-    await event
-      .locator(".lv-x small")
-      .evaluate(
-        (element) => getComputedStyle(element, "::before").backgroundColor,
-      ),
-  ).toBe("rgb(7, 121, 155)");
-  // The DS v4 button footer.
+  await expect(guide.getByText("Step 1 of 5")).toBeVisible();
   await expect(
-    feed.getByRole("button", { name: "Open the console view" }),
-  ).toHaveClass(/dd-btn-primary/);
-  await expect(feed.getByRole("button", { name: "Code" })).toHaveClass(
-    /dd-btn-secondary/,
-  );
+    guide.getByRole("heading", { name: "Join Aurora Play" }),
+  ).toBeVisible();
+  await guide.locator("summary").click();
+  await expect(
+    guide.getByText("Players must pass an age check before betting."),
+  ).toBeVisible();
+  await guide.locator("summary").click();
+  await expect(feed.getByText("Didit live", { exact: true })).toBeVisible();
+  await expect(feed.locator(".lv-list")).toBeVisible();
+  await feed.getByRole("button", { name: "Code" }).click();
+  await expect(feed.locator(".lv-code")).toBeVisible();
+  await feed.getByRole("button", { name: "Code" }).click();
+  await feed.getByRole("button", { name: "Fold the feed" }).click();
+  await expect(pill).toBeVisible();
+  await pill.getByRole("button", { name: /Didit live, \d+ checks?/ }).click();
+  await feed.getByRole("button", { name: "Open the console view" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Console view" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close the console view" }).click();
+});
+
+test("step selection and restart remain accessible", async ({ page }) => {
+  await mockAurora(page);
+  await page.goto("/igaming");
+  const bar = page.getByRole("banner", { name: "Demo Center" });
+
+  if (isPhone(page)) {
+    const current = bar.getByRole("button", { name: /Step 1 of 5/ });
+
+    await current.click();
+    const menu = page.getByRole("menu", { name: "Demo steps" });
+
+    await expect(menu.getByRole("menuitem")).toHaveCount(5);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(current).toBeFocused();
+    await current.click();
+    await menu.getByRole("menuitem", { name: /Console/ }).click();
+  } else {
+    const steps = bar.getByRole("navigation", { name: "Demo steps" });
+
+    await expect(steps.getByRole("button")).toHaveCount(5);
+    await steps.getByRole("button", { name: /Console/ }).click();
+  }
+
+  await expect(
+    page.getByRole("dialog", { name: "Console view" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close the console view" }).click();
+  if (isPhone(page)) {
+    await bar.getByRole("button", { name: /Switch industry demo/ }).click();
+    await page.getByRole("button", { name: "Restart the demo" }).click();
+  } else {
+    await bar.getByRole("button", { name: "Restart the demo" }).click();
+  }
+  await expect(
+    bar.getByRole("button", { name: /Switch industry demo/ }),
+  ).toBeVisible();
+  if (isPhone(page)) {
+    await expect(
+      bar.getByRole("button", { name: /Step 1 of 5/ }),
+    ).toBeVisible();
+  } else {
+    await expect(bar.getByRole("button", { name: /Sign up/ })).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+  }
 });

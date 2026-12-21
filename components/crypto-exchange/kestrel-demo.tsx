@@ -403,15 +403,7 @@ export function KestrelDemo() {
   const callouts: CalloutSpec[] = [];
   const latest = activity[0];
 
-  if (!signedIn && didit.device) {
-    callouts.push({
-      id: "signup-device",
-      anchor: "passkey",
-      tone: "sig",
-      side: "right",
-      title: `${didit.device.browser} on ${didit.device.os}`,
-    });
-  } else if (modal === "withdraw" && result) {
+  if (modal === "withdraw" && result) {
     const stage = withdrawalStage(result.view);
     const score = result.view.screening?.riskScore;
 
@@ -420,7 +412,6 @@ export function KestrelDemo() {
         id: "declined",
         anchor: "declined",
         tone: "stop",
-        side: "left",
         title: `Wallet risk ${score ?? "high"}${result.view.screening?.walletSanctioned ? " · sanctions" : ""}`,
       });
     } else if (stage !== "review") {
@@ -428,7 +419,6 @@ export function KestrelDemo() {
         id: "travel",
         anchor: "travel-rule",
         tone: "txn",
-        side: "left",
         title: "Travel Rule, built in",
       });
     }
@@ -437,7 +427,6 @@ export function KestrelDemo() {
       id: "screened",
       anchor: "activity-latest",
       tone: latest.view.status === "APPROVED" ? "txn" : "stop",
-      side: "left",
       title:
         latest.view.status === "APPROVED"
           ? "Sending wallet screened"
@@ -596,7 +585,6 @@ export function KestrelDemo() {
             else openConsole(true, "transaction");
           },
         }}
-        onConsole={() => openConsole(true)}
         onSignIn={() =>
           authOn ? void auth?.signIn("/crypto-exchange") : scrollToSignUp()
         }

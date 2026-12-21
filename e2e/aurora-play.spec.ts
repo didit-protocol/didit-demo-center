@@ -76,6 +76,8 @@ test("the lobby, the Demo Center bar and signals from the first load", async ({
   await expect(
     live(page).getByText(/New device fingerprinted|Known device/),
   ).toBeVisible();
+  if (isPhone(page))
+    await live(page).getByRole("button", { name: "Fold the feed" }).click();
   // Without a publishable key there is no Didit sign-up in the modal.
   await app(page).getByRole("button", { name: "Sign up" }).click();
   await expect(
@@ -93,6 +95,8 @@ test("sign up, age check, monitored deposits and the ID step-up at 2,000 EUR", a
   await signUp(page, "Sofia Marin", "sofia.marin@example.com");
   await openFeed(page);
   await expect(live(page).getByText("Age check approved")).toBeVisible();
+  if (isPhone(page))
+    await live(page).getByRole("button", { name: "Fold the feed" }).click();
 
   // Transact: a deposit Didit approves, from the browser with device data.
   await app(page).getByRole("button", { name: "Deposit", exact: true }).click();

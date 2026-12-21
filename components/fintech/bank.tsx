@@ -136,30 +136,26 @@ export function Site({
           </span>
           <h1>A bank account in five minutes.</h1>
           <p>
-            Get your IBAN and a virtual card today, a metal card in three days.
-            No branch visit, no paperwork, no password.
+            Open your account online, get a virtual card and send your first
+            transfer with Alder.
           </p>
+          <img
+            alt="A green Alder debit card at a café"
+            className="al-hero-art"
+            height={700}
+            src="/demos/alder/alder-card.webp"
+            width={1400}
+          />
           <ul>
             <li>
-              <ShieldCheck aria-hidden size={18} />
-              Deposits protected to 100,000 EUR
-            </li>
-            <li>
               <Landmark aria-hidden size={18} />
-              Licensed bank in the EU
+              Your own European IBAN
             </li>
             <li>
               <KeyRound aria-hidden size={18} />
-              Passkey sign-in on every device
+              Passwordless sign-in with a passkey
             </li>
           </ul>
-          <div aria-hidden className="al-hero-art">
-            <DebitCard className="is-tilt" name="Lena Fischer" />
-            <span className="al-iban-card">
-              <small>Your IBAN, ready today</small>
-              <b>DE89 3704 0044 0532 0130 00</b>
-            </span>
-          </div>
         </section>
         <section className="al-signup-wrap">{children}</section>
       </div>
@@ -248,7 +244,7 @@ export function AppFrame({
         <div className="al-invite">
           <b>Invite a friend, get 20 EUR</b>
           When they open an account and make a first payment.
-          <span className="al-cta">Share your link</span>
+          <span className="al-invite-reward">20 EUR reward</span>
         </div>
       </aside>
       <div className="al-main">

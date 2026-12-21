@@ -102,6 +102,7 @@ test("single-institution mode tracks only the winning connection across a failed
   await page.goto("/bank");
 
   // One bank only.
+  await page.getByText("Demo settings", { exact: true }).click();
   const multiple = page.getByRole("switch", {
     name: "Allow multiple institutions",
   });
@@ -118,7 +119,9 @@ test("single-institution mode tracks only the winning connection across a failed
   await frame.locator("#mock-complete").click();
 
   // B2's first read fails; B1 is never tracked.
-  await expect(page.getByText("Some connections could not be read.")).toBeVisible();
+  await expect(
+    page.getByText("Some connections could not be read."),
+  ).toBeVisible();
   await expect(page.getByTestId("bank-result")).toHaveCount(0);
   expect(counts).toEqual({ linkPosts: 1, b1Reads: 0, b2Reads: 1 });
 
@@ -134,4 +137,65 @@ test("single-institution mode tracks only the winning connection across a failed
 
   // No new link, B2 read once more, B1 never.
   expect(counts).toEqual({ linkPosts: 1, b1Reads: 0, b2Reads: 2 });
+});
+
+test("bank demo settings and API example", async ({ page }) => {
+  const counts = await mockBank(page);
+
+  await page.goto("/bank");
+
+  const connect = page.getByTestId("bank-connect");
+  const example = page.getByRole("link", { name: "View API example" });
+
+  await expect(connect).toBeVisible();
+  await expect(connect).toBeEnabled();
+  await expect(example).toHaveAttribute("href", "#api-call");
+
+  await page.getByText("Demo settings", { exact: true }).click();
+  await page.getByRole("radio", { name: "Workflow", exact: true }).check();
+  await expect(
+    page.getByRole("radio", { name: "Workflow", exact: true }),
+  ).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "Ongoing", exact: true }),
+  ).toBeHidden();
+  await page.getByRole("radio", { name: "Bank Link", exact: true }).check();
+  await page.getByRole("radio", { name: "One-time", exact: true }).check();
+  await expect(
+    page.getByRole("radio", { name: "One-time", exact: true }),
+  ).toBeChecked();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  expect(counts).toEqual({ linkPosts: 0, b1Reads: 0, b2Reads: 0 });
+
+  await example.click();
+  await expect(page).toHaveURL(/#api-call$/);
+});
+
+test("bank previews use vector screens on the hub and in the gallery", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const card = page.locator("#bank .bank-examples");
+
+  await expect(card.locator("svg.bank-screen")).toHaveCount(2);
+  await expect(card.locator("img")).toHaveCount(0);
+  await page.goto("/bank");
+  const gallery = page.getByRole("region", { name: "Verification preview" });
+
+  await expect(gallery.locator("svg.bank-screen")).toHaveCount(3);
+  await gallery.getByRole("button", { name: "Next preview" }).click();
+  await gallery.getByRole("button", { name: "Enlarge preview" }).click();
+  const dialog = page.getByRole("dialog", { name: "Product preview" });
+  const active = dialog.locator("svg.bank-screen[data-position=center]");
+
+  await expect(active).toContainText("Current account");
+  await expect(active).toBeVisible();
+  await dialog.getByRole("button", { name: "Next preview" }).click();
+  await expect(active).toContainText("Bank account linked");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });

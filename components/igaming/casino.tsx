@@ -4,18 +4,14 @@ import * as React from "react";
 import {
   Bell,
   CalendarClock,
-  Dices,
   Gamepad2,
   Gift,
-  History,
   Home,
-  Layers,
   LogOut,
   Medal,
   Radio,
   Search,
   Sparkles,
-  Star,
   Wallet,
 } from "lucide-react";
 
@@ -105,9 +101,13 @@ export function Brand() {
 function Sidebar({
   onNav,
   onResponsible,
+  onSection,
+  section,
 }: {
   onNav(nav: NavId): void;
   onResponsible(): void;
+  onSection(section: string): void;
+  section: string;
 }) {
   const item = (
     label: string,
@@ -118,6 +118,7 @@ function Sidebar({
   ) => (
     <button
       aria-current={on ? "page" : undefined}
+      aria-label={label}
       className={`ap-nav${on ? " is-on" : ""}`}
       type="button"
       onClick={onClick ?? (() => onNav("lobby"))}
@@ -131,17 +132,27 @@ function Sidebar({
   return (
     <aside className="ap-side">
       <Brand />
-      {item("Lobby", Home, null, true)}
-      {item("Slots", Gamepad2)}
-      {item("Live casino", Radio, <i className="ap-live-dot" />)}
-      {item("Table games", Layers)}
-      {item("Jackpots", Medal)}
-      {item("Sports", Dices)}
+      <span className="ap-sec">Explore</span>
+      {item("Lobby", Home, null, section === "lobby", () => onSection("lobby"))}
+      {item("Slots", Gamepad2, null, section === "slots", () =>
+        onSection("slots"),
+      )}
+      {item(
+        "Live casino",
+        Radio,
+        <i className="ap-live-dot" />,
+        section === "live",
+        () => onSection("live"),
+      )}
+      {item("Jackpots", Medal, null, section === "jackpots", () =>
+        onSection("jackpots"),
+      )}
+      {item("Sports", CalendarClock, null, section === "sports", () =>
+        onSection("sports"),
+      )}
       {item("Promotions", Gift, <b>3</b>, false, () => onNav("promotions"))}
-      {item("VIP club", Star)}
       <span className="ap-sec">Your account</span>
       {item("Cashier", Wallet, null, false, () => onNav("cashier"))}
-      {item("History", History)}
       <button className="ap-rg" type="button" onClick={onResponsible}>
         <b>Play responsibly</b>
         Set deposit limits or take a break any time. 18+ only.
@@ -236,12 +247,16 @@ function TopBar({
   onSignIn,
   onSignOut,
   onDeposit,
+  query,
+  onQuery,
 }: {
   account: Account | null;
   onSignUp(): void;
   onSignIn(): void;
   onSignOut(): void;
   onDeposit(): void;
+  query: string;
+  onQuery(value: string): void;
 }) {
   return (
     <div className="ap-top">
@@ -250,7 +265,12 @@ function TopBar({
       </span>
       <label className="ap-search">
         <Search aria-hidden size={17} />
-        <input aria-label="Search games" placeholder="Search 2,400 games" />
+        <input
+          aria-label="Search games"
+          placeholder="Search games"
+          value={query}
+          onChange={(event) => onQuery(event.target.value)}
+        />
       </label>
       <span className="ap-chips">
         <span className="ap-chip is-on">Casino</span>
@@ -309,78 +329,98 @@ function Lobby({
   onClaim,
   onTerms,
   onGame,
+  query,
 }: {
   signedIn: boolean;
   onClaim(): void;
   onTerms(): void;
   onGame(name: string): void;
+  query: string;
 }) {
+  const [filter, setFilter] = React.useState("All");
+  const games = GAMES.filter(
+    (game) =>
+      `${game.name} ${game.studio}`
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()) &&
+      (filter === "All" ||
+        (filter === "New" && game.badge === "new") ||
+        (filter === "Jackpots" && game.badge === "jp")),
+  );
+
   return (
     <>
-      <section className="ap-hero">
-        <div className="ap-hero-x">
-          <small>Welcome offer</small>
-          <h1>
-            {signedIn ? (
-              <>
-                <span className="ap-desk-only">
-                  Your 100 free spins are ready
-                </span>
-                <span className="ap-phone-only">100 free spins ready</span>
-              </>
-            ) : (
-              "100 free spins on your first deposit"
-            )}
-          </h1>
-          <p>
-            Plus a 100% match up to 200 EUR. Wagering 30x. 18+, play
-            responsibly.
-          </p>
-          <span className="ap-hero-cta flex gap-2.5">
-            <button
-              className="ap-btn is-gold"
-              data-callout="claim"
-              type="button"
-              onClick={onClaim}
-            >
-              {signedIn ? "Claim now" : "Join and claim"}
-            </button>
-            <button className="ap-btn is-ghost" type="button" onClick={onTerms}>
-              Terms
-            </button>
-          </span>
-        </div>
-        <span aria-hidden className="ap-hero-dots">
-          <i />
-          <i />
-          <i />
-        </span>
-      </section>
-      <section className="ap-jack">
-        <Medal aria-hidden color="#FFC24B" size={22} />
-        <span className="flex flex-col">
-          <small>Aurora mega jackpot</small>
-          <b>1,284,551.20 EUR</b>
-        </span>
-        <span>
-          Last win <em>48,210 EUR</em> on Aurora Crystals
-        </span>
-      </section>
-      <section className="flex flex-col gap-3.5">
+      {query ? null : (
+        <>
+          <section className="ap-hero">
+            <div className="ap-hero-x">
+              <small>Welcome offer</small>
+              <h1>
+                {signedIn ? (
+                  <>
+                    <span className="ap-desk-only">
+                      Your 100 free spins are ready
+                    </span>
+                    <span className="ap-phone-only">100 free spins ready</span>
+                  </>
+                ) : (
+                  "100 free spins on your first deposit"
+                )}
+              </h1>
+              <p>
+                Plus a 100% match up to 200 EUR. Wagering 30x. 18+, play
+                responsibly.
+              </p>
+              <span className="ap-hero-cta flex gap-2.5">
+                <button
+                  className="ap-btn is-gold"
+                  data-callout="claim"
+                  type="button"
+                  onClick={onClaim}
+                >
+                  {signedIn ? "Claim now" : "Join and claim"}
+                </button>
+                <button
+                  className="ap-btn is-ghost"
+                  type="button"
+                  onClick={onTerms}
+                >
+                  Terms
+                </button>
+              </span>
+            </div>
+          </section>
+          <section className="ap-jack" id="aurora-jackpots">
+            <Medal aria-hidden color="#FFC24B" size={22} />
+            <span className="flex flex-col">
+              <small>Aurora mega jackpot</small>
+              <b>1,284,551.20 EUR</b>
+            </span>
+            <span>
+              Last win <em>48,210 EUR</em> on Aurora Crystals
+            </span>
+          </section>
+        </>
+      )}
+      <section className="flex flex-col gap-3.5" id="aurora-slots">
         <div className="ap-row-h">
           <h2>Popular slots</h2>
           <span className="ap-chips">
-            <span className="ap-chip is-on">All</span>
-            <span className="ap-chip">New</span>
-            <span className="ap-chip">Jackpots</span>
-            <span className="ap-chip">Megaways</span>
+            {["All", "New", "Jackpots"].map((item) => (
+              <button
+                key={item}
+                aria-pressed={filter === item}
+                className={`ap-chip${filter === item ? " is-on" : ""}`}
+                type="button"
+                onClick={() => setFilter(item)}
+              >
+                {item}
+              </button>
+            ))}
           </span>
-          <a className="ap-phone-only" href="#slots">
-            See all
-          </a>
         </div>
         <div className="ap-games">
-          {GAMES.map((game) => (
+          {games.map((game) => (
             <button
               key={game.id}
               className="ap-game"
@@ -406,51 +446,65 @@ function Lobby({
             </button>
           ))}
         </div>
+        {games.length === 0 ? (
+          <p className="ap-empty">
+            No games match your search. Try another name or filter.
+          </p>
+        ) : null}
       </section>
-      <section className="ap-lives-sec flex flex-col gap-3.5">
-        <div className="ap-row-h">
-          <h2>Live casino</h2>
-          <a href="#live">See all</a>
-        </div>
-        <div className="ap-lives">
-          {LIVE_TABLES.map((table) => (
-            <div
-              key={table.id}
-              className="ap-live"
-              style={{
-                backgroundImage: `url(/demos/aurora/ap-live-${table.id}.webp)`,
-              }}
-            >
-              <span className="ap-onair">LIVE</span>
-              <span className="ap-live-x">
-                <b>{table.name}</b>
-                <span>{table.info}</span>
+      {query ? null : (
+        <>
+          <section
+            className="ap-lives-sec flex flex-col gap-3.5"
+            id="aurora-live"
+          >
+            <div className="ap-row-h">
+              <h2>Live casino</h2>
+            </div>
+            <div className="ap-lives">
+              {LIVE_TABLES.map((table) => (
+                <div
+                  key={table.id}
+                  className="ap-live"
+                  style={{
+                    backgroundImage: `url(/demos/aurora/ap-live-${table.id}.webp)`,
+                  }}
+                >
+                  <span className="ap-onair">LIVE</span>
+                  <span className="ap-live-x">
+                    <b>{table.name}</b>
+                    <span>{table.info}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section
+            className="ap-lives-sec flex flex-col gap-3.5"
+            id="aurora-sports"
+          >
+            <div className="ap-row-h">
+              <h2>Sportsbook</h2>
+              <span className="ap-today">
+                <CalendarClock aria-hidden className="mr-1 inline" size={14} />
+                Today
               </span>
             </div>
-          ))}
-        </div>
-      </section>
-      <section className="ap-lives-sec flex flex-col gap-3.5">
-        <div className="ap-row-h">
-          <h2>Sportsbook</h2>
-          <a href="#sports">
-            <CalendarClock aria-hidden className="mr-1 inline" size={14} />
-            Today
-          </a>
-        </div>
-        <div
-          className="ap-live"
-          style={{
-            backgroundImage: "url(/demos/aurora/ap-sports.webp)",
-            height: 160,
-          }}
-        >
-          <span className="ap-live-x">
-            <b>Live odds on 1,200 matches a day</b>
-            <span>Football, tennis, basketball and esports</span>
-          </span>
-        </div>
-      </section>
+            <div
+              className="ap-live"
+              style={{
+                backgroundImage: "url(/demos/aurora/ap-sports.webp)",
+                height: 160,
+              }}
+            >
+              <span className="ap-live-x">
+                <b>Live odds on 1,200 matches a day</b>
+                <span>Football, tennis, basketball and esports</span>
+              </span>
+            </div>
+          </section>
+        </>
+      )}
     </>
   );
 }
@@ -483,13 +537,40 @@ export function Casino({
   onSignOut(): void;
   children?: React.ReactNode;
 }) {
+  const [query, setQuery] = React.useState("");
+  const [section, setSection] = React.useState("lobby");
+  const content = React.useRef<HTMLDivElement>(null);
+  const goTo = (next: string) => {
+    setQuery("");
+    setSection(next);
+    requestAnimationFrame(() => {
+      if (next === "lobby")
+        content.current?.scrollTo({ top: 0, behavior: "smooth" });
+      else
+        content.current
+          ?.querySelector(`#aurora-${next}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
   return (
     <div className="ap" data-testid="aurora-app">
-      <Sidebar onNav={onNav} onResponsible={onResponsible} />
+      <Sidebar
+        section={section}
+        onNav={onNav}
+        onResponsible={onResponsible}
+        onSection={goTo}
+      />
       <div className="ap-main">
         <TopBar
           account={account}
+          query={query}
           onDeposit={onDeposit}
+          onQuery={(value) => {
+            setQuery(value);
+            setSection("slots");
+            content.current?.scrollTo({ top: 0 });
+          }}
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onSignUp={onSignUp}
@@ -502,8 +583,9 @@ export function Casino({
             {toast.text}
           </div>
         ) : null}
-        <div className="ap-content">
+        <div ref={content} className="ap-content">
           <Lobby
+            query={query}
             signedIn={account !== null && account.balance !== null}
             onClaim={onClaim}
             onGame={onGame}

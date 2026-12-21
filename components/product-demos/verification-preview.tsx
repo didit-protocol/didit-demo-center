@@ -1,95 +1,129 @@
-import type { LiveDemo } from "@/lib/product-demos/define";
+"use client";
 
-import { Clock, Globe, Lock, X } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
+import type { ProductDemo, WebsiteScene } from "@/lib/product-demos/define";
 
-import { Glyph } from "./parts";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Maximize, X } from "lucide-react";
 
-import { diditUrls } from "@/lib/didit/config";
+import { WebsiteDots } from "@/components/hub/website-dots";
 
-/*
- * The first screen of the redesigned verification modal this demo opens,
- * drawn from its config. A preview: the real modal is Didit's web SDK, and
- * its Continue button starts the demo like "Start the demo" does. A phone
- * gets the phone's version of the screen: no code to scan, and "Continue"
- * rather than "Continue on this computer".
- */
-export function VerificationPreview({
-  demo,
-  disabled,
-  onStart,
+const labels: Partial<Record<WebsiteScene, string>> = {
+  "full-kyc-onboarding": "Identity verification",
+  "aml-screening": "AML screening",
+  "age-estimation": "Age estimation",
+  "age-verification": "Age verification",
+  "biometric-2fa": "Biometric verification",
+  "phone-verification": "Phone verification",
+};
+
+export function VerificationPreview({ demo }: { demo: ProductDemo }) {
+  return (
+    <PreviewGallery
+      slides={demo.preview.map((scene) => {
+        const title = labels[scene] ?? demo.title;
+
+        return {
+          title,
+          artwork: (
+            <iframe
+              key={scene}
+              referrerPolicy="no-referrer"
+              src={`/media/kiku/scenes/${scene}.html`}
+              title={`${title} interactive preview`}
+            />
+          ),
+        };
+      })}
+    />
+  );
+}
+
+export function PreviewGallery({
+  slides,
 }: {
-  demo: LiveDemo;
-  disabled: boolean;
-  onStart(): void;
+  slides: { title: string; artwork: React.ReactNode }[];
 }) {
-  const host = diditUrls.verify.replace(/^https:\/\//, "");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [index, setIndex] = useState(0);
+  const count = slides.length;
+  const { title, artwork } = slides[index];
+
+  function move(step: number) {
+    setIndex((current) => (current + step + count) % count);
+  }
+
+  useEffect(() => {
+    const modal = dialog.current;
+
+    if (!expanded || !modal) return;
+    function navigate(event: KeyboardEvent) {
+      if (event.key === "ArrowRight") move(1);
+      if (event.key === "ArrowLeft") move(-1);
+    }
+    modal.addEventListener("keydown", navigate);
+
+    return () => modal.removeEventListener("keydown", navigate);
+  }, [expanded, count]);
+
+  const controls = count > 1 && (
+    <div className="pd-slides">
+      <button
+        aria-label="Previous preview"
+        type="button"
+        onClick={() => move(-1)}
+      >
+        <ArrowLeft aria-hidden size={19} />
+      </button>
+      <span aria-live="polite">
+        {title}{" "}
+        <small>
+          {index + 1} / {count}
+        </small>
+      </span>
+      <button aria-label="Next preview" type="button" onClick={() => move(1)}>
+        <ArrowRight aria-hidden size={19} />
+      </button>
+    </div>
+  );
 
   return (
-    <figure aria-label="The verification this demo opens" className="pd-stage">
-      <div className="pd-vm">
-        <div className="pd-vm-top">
-          <span className="pd-vm-app">
-            <i aria-hidden>D</i>
-            Didit demos
-          </span>
-          <span aria-hidden className="pd-vm-lang">
-            <Globe size={12} /> EN
-          </span>
-          <span aria-hidden className="pd-vm-x">
-            <X size={13} />
-          </span>
-        </div>
-        <div className="pd-vm-body">
-          <div className="pd-vm-l">
-            <b className="pd-vm-title">{demo.preview.title}</b>
-            <p>{demo.preview.body}</p>
-            <span className="pd-vm-chips">
-              <span>
-                <Clock aria-hidden size={11} /> {demo.preview.duration}
-              </span>
-              <span>
-                {demo.preview.items.length}{" "}
-                {demo.preview.items.length === 1 ? "step" : "steps"}
-              </span>
-            </span>
-            <ul>
-              {demo.preview.items.map((item) => (
-                <li key={item.title}>
-                  <span className="pd-vm-ic">
-                    <Glyph demo={{ ...demo, glyph: "data" }} size={14} />
-                  </span>
-                  <span>
-                    <b>{item.title}</b>
-                    <small>{item.detail}</small>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className="pd-vm-foot">
-              <button disabled={disabled} type="button" onClick={onStart}>
-                Continue<span className="pd-vm-wide"> on this computer</span>
-              </button>
-              <small>
-                By continuing you accept the End User Terms. Didit demos uses
-                facial recognition to check it is you.
-              </small>
-            </div>
-          </div>
-          <div aria-hidden className="pd-vm-r">
-            <span className="pd-vm-qr">
-              <QRCodeSVG
-                level="M"
-                size={132}
-                value={`${diditUrls.site}/product-demos/${demo.id}`}
-              />
-            </span>
-            <small>
-              <Lock size={10} /> {host}
-            </small>
-          </div>
-        </div>
+    <section aria-label="Verification preview">
+      <div className="pd-stage pd-gallery">
+        <WebsiteDots />
+        {!expanded && artwork}
+        <button
+          aria-haspopup="dialog"
+          aria-label="Enlarge preview"
+          className="pd-expand"
+          type="button"
+          onClick={() => {
+            dialog.current?.setAttribute("closedby", "any");
+            dialog.current?.showModal();
+            setExpanded(true);
+          }}
+        >
+          <Maximize aria-hidden size={17} />
+        </button>
+        {controls}
       </div>
-    </figure>
+      <dialog
+        ref={dialog}
+        aria-label="Product preview"
+        className="pd-gallery pd-lightbox"
+        onClose={() => setExpanded(false)}
+      >
+        <button
+          aria-label="Close preview"
+          className="pd-expand"
+          type="button"
+          onClick={() => dialog.current?.close()}
+        >
+          <X aria-hidden size={21} />
+        </button>
+        {expanded && artwork}
+        {controls}
+      </dialog>
+    </section>
   );
 }

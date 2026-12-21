@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  Landmark,
+  SlidersHorizontal,
+} from "lucide-react";
 
 import {
   BankLinkIframeModal,
@@ -12,13 +17,15 @@ import {
 } from "./bank-link-iframe-modal";
 import {
   BankConnected,
-  BankEmpty,
   BankSyncing,
   BankWorkflowResult,
   type BankConnection,
   type WorkflowResult,
 } from "./bank-results";
+import { BankPreview, BankDetails } from "./bank-preview";
 
+import { ApiLink, Status } from "@/components/product-demos/parts";
+import { siteConfig } from "@/config/site";
 import { openVerification } from "@/lib/didit/browser";
 import { BANK_COUNTRIES, hostedOrigin } from "@/lib/bank/config";
 import { normalizeRunIds } from "@/lib/bank/runs";
@@ -38,7 +45,9 @@ interface Settings {
 
 function savedSettings(): Partial<Settings> {
   try {
-    const value = JSON.parse(window.sessionStorage.getItem(SETTINGS_KEY) ?? "null");
+    const value = JSON.parse(
+      window.sessionStorage.getItem(SETTINGS_KEY) ?? "null",
+    );
 
     return value && typeof value === "object" ? value : {};
   } catch {
@@ -106,7 +115,10 @@ async function settleLink(linkId: string, known: string[]): Promise<Settled> {
     const state = typeof data?.status === "string" ? data.status : null;
 
     if (state === "failed" || state === "cancelled" || state === "expired") {
-      return { kind: "ended", message: "The link ended before a bank was connected." };
+      return {
+        kind: "ended",
+        message: "The link ended before a bank was connected.",
+      };
     }
     // Only a completed link is worth waiting for.
     if (state !== "completed") return { kind: "unfinished" };
@@ -154,7 +166,9 @@ function keepConnections(kept: Kept) {
 
 function keptConnections(): Kept {
   const strings = (value: unknown) =>
-    Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+    Array.isArray(value)
+      ? value.filter((id): id is string => typeof id === "string")
+      : [];
 
   try {
     const value = JSON.parse(window.sessionStorage.getItem(KEPT_KEY) ?? "null");
@@ -163,7 +177,19 @@ function keptConnections(): Kept {
       const runs: Run[] = (Array.isArray(value.runs) ? value.runs : []).flatMap(
         (run: Record<string, unknown>) =>
           typeof run?.linkId === "string" && typeof run.seq === "number"
-            ? [{ seq: run.seq, linkId: run.linkId, ids: normalizeRunIds(strings(run.ids), typeof run.multi === "boolean" ? run.multi : undefined), failed: run.failed === true, pending: run.pending === true, multi: typeof run.multi === "boolean" ? run.multi : undefined }]
+            ? [
+                {
+                  seq: run.seq,
+                  linkId: run.linkId,
+                  ids: normalizeRunIds(
+                    strings(run.ids),
+                    typeof run.multi === "boolean" ? run.multi : undefined,
+                  ),
+                  failed: run.failed === true,
+                  pending: run.pending === true,
+                  multi: typeof run.multi === "boolean" ? run.multi : undefined,
+                },
+              ]
             : [],
       );
 
@@ -171,7 +197,10 @@ function keptConnections(): Kept {
         shown: strings(value.shown),
         runs,
         shownSeq: typeof value.shownSeq === "number" ? value.shownSeq : 0,
-        seq: Math.max(typeof value.seq === "number" ? value.seq : 0, ...runs.map((run) => run.seq)),
+        seq: Math.max(
+          typeof value.seq === "number" ? value.seq : 0,
+          ...runs.map((run) => run.seq),
+        ),
         multiple: value.multiple !== false,
       };
     }
@@ -192,7 +221,8 @@ async function fetchConnection(id: string): Promise<Fetched> {
     `/api/bank/connections/${encodeURIComponent(id)}`,
   );
 
-  if (ok && data?.institution) return { kind: "ok", connection: data as BankConnection };
+  if (ok && data?.institution)
+    return { kind: "ok", connection: data as BankConnection };
 
   return isDefinite(status) ? { kind: "gone" } : { kind: "retry" };
 }
@@ -204,7 +234,9 @@ export function BankDemoPage() {
   const [email, setEmail] = React.useState("");
   const [country, setCountry] = React.useState("auto");
   const [modal, setModal] = React.useState(false);
-  const [resume, setResume] = React.useState<(BankResume & { code: string }) | null>(null);
+  const [resume, setResume] = React.useState<
+    (BankResume & { code: string }) | null
+  >(null);
   const [connections, setConnections] = React.useState<BankConnection[]>([]);
   const [workflow, setWorkflow] = React.useState<WorkflowResult | null>(null);
   const [workflowId, setWorkflowId] = React.useState<string | null>(null);
@@ -235,7 +267,8 @@ export function BankDemoPage() {
   const mountedRef = React.useRef(false);
 
   const linkMode = mode === "link";
-  const emailValid = !linkMode || !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const emailValid =
+    !linkMode || !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   // Connect waits for the first restore too, so a new run never races it.
   const syncing = connectionReads > 0 || workflowChecks > 0;
   const busy = starting || syncing || modal || restoring;
@@ -273,8 +306,13 @@ export function BankDemoPage() {
       seq: seqRef.current,
       multiple: multipleRef.current,
     });
-    setOutstanding(lostRef.current.length + runsRef.current.filter((run) => run.failed).length);
-    setPendingRuns(runsRef.current.filter((run) => run.pending && !run.failed).length);
+    setOutstanding(
+      lostRef.current.length +
+        runsRef.current.filter((run) => run.failed).length,
+    );
+    setPendingRuns(
+      runsRef.current.filter((run) => run.pending && !run.failed).length,
+    );
   }
 
   function setMultiple(value: boolean) {
@@ -315,7 +353,9 @@ export function BankDemoPage() {
     window.setTimeout(() => {
       const target = opener.current;
 
-      (target && document.contains(target) && !(target as HTMLButtonElement).disabled
+      (target &&
+      document.contains(target) &&
+      !(target as HTMLButtonElement).disabled
         ? target
         : resultHeading.current
       )?.focus();
@@ -333,12 +373,19 @@ export function BankDemoPage() {
     const found = answers.flatMap((a, index) =>
       a.kind === "ok" && live.includes(ids[index]) ? [a.connection] : [],
     );
-    const again = live.filter((id) => answers[ids.indexOf(id)].kind === "retry");
+    const again = live.filter(
+      (id) => answers[ids.indexOf(id)].kind === "retry",
+    );
 
-    lostRef.current = [...lostRef.current.filter((id) => !ids.includes(id)), ...again];
+    lostRef.current = [
+      ...lostRef.current.filter((id) => !ids.includes(id)),
+      ...again,
+    ];
     if (found.length) {
       show([
-        ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
+        ...shownRef.current.filter(
+          (item) => !found.some((f) => f.id === item.id),
+        ),
         ...found,
       ]);
     } else {
@@ -354,7 +401,9 @@ export function BankDemoPage() {
     if (!mountedRef.current) return;
     // Released meanwhile, or beaten by a newer result already shown.
     if (!runsRef.current.some((item) => item.linkId === run.linkId)) return;
-    const found = answers.flatMap((a) => (a.kind === "ok" ? [a.connection] : []));
+    const found = answers.flatMap((a) =>
+      a.kind === "ok" ? [a.connection] : [],
+    );
     const again = run.ids.filter((_, index) => answers[index].kind === "retry");
     const gone = answers.filter((a) => a.kind === "gone").length;
 
@@ -372,7 +421,9 @@ export function BankDemoPage() {
         // Several banks allowed, or an older run finishing late: merge, and
         // never replace the newer result.
         show([
-          ...shownRef.current.filter((item) => !found.some((f) => f.id === item.id)),
+          ...shownRef.current.filter(
+            (item) => !found.some((f) => f.id === item.id),
+          ),
           ...found,
         ]);
       } else {
@@ -381,12 +432,15 @@ export function BankDemoPage() {
         // older unread banks and older runs are retired, newer runs stay.
         if (run.seq > previous) {
           lostRef.current = [];
-          runsRef.current = runsRef.current.filter((item) => item.seq >= run.seq);
+          runsRef.current = runsRef.current.filter(
+            (item) => item.seq >= run.seq,
+          );
         }
         show(found.slice(-1));
       }
     }
-    if (!again.length) runsRef.current = runsRef.current.filter((item) => item !== run);
+    if (!again.length)
+      runsRef.current = runsRef.current.filter((item) => item !== run);
     persist();
     if (again.length) setNotice("The connection could not be read.");
     else if (gone && !found.length) {
@@ -395,9 +449,14 @@ export function BankDemoPage() {
   }
 
   /** Settles a run's link into connections, then shows them. */
-  async function resolveRun(linkId: string, known: string[], onlyTracked = false) {
+  async function resolveRun(
+    linkId: string,
+    known: string[],
+    onlyTracked = false,
+  ) {
     // A retry or restore never brings back a run a newer result retired.
-    if (onlyTracked && !runsRef.current.some((run) => run.linkId === linkId)) return;
+    if (onlyTracked && !runsRef.current.some((run) => run.linkId === linkId))
+      return;
 
     const run = trackRun(linkId);
 
@@ -479,7 +538,11 @@ export function BankDemoPage() {
     shownSeqRef.current = kept.shownSeq;
 
     const choices = {
-      mode: callbackId ? "workflow" : settings.mode === "workflow" ? "workflow" : "link",
+      mode: callbackId
+        ? "workflow"
+        : settings.mode === "workflow"
+          ? "workflow"
+          : "link",
       access: settings.access === "one_time" ? "one_time" : "ongoing",
       country: typeof settings.country === "string" ? settings.country : "auto",
       workflowId: callbackId ?? waitingId,
@@ -506,14 +569,22 @@ export function BankDemoPage() {
     // A blocked-popup hop returns with ?didit_resume=: the code stays on record
     // until the frame redeems it, then the frame reopens at the step after the bank.
     const record = readResumeRecord();
-    const withCode = code ? (record ? { ...record, code } : null) : record?.code ? { ...record, code: record.code } : null;
+    const withCode = code
+      ? record
+        ? { ...record, code }
+        : null
+      : record?.code
+        ? { ...record, code: record.code }
+        : null;
 
     if (withCode && hostedOrigin(withCode.origin)) {
       saveResumeRecord(withCode);
       setResume(withCode as BankResume & { code: string });
       setModal(true);
     } else if (code) {
-      setNotice("That bank step could not be resumed. Connect again when you are ready.");
+      setNotice(
+        "That bank step could not be resumed. Connect again when you are ready.",
+      );
     }
     setHydrated(true);
 
@@ -535,12 +606,15 @@ export function BankDemoPage() {
         }
         if (choices.workflowId) await readWorkflow(choices.workflowId);
       } catch {
-        setNotice("Earlier connections could not be restored. Check your connection.");
+        setNotice(
+          "Earlier connections could not be restored. Check your connection.",
+        );
       } finally {
         setConnectionReads((n) => n - 1);
         setRestoring(false);
       }
     })();
+
     return () => {
       mountedRef.current = false;
     };
@@ -618,7 +692,8 @@ export function BankDemoPage() {
   async function connect(event?: React.MouseEvent<HTMLButtonElement>) {
     if (!canStart) return;
     // The clicked button itself: Safari does not focus a button on click.
-    opener.current = event?.currentTarget ?? (document.activeElement as HTMLElement | null);
+    opener.current =
+      event?.currentTarget ?? (document.activeElement as HTMLElement | null);
     setNotice(null);
     setResume(null);
     if (linkMode) {
@@ -644,7 +719,10 @@ export function BankDemoPage() {
         return;
       }
 
-      const result = await openVerification(data.url, () => !mountedRef.current);
+      const result = await openVerification(
+        data.url,
+        () => !mountedRef.current,
+      );
 
       // The page may be gone by the time the SDK finishes: write nothing then.
       if (!mountedRef.current) return;
@@ -676,186 +754,238 @@ export function BankDemoPage() {
 
   const connected = connections.length > 0;
 
+  const hasResult = linkMode ? connected : !!workflow;
+
   return (
-    <div className="bk-grid">
-      <section aria-labelledby="bk-config" className="bk-card">
-        <h2 id="bk-config">Configure</h2>
-
-        <fieldset className="bk-field">
-          <legend>Mode</legend>
-          <div className="bk-seg" role="radiogroup">
-            {(
-              [
-                ["link", "Standalone Bank Link"],
-                ["workflow", "Workflow Bank Verification"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                aria-checked={mode === id}
-                disabled={busy}
-                role="radio"
-                type="button"
-                onClick={() => setMode(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="bk-field">
-          <legend>Access</legend>
-          <div className="bk-seg" role="radiogroup">
-            {(
-              [
-                ["ongoing", "Ongoing (Recurring)"],
-                ["one_time", "One-time"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                aria-checked={access === id}
-                disabled={!linkMode || busy}
-                role="radio"
-                type="button"
-                onClick={() => setAccess(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="bk-switch">
-          <span>
-            <label htmlFor="bk-multi">Allow multiple institutions</label>
-            <small>Each bank you connect is added to the result.</small>
-          </span>
-          <input
-            checked={multiple}
-            disabled={!linkMode}
-            id="bk-multi"
-            role="switch"
-            type="checkbox"
-            onChange={(event) => setMultiple(event.target.checked)}
-          />
-        </div>
-
-        <label className="bk-field">
-          <span className="bk-label">Pre-fill user email (optional)</span>
-          <input
-            aria-invalid={!emailValid}
-            autoComplete="email"
-            className="bk-input"
-            disabled={!linkMode}
-            placeholder="name@example.com"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-          {!emailValid ? (
-            <small className="bk-err">Enter a valid email address.</small>
-          ) : null}
-        </label>
-
-        <label className="bk-field">
-          <span className="bk-label">Country</span>
-          <select
-            className="bk-input"
-            disabled={!linkMode}
-            value={country}
-            onChange={(event) => setCountry(event.target.value)}
+    <>
+      <div className="pd-hero">
+        <div className="pd-copy">
+          <a
+            className="pd-eyebrow"
+            href={siteConfig.links.website + "/products/bank-verification/"}
+            rel="noreferrer"
+            target="_blank"
           >
-            {BANK_COUNTRIES.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.id === "auto" ? "Auto" : `${item.id} - ${item.label}`}
-              </option>
-            ))}
-          </select>
-        </label>
+            <Landmark aria-hidden size={21} /> Open banking · Didit Bank
+            Verification
+          </a>
+          <h1>Bank verification</h1>
+          <p className="pd-lede">
+            {linkMode
+              ? "Connect a test account with Didit Bank Link to verify the account holder and review balances and recent transactions."
+              : "Run bank verification inside a Didit workflow and review the decision for each verification step."}
+          </p>
+          <div className="pd-meta">
+            <Status kind="ok" label="Live demo" />
+            <span>Sandbox</span>
+            <span>Choose Test Bank</span>
+          </div>
+          <details className="bk-settings">
+            <summary>
+              <SlidersHorizontal aria-hidden size={17} />
+              <span>Demo settings</span>
+              <small>
+                {!emailValid
+                  ? "Check email"
+                  : linkMode
+                    ? access === "ongoing"
+                      ? "Bank Link · Ongoing"
+                      : "Bank Link · One-time"
+                    : "Workflow"}
+              </small>
+              <ChevronDown aria-hidden size={16} />
+            </summary>
+            <div className="bk-options">
+              <fieldset className="bk-field" disabled={busy}>
+                <legend>Verification mode</legend>
+                <div className="bk-seg">
+                  {(["link", "workflow"] as const).map((value) => (
+                    <label key={value}>
+                      <input
+                        checked={mode === value}
+                        name="bank-mode"
+                        type="radio"
+                        onChange={() => setMode(value)}
+                      />
+                      <span>{value === "link" ? "Bank Link" : "Workflow"}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {linkMode ? (
+                <>
+                  <fieldset className="bk-field" disabled={busy}>
+                    <legend>Account access</legend>
+                    <div className="bk-seg">
+                      {(["ongoing", "one_time"] as const).map((value) => (
+                        <label key={value}>
+                          <input
+                            checked={access === value}
+                            name="bank-access"
+                            type="radio"
+                            onChange={() => setAccess(value)}
+                          />
+                          <span>
+                            {value === "ongoing" ? "Ongoing" : "One-time"}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="bk-switch">
+                    <span>
+                      <label htmlFor="bk-multi">
+                        Allow multiple institutions
+                      </label>
+                      <small>
+                        {multiple
+                          ? "Keep each connected bank in your results."
+                          : "Only show the most recent bank."}
+                      </small>
+                    </span>
+                    <input
+                      checked={multiple}
+                      disabled={busy}
+                      id="bk-multi"
+                      role="switch"
+                      type="checkbox"
+                      onChange={(event) => setMultiple(event.target.checked)}
+                    />
+                  </div>
 
-        <button
-          className="bk-btn bk-btn-primary bk-cta"
-          data-testid="bank-connect"
-          disabled={!canStart}
-          type="button"
-          onClick={connect}
-        >
-          {starting ? "Starting..." : "Connect bank account"}
-        </button>
-        <p className="bk-hint">Sandbox mode - use Test Bank.</p>
-        {notice ? (
-          <p className="bk-notice" role="status">
-            {notice}
-          </p>
-        ) : null}
-        {canRetry ? (
-          <p className="bk-notice" role="status">
-            Some connections could not be read.{" "}
-            <button
-              className="bk-link"
-              disabled={syncing}
-              type="button"
-              onClick={() => void retryAll()}
-            >
-              Retry
-            </button>
-          </p>
-        ) : null}
-        {!reading && pendingRuns > 0 ? (
-          <p className="bk-notice" role="status">
-            A bank connection is still being set up.{" "}
-            <button
-              className="bk-link"
-              disabled={syncing}
-              type="button"
-              onClick={() => void retryAll()}
-            >
-              Check again
-            </button>
-          </p>
-        ) : null}
-        {workflowPending ? (
-          <p className="bk-notice" role="status">
-            The workflow decision is still pending.{" "}
-            <button
-              className="bk-link"
-              disabled={syncing}
-              type="button"
-              onClick={() => void readWorkflow(workflowId as string)}
-            >
-              Check again
-            </button>{" "}
-            <button className="bk-link" type="button" onClick={dismissWorkflow}>
-              Dismiss
-            </button>
-          </p>
-        ) : null}
-      </section>
+                  <label className="bk-field">
+                    <span className="bk-label">
+                      Email for Bank Link (optional)
+                    </span>
+                    <input
+                      aria-invalid={!emailValid}
+                      autoComplete="email"
+                      className="bk-input"
+                      disabled={busy}
+                      placeholder="name@example.com"
+                      type="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                    />
+                    {!emailValid ? (
+                      <small className="bk-err">
+                        Enter a valid email address.
+                      </small>
+                    ) : null}
+                  </label>
 
-      <section aria-labelledby="bk-live" className="bk-card">
-        <div className="bk-card-h">
-          <h2 id="bk-live" ref={resultHeading} tabIndex={-1}>
-            Live result
-          </h2>
-          {linkMode && connected && !syncing ? (
-            <button className="bk-btn" disabled={!canStart} type="button" onClick={connect}>
-              <Plus aria-hidden size={15} /> Connect another bank
+                  <label className="bk-field">
+                    <span className="bk-label">Country</span>
+                    <select
+                      className="bk-input"
+                      disabled={busy}
+                      value={country}
+                      onChange={(event) => setCountry(event.target.value)}
+                    >
+                      {BANK_COUNTRIES.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.id === "auto"
+                            ? "Choose in Bank Link"
+                            : item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <p>The workflow determines which bank details to request.</p>
+              )}
+            </div>
+          </details>
+          <div className="pd-cta">
+            <button
+              className="pd-btn is-pri"
+              data-testid="bank-connect"
+              disabled={!canStart}
+              type="button"
+              onClick={connect}
+            >
+              {starting
+                ? "Starting…"
+                : !linkMode
+                  ? "Start workflow"
+                  : connected && multiple
+                    ? "Connect another bank"
+                    : "Connect bank account"}
+              <ArrowRight aria-hidden size={18} />
             </button>
+            <ApiLink />
+          </div>
+          {notice ? (
+            <p className="bk-notice" role="status">
+              {notice}
+            </p>
+          ) : null}
+          {canRetry ? (
+            <p className="bk-notice" role="status">
+              Some connections could not be read.{" "}
+              <button
+                className="bk-link"
+                disabled={syncing}
+                type="button"
+                onClick={() => void retryAll()}
+              >
+                Retry
+              </button>
+            </p>
+          ) : null}
+          {!reading && pendingRuns > 0 ? (
+            <p className="bk-notice" role="status">
+              A bank connection is still being set up.{" "}
+              <button
+                className="bk-link"
+                disabled={syncing}
+                type="button"
+                onClick={() => void retryAll()}
+              >
+                Check again
+              </button>
+            </p>
+          ) : null}
+          {workflowPending ? (
+            <p className="bk-notice" role="status">
+              The workflow decision is still pending.{" "}
+              <button
+                className="bk-link"
+                disabled={syncing}
+                type="button"
+                onClick={() => void readWorkflow(workflowId as string)}
+              >
+                Check again
+              </button>{" "}
+              <button
+                className="bk-link"
+                type="button"
+                onClick={dismissWorkflow}
+              >
+                Dismiss
+              </button>
+            </p>
           ) : null}
         </div>
-        {syncing ? <BankSyncing /> : null}
-        {/* Each mode shows its own result: a restored workflow never covers a
-            freshly connected bank, nor the other way round. */}
-        {!syncing && !linkMode ? (
-          workflow ? <BankWorkflowResult result={workflow} /> : <BankEmpty />
-        ) : null}
-        {!syncing && linkMode ? (
-          connected ? <BankConnected connections={connections} /> : <BankEmpty />
-        ) : null}
-      </section>
-
+        {syncing || hasResult ? (
+          <section aria-labelledby="bk-live" className="bk-card">
+            <h2 ref={resultHeading} id="bk-live" tabIndex={-1}>
+              Live result
+            </h2>
+            {syncing ? (
+              <BankSyncing />
+            ) : linkMode ? (
+              <BankConnected connections={connections} />
+            ) : (
+              workflow && <BankWorkflowResult result={workflow} />
+            )}
+          </section>
+        ) : (
+          <BankPreview />
+        )}
+      </div>
+      <BankDetails access={access} country={country} linkMode={linkMode} />
       {modal ? (
         <BankLinkIframeModal
           params={params}
@@ -878,6 +1008,6 @@ export function BankDemoPage() {
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }

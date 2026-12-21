@@ -498,15 +498,7 @@ export function NorthmarketDemo() {
   const callouts: CalloutSpec[] = [];
   const held = order?.status === "AWAITING_USER" ? order : null;
 
-  if (current === "signup" && didit.device) {
-    callouts.push({
-      id: "signup-device",
-      anchor: authOn ? "passkey" : "open-shop",
-      tone: "sig",
-      side: "right",
-      title: `${didit.device.browser} on ${didit.device.os}`,
-    });
-  } else if (current === "hub" && approved && kyb) {
+  if (current === "hub" && approved && kyb) {
     const owners = kyb.people.filter(
       (person) => person.kycStatus === "Approved",
     ).length;
@@ -515,7 +507,6 @@ export function NorthmarketDemo() {
       id: "kyb",
       anchor: "verified",
       tone: "ver",
-      side: "right",
       title: owners
         ? `KYB approved · ${owners} ${owners === 1 ? "owner" : "owners"}`
         : "KYB approved",
@@ -525,7 +516,6 @@ export function NorthmarketDemo() {
       id: "payouts",
       anchor: "verify",
       tone: "txn",
-      side: "down",
       title: "Payouts wait for an approved KYB",
     });
   } else if (current === "checkout" && held) {
@@ -535,8 +525,6 @@ export function NorthmarketDemo() {
       id: "rule",
       anchor: "selfie",
       tone: "hold",
-      side: "down",
-      line: 32,
       title: hit
         ? `Rule hit: ${ruleName(hit.title).replace(/^Orders/, "orders")}`
         : "Held for an age check",
@@ -547,7 +535,6 @@ export function NorthmarketDemo() {
         id: "device",
         anchor: "paused",
         tone: "sig",
-        side: "right",
         title: `Same device as ${first.shop}`,
       });
   }

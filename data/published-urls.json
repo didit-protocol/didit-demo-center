@@ -31,7 +31,8 @@
     "/biometric-evaluation",
     "/biometric-evaluation/result",
     "/llms.txt",
-    "/bank"
+    "/bank",
+    "/try-age-estimation"
   ],
   "legacyDemoIds": [
     "accs-estimation",

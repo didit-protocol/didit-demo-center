@@ -4,9 +4,14 @@ import type { DemoBrand, StepId } from "@/lib/didit/config";
 
 import * as React from "react";
 import Link from "next/link";
-import { Check, ChevronDown, RotateCw } from "lucide-react";
-
-import { DiditRing } from "./icons";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  Ellipsis,
+  PanelsTopLeft,
+  RotateCcw,
+} from "lucide-react";
 
 import { STEPS } from "@/lib/didit/config";
 import { DEMOS } from "@/lib/didit/demos";
@@ -20,12 +25,6 @@ export interface DemoBarProps {
   onRestart(): void;
 }
 
-/**
- * The Demo Center bar above every demo, on design system v4: the colour
- * Didit lockup, the demo switcher, the five steps as a segmented control (the
- * current one raised, the finished ones ticked), the Sandbox status, the
- * "Console view" button and restart.
- */
 export function DemoBar({
   demo,
   step,
@@ -34,69 +33,101 @@ export function DemoBar({
   onConsole,
   onRestart,
 }: DemoBarProps) {
-  const [menu, setMenu] = React.useState(false);
-  const [stepsMenu, setStepsMenu] = React.useState(false);
-  const menuRef = React.useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = React.useState<"apps" | "steps" | null>(null);
+  const appsRef = React.useRef<HTMLDivElement>(null);
   const stepsRef = React.useRef<HTMLDivElement>(null);
   const index = STEPS.findIndex((item) => item.id === step);
 
   React.useEffect(() => {
     if (!menu) return;
-    const close = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setMenu(false);
+    const root = menu === "apps" ? appsRef.current : stepsRef.current;
+    const outside = (event: Event) => {
+      if (!root?.contains(event.target as Node)) setMenu(null);
+    };
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMenu(null);
+      root?.querySelector("button")?.focus();
     };
 
-    document.addEventListener("mousedown", close);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", close);
 
-    return () => document.removeEventListener("mousedown", close);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", close);
+    };
   }, [menu]);
 
-  React.useEffect(() => {
-    if (!stepsMenu) return;
-    const close = (event: MouseEvent) => {
-      if (!stepsRef.current?.contains(event.target as Node))
-        setStepsMenu(false);
-    };
+  function stepButtons(compact = false) {
+    return STEPS.map((item, i) => {
+      const current = item.id === step;
+      const complete = !current && done.has(item.id);
 
-    document.addEventListener("mousedown", close);
-
-    return () => document.removeEventListener("mousedown", close);
-  }, [stepsMenu]);
+      return (
+        <button
+          key={item.id}
+          aria-current={current ? "step" : undefined}
+          className={`dx-step${complete ? " is-done" : ""}`}
+          role={compact ? "menuitem" : undefined}
+          type="button"
+          onClick={() => {
+            if (compact) {
+              setMenu(null);
+              stepsRef.current?.querySelector("button")?.focus();
+            }
+            onStep(item.id);
+          }}
+        >
+          <span className="n">
+            {complete ? (
+              <Check aria-hidden size={13} strokeWidth={2.5} />
+            ) : (
+              i + 1
+            )}
+          </span>
+          {item.label}
+        </button>
+      );
+    });
+  }
 
   return (
-    <header className="dx-bar dd">
-      <Link aria-label="Didit Demo Center" href="/">
+    <header aria-label="Demo Center" className="dx-bar">
+      <Link aria-label="Didit Demo Center" className="dx-home" href="/">
         <img
           alt="Didit"
           className="dx-logo"
-          src="/brand/didit-lockup-colour.png"
+          src="/logos/primary-horizontal-light.svg"
         />
+        <span aria-hidden className="dx-sep" />
+        <span>Demo Center</span>
       </Link>
-      <span aria-hidden className="dx-sep" />
-      <Link className="dx-center" href="/">
-        Demo Center
-      </Link>
-      <div ref={menuRef} className="dx-switch">
+      <div ref={appsRef} className="dx-switch">
         <button
-          aria-expanded={menu}
-          aria-haspopup="menu"
+          aria-expanded={menu === "apps"}
+          aria-label={`Switch industry demo, current demo: ${demo.brand.name}`}
+          className="dx-switch-button"
           type="button"
-          onClick={() => setMenu((open) => !open)}
+          onClick={() => setMenu(menu === "apps" ? null : "apps")}
         >
-          <span className="dx-bm" style={{ background: demo.brand.mark }}>
-            {demo.brand.initial}
-          </span>
-          {demo.brand.name} <em>{demo.industry}</em>
-          <ChevronDown aria-hidden size={14} />
+          <span>{demo.industry}</span>
+          <ChevronDown aria-hidden size={15} />
+          <Ellipsis aria-hidden size={20} />
         </button>
-        {menu ? (
-          <nav aria-label="Demos" className="dx-menu">
+        {menu === "apps" && (
+          <nav aria-label="Industry demos" className="dx-menu">
+            <Link href="/#demos" onClick={() => setMenu(null)}>
+              <ArrowLeft aria-hidden size={16} /> All industry demos
+            </Link>
             {DEMOS.map((item) => (
               <Link
                 key={item.id}
                 aria-current={item.id === demo.id ? "page" : undefined}
                 href={item.route}
-                onClick={() => setMenu(false)}
+                onClick={() => setMenu(null)}
               >
                 <span className="dx-bm" style={{ background: item.brand.mark }}>
                   {item.brand.initial}
@@ -105,94 +136,53 @@ export function DemoBar({
                 <em>{item.industry}</em>
               </Link>
             ))}
+            <button
+              className="dx-reset-menu"
+              type="button"
+              onClick={() => {
+                setMenu(null);
+                onRestart();
+              }}
+            >
+              <RotateCcw aria-hidden size={16} /> Restart the demo
+            </button>
           </nav>
-        ) : null}
+        )}
       </div>
       <nav aria-label="Demo steps" className="dx-steps">
-        <span className="dx-track">
-          {STEPS.map((item, index) => {
-            const on = item.id === step;
-            const finished = !on && done.has(item.id);
-
-            return (
-              <button
-                key={item.id}
-                aria-current={on ? "step" : undefined}
-                className={`dx-step${on ? " is-on" : ""}${finished ? " is-done" : ""}`}
-                type="button"
-                onClick={() => onStep(item.id)}
-              >
-                <span className="n">
-                  {finished ? (
-                    <Check aria-hidden size={11} strokeWidth={3} />
-                  ) : (
-                    index + 1
-                  )}
-                </span>
-                <span className="l">{item.label}</span>
-              </button>
-            );
-          })}
-        </span>
+        <div className="dx-track">{stepButtons()}</div>
       </nav>
-      {/* A phone has room for the current step only; it opens the other four. */}
       <div ref={stepsRef} className="dx-steps-phone">
         <button
-          aria-expanded={stepsMenu}
+          aria-expanded={menu === "steps"}
           aria-haspopup="menu"
-          aria-label={`Step ${index + 1} of 5: ${STEPS[index].label}. Show the steps`}
-          className="dx-step is-on"
+          aria-label={`Step ${index + 1} of ${STEPS.length}: ${STEPS[index].label}. Show the steps`}
+          className="dx-current"
           type="button"
-          onClick={() => setStepsMenu((open) => !open)}
+          onClick={() => setMenu(menu === "steps" ? null : "steps")}
         >
-          <span className="n">{index + 1}</span>
-          {STEPS[index].label}
+          <span className="n">{index + 1}</span> {STEPS[index].label}
+          <ChevronDown aria-hidden size={14} />
         </button>
-        {stepsMenu ? (
+        {menu === "steps" && (
           <div aria-label="Demo steps" className="dx-menu" role="menu">
-            {STEPS.map((item, number) => (
-              <button
-                key={item.id}
-                role="menuitem"
-                type="button"
-                onClick={() => {
-                  setStepsMenu(false);
-                  onStep(item.id);
-                }}
-              >
-                <span
-                  className={`n${item.id === step ? " is-on" : done.has(item.id) ? " is-done" : ""}`}
-                >
-                  {item.id !== step && done.has(item.id) ? (
-                    <Check aria-hidden size={12} />
-                  ) : (
-                    number + 1
-                  )}
-                </span>
-                {item.label}
-              </button>
-            ))}
+            {stepButtons(true)}
           </div>
-        ) : null}
+        )}
       </div>
       <div className="dx-r">
-        <span className="dd-status dd-status-warning">Sandbox</span>
-        <button
-          className="dd-btn dd-btn-secondary dd-btn-sm"
-          type="button"
-          onClick={onConsole}
-        >
-          <DiditRing />
-          Console view
-        </button>
+        <span className="dx-sandbox">Sandbox</span>
         <button
           aria-label="Restart the demo"
-          className="dd-btn dd-btn-ghost dd-btn-sm dd-btn-icon"
+          className="dx-refresh"
           title="Restart the demo"
           type="button"
           onClick={onRestart}
         >
-          <RotateCw aria-hidden size={16} />
+          <RotateCcw aria-hidden size={17} />
+        </button>
+        <button className="dx-console" type="button" onClick={onConsole}>
+          <PanelsTopLeft aria-hidden size={16} /> Console view
         </button>
       </div>
     </header>

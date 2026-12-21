@@ -32,6 +32,17 @@ function Layer({
   children: React.ReactNode;
   className: string;
 }) {
+  const dialog = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+
+    dialog.current?.focus({ preventScroll: true });
+
+    return () => {
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, []);
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -46,10 +57,12 @@ function Layer({
     <div className="ap-layer">
       <div aria-hidden className="ap-scrim" onMouseDown={onClose} />
       <div
+        ref={dialog}
         aria-label={label}
         aria-modal="true"
         className={`ap-modal ${className}`}
         role="dialog"
+        tabIndex={-1}
       >
         <button
           aria-label="Close"
@@ -181,6 +194,7 @@ export function SignUpModal({
           onEmailStart(email.trim(), dob).then(setCodeSent);
         }}
       >
+        <span className="ap-form-kicker">Aurora Play account</span>
         <h2>Create your account</h2>
         <p>
           {authEnabled

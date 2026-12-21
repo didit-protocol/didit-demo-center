@@ -32,6 +32,7 @@ export interface DemoStep {
 }
 
 interface Base {
+  preview: [WebsiteScene, ...WebsiteScene[]];
   /** The route segment: /product-demos/<id>. */
   id: string;
   /** The id this demo had in the old catalogue (`/?demo=<legacyId>`). */
@@ -58,13 +59,25 @@ interface Base {
   docsPath: string;
 }
 
-export interface VerificationPreview {
-  /** The first screen of the verification modal for this workflow. */
-  title: string;
-  body: string;
-  duration: string;
-  items: { title: string; detail: string }[];
-}
+/** Original artwork synced by scripts/sync-demo-media.mjs. */
+export type WebsiteScene =
+  | "age-estimation"
+  | "age-verification"
+  | "aml-screening"
+  | "biometric-2fa"
+  | "biometric-authentication"
+  | "bot-protection"
+  | "business-verification"
+  | "device-ip-analysis"
+  | "face-search-1ton"
+  | "full-kyc-onboarding"
+  | "liveness"
+  | "phone-verification"
+  | "proof-of-address"
+  | "questionnaires"
+  | "shareholders-and-ubos"
+  | "transaction-monitoring"
+  | "wallet-screening";
 
 export interface LiveDemo extends Base {
   mode: "live";
@@ -77,7 +90,6 @@ export interface LiveDemo extends Base {
   time: { short: string; long: string };
   /** What the decision's main check is called in the feed: "Liveness". */
   check: string;
-  preview: VerificationPreview;
   /** The session needs a reference portrait (`portrait_image`). */
   requiresPortrait?: boolean;
 }
@@ -144,12 +156,24 @@ export const AVAILABILITY_LABEL: Record<
 export const EXAMPLE_WORKFLOW_ID = "5c2e8f1a-7b3d-4e9a-a6c1-2f8d9b0e4a71";
 
 /** The session call behind a live demo, as a curl command. */
-export function sessionCurl(api: string): string[] {
+export function sessionCurl(api: string, requiresPortrait = false): string[] {
+  const payload = JSON.stringify(
+    {
+      workflow_id: EXAMPLE_WORKFLOW_ID,
+      vendor_data: "demo-visitor",
+      ...(requiresPortrait
+        ? { portrait_image: "<base64-encoded portrait>" }
+        : {}),
+    },
+    null,
+    2,
+  );
+
   return [
     `curl -X POST ${api}/v3/session/ \\`,
     ' -H "x-api-key: $DIDIT_API_KEY" \\',
     ' -H "Content-Type: application/json" \\',
-    ` -d '{ "workflow_id": "${EXAMPLE_WORKFLOW_ID}", "vendor_data": "demo-visitor" }'`,
+    ` -d '${payload}'`,
   ];
 }
 

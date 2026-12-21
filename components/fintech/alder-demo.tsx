@@ -518,18 +518,7 @@ export function AlderDemo() {
 
   const callouts: CalloutSpec[] = [];
 
-  if (!state && didit.device) {
-    callouts.push({
-      id: "signup-device",
-      anchor: "passkey",
-      tone: "sig",
-      side: "right",
-      title: `${didit.device.browser} on ${didit.device.os}`,
-    });
-  } else if (
-    modal === "stepup" &&
-    stepUpItem?.record?.status === "AWAITING_USER"
-  ) {
+  if (modal === "stepup" && stepUpItem?.record?.status === "AWAITING_USER") {
     const hit = stepUpItem.record.ruleHits.find((rule) => rule.statusTarget);
 
     const askPasskey = authOn && !state?.stepUp?.passkey;
@@ -538,7 +527,6 @@ export function AlderDemo() {
       id: "rule",
       anchor: "stepup",
       tone: askPasskey ? "auth" : "hold",
-      side: "left",
       title: askPasskey
         ? "Step-up on a new payee · passkey, then a selfie"
         : `${hit ? `Rule hit: ${ruleName(hit.title)}` : "Step-up on a new payee"} · ${authOn ? "passkey ✓, now a selfie" : "a selfie"}`,
@@ -548,7 +536,6 @@ export function AlderDemo() {
       id: "blocked",
       anchor: "blocked",
       tone: "stop",
-      side: "left",
       title: "No passkey, no access",
     });
   } else if (!modal && view === "home" && approved && state?.seeded) {
@@ -556,7 +543,6 @@ export function AlderDemo() {
       id: "monitored",
       anchor: "balance",
       tone: "txn",
-      side: "right",
       title: "Every payment, scored live",
     });
   }

@@ -49,18 +49,28 @@ export function Sparkline({
 
 /** The portfolio line on a phone. */
 export function AreaLine({ symbol }: { symbol: string }) {
+  const gradient = React.useId().replace(/:/g, "");
+  const points = sparkline(symbol, 3, 24)
+    .map((value, index, all) => {
+      const min = Math.min(...all);
+      const span = Math.max(...all) - min || 1;
+
+      return `${((index / (all.length - 1)) * 360).toFixed(1)},${(104 - ((value - min) / span) * 98).toFixed(1)}`;
+    })
+    .join(" ");
+
   return (
     <svg aria-hidden preserveAspectRatio="none" viewBox="0 0 360 110">
+      <defs>
+        <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor={UP} stopOpacity=".25" />
+          <stop offset="100%" stopColor={UP} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon fill={`url(#${gradient})`} points={`0,110 ${points} 360,110`} />
       <polyline
         fill="none"
-        points={sparkline(symbol, 3, 24)
-          .map((value, index, all) => {
-            const min = Math.min(...all);
-            const span = Math.max(...all) - min || 1;
-
-            return `${((index / (all.length - 1)) * 360).toFixed(1)},${(104 - ((value - min) / span) * 98).toFixed(1)}`;
-          })
-          .join(" ")}
+        points={points}
         stroke={UP}
         strokeLinejoin="round"
         strokeWidth="2"
@@ -105,7 +115,7 @@ export function CandleChart() {
           <text
             fill="#56677A"
             fontFamily="var(--font-ks-mono), monospace"
-            fontSize="12"
+            fontSize="15"
             x={width - axis + 10}
             y={y(price) + 4}
           >

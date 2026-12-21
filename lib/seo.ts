@@ -32,9 +32,16 @@ export interface IndexablePage {
 export const HUB_AND_INDUSTRY_DEMOS = {
   hub: {
     path: "/",
-    title: "Didit Demo Center: four real products, Didit inside each one",
+    title: "Didit Demo Center | Identity verification and fraud prevention",
     description:
-      "A casino, a bank, a marketplace and a crypto exchange running Didit end to end: sign-up, verification, transactions and fraud, live on the sandbox.",
+      "Try Didit identity verification, age estimation and bank checks. Explore live demos, sample decisions and four complete industry experiences.",
+  },
+  selfie: {
+    path: "/try-age-estimation",
+    title: "How old do you look? | Didit Age Estimation",
+    description:
+      "Try Didit Age Estimation with one selfie. See an estimated age in years without an account or ID, or view a sample result without using your camera.",
+    docs: docs("core-technology/age-estimation/overview"),
   },
   fintech: {
     path: "/fintech",

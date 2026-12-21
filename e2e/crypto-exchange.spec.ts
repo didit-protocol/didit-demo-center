@@ -44,10 +44,13 @@ const action = (page: Page, name: string) =>
     .filter({ visible: true })
     .first();
 
-/** The console view: the Demo Center bar on a computer, Kestrel's top bar on a phone. */
+/** The console is available in the header or the folded mobile feed. */
 async function openConsoleView(page: Page) {
   await page
-    .getByRole("button", { name: "Console view", exact: true })
+    .getByRole("button", {
+      name: isPhone(page) ? "Console" : "Console view",
+      exact: true,
+    })
     .filter({ visible: true })
     .click();
   const consoleView = page.getByTestId("console-view");
@@ -93,6 +96,8 @@ test("sign-up, signals from the first load, and the KYC before the first deposit
   await expect(
     live(page).getByText(/New device fingerprinted|Known device/),
   ).toBeVisible();
+  if (isPhone(page))
+    await live(page).getByRole("button", { name: "Fold the feed" }).click();
   // Without a publishable key there is no Didit sign-up in the card.
   await expect(
     page.getByRole("button", { name: "Create a passkey" }),
@@ -415,8 +420,10 @@ test("an open KYC session after a reload: the banner, the feed's person and the 
   await openFeed(page);
   await expect(live(page)).toContainText("avery.quinn@example.com");
   await expect(live(page)).not.toContainText("No one signed in yet");
+  if (isPhone(page))
+    await live(page).getByRole("button", { name: "Fold the feed" }).click();
 
-  // Opened from the top bar, the phone's too: the session is in progress, never missing.
+  // The session is in progress in both layouts.
   const consoleView = await openConsoleView(page);
 
   await consoleView.getByRole("tab", { name: "Verification" }).click();

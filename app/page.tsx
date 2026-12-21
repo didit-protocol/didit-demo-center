@@ -1,7 +1,6 @@
 import { Metadata } from "next";
 import { permanentRedirect, redirect } from "next/navigation";
 
-import "@/styles/demos/live.css";
 import "@/styles/demos/hub.css";
 import "@/styles/demos/product-demos.css";
 

@@ -1,10 +1,11 @@
 import type { Page, Route } from "@playwright/test";
 
-import fs from "node:fs";
 import path from "node:path";
 
 import { toAccountView } from "../lib/crypto-exchange/onboarding";
 import { toTransactionView } from "../lib/crypto-exchange/transactions";
+
+import { readRecording } from "./read-recording";
 
 /**
  * The Didit side of /crypto-exchange (Kestrel) for the E2E suite.
@@ -40,9 +41,7 @@ const VERIFY = STAGING
   : "https://verify.didit.me";
 
 export function raw(name: string): Record<string, unknown> {
-  return JSON.parse(
-    fs.readFileSync(path.join(FIXTURES, `${name}.json`), "utf8"),
-  );
+  return readRecording(FIXTURES, name, VERIFY);
 }
 
 export const USER_ID = String(raw("withdrawal-own-wallet").vendor_data);
@@ -98,6 +97,9 @@ function standInPage(title: string, sessionId: string) {
 <button id="complete" style="height:44px;padding:0 22px;border:0;border-radius:999px;background:#2567ff;color:#fff;font-size:14px;cursor:pointer">Complete</button>
 </div>
 <script>
+// The desktop SDK keeps the frame hidden until the hosted flow reports its layout.
+parent.postMessage({ type: "didit:layout", data: { kind: "handoff", contentHeight: 660 } }, "*");
+parent.postMessage({ type: "didit:ready" }, "*");
 document.getElementById("complete").onclick = function () {
   parent.postMessage({ type: "didit:completed", data: { sessionId: "${sessionId}", status: "Approved" } }, "*");
 };

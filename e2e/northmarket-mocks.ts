@@ -1,12 +1,13 @@
 import type { Page, Route } from "@playwright/test";
 
-import fs from "node:fs";
 import path from "node:path";
 
 import {
   summarizeKyb,
   summarizeTransaction,
 } from "../lib/marketplace/summaries";
+
+import { readRecording } from "./read-recording";
 
 /**
  * The Didit side of /marketplace (Northmarket) for the E2E suite.
@@ -43,9 +44,7 @@ const KYB_SESSION = "6f1c9b8e-2a4d-4f3b-9c1e-7d5a8b0e4c21";
 type Json = Record<string, unknown>;
 
 function recording(name: string): Json {
-  return JSON.parse(
-    fs.readFileSync(path.join(FIXTURES, `${name}.json`), "utf8"),
-  );
+  return readRecording(FIXTURES, name, VERIFY);
 }
 
 /** The documented KYB decision, as Ruiz Vintage SL with its two owners. */
@@ -108,6 +107,9 @@ function standInPage(title: string) {
 <button id="complete" style="height:44px;padding:0 22px;border:0;border-radius:999px;background:#2567ff;color:#fff;font-size:14px;cursor:pointer">Complete</button>
 </div>
 <script>
+// The desktop SDK keeps the frame hidden until the hosted flow reports its layout.
+parent.postMessage({ type: "didit:layout", data: { kind: "handoff", contentHeight: 660 } }, "*");
+parent.postMessage({ type: "didit:ready" }, "*");
 document.getElementById("complete").onclick = function () {
   parent.postMessage({ type: "didit:completed", data: { status: "Approved" } }, "*");
 };
