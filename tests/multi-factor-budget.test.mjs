@@ -15,8 +15,11 @@ const { startSession } = await import("../lib/product-demos/server.ts");
 const { createCatalogueSession } = await import("../lib/didit/catalogue.ts");
 const { getProductDemo } = await import("../lib/product-demos/demos.ts");
 const { DEMOS } = await import("../lib/demos.ts");
+const { ACCS_ESTIMATION_WORKFLOW_ID, ACCS_VERIFICATION_WORKFLOW_ID } = await import("../lib/accs-workflows.ts");
+const { IBETA_WORKFLOW_ID } = await import("../lib/ibeta-workflow.ts");
 
-const OTHER = "fd4b5757-478f-426f-8cc0-787ed5ea70c6";
+const SESSION = "fd4b5757-478f-426f-8cc0-787ed5ea70c6";
+const OTHER = DEMOS.find((entry) => entry.workflowId && entry.workflowId !== WORKFLOW).workflowId;
 const SENTENCE = "The session could not be created.";
 
 /** Didit with `started` sessions today: pages the list as the API does and creates sessions. */
@@ -32,14 +35,14 @@ function fakeDidit(started, list) {
       if (init.method === "POST") {
         started += 1;
 
-        return Response.json({ session_id: OTHER, url: "https://verify.test/x" }, { status: 201 });
+        return Response.json({ session_id: SESSION, url: "https://verify.test/x" }, { status: 201 });
       }
       if (list) return list();
       const offset = Number(searchParams.get("offset"));
 
       return Response.json({
         count: Math.min(started, 100),
-        results: started > offset ? [{ session_id: OTHER }] : [],
+        results: started > offset ? [{ session_id: SESSION }] : [],
       });
     },
   };
@@ -125,9 +128,37 @@ test("when today's sessions cannot be read, the start is refused", async () => {
   }
 });
 
-test("another spelling of the workflow id is still the multi-factor workflow", async () => {
-  for (const id of [WORKFLOW.toUpperCase(), WORKFLOW.replaceAll("-", ""), `{${WORKFLOW}}`, `urn:uuid:${WORKFLOW}`, [WORKFLOW]])
-    assert.equal((await viaCatalogue(fakeDidit(20).env, id)).status, 429, String(id));
+test("the workflow's id in capitals meets the same limit", async () => {
+  assert.equal((await viaCatalogue(fakeDidit(20).env, WORKFLOW.toUpperCase())).status, 429);
+});
+
+test("an id no page of the site starts is refused before Didit is asked", async () => {
+  // The API reads every one of the first six as this workflow; the last could be a version's own id.
+  const ids = [
+    `uuid:${WORKFLOW}`,
+    `urn:uuid:${WORKFLOW}`,
+    `{${WORKFLOW}}`,
+    WORKFLOW.replaceAll("-", ""),
+    WORKFLOW.replace("4", "\uff14"),
+    [WORKFLOW],
+    SESSION,
+  ];
+
+  for (const id of ids) {
+    const api = fakeDidit(0);
+    const answer = await viaCatalogue(api.env, id);
+
+    assert.equal(answer.status, 400, String(id));
+    assert.deepEqual(answer.body, { error: "Invalid workflow_id." });
+    assert.equal(api.calls.length, 0, String(id));
+  }
+});
+
+test("every workflow a page starts through /api/verification is accepted", async () => {
+  const listed = DEMOS.map((entry) => entry.workflowId).filter((id) => id && id !== WORKFLOW);
+
+  for (const id of [...listed, ACCS_ESTIMATION_WORKFLOW_ID, ACCS_VERIFICATION_WORKFLOW_ID, IBETA_WORKFLOW_ID])
+    assert.equal((await viaCatalogue(fakeDidit(0).env, id)).status, 200, id);
 });
 
 test("every other workflow starts without a count", async () => {

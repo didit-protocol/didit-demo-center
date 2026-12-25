@@ -26,17 +26,6 @@ export function dailyStarts(
   return /^\d{1,6}$/.test(text) ? Number(text) : DEFAULT_DAILY_STARTS;
 }
 
-/** The API reads a workflow id in any spelling of a UUID, so compare the digits only. */
-function isMultiFactor(workflowId: unknown): boolean {
-  const digits = (value: unknown) =>
-    String(value)
-      .toLowerCase()
-      .replace(/^\s*urn:uuid:/, "")
-      .replace(/[^0-9a-f]/g, "");
-
-  return digits(workflowId) === digits(MULTI_FACTOR_WORKFLOW_ID);
-}
-
 /** Why the start is refused; the visitor reads the sentence the demo already uses for a failed start. */
 export interface BudgetRefusal {
   status: number;
@@ -49,16 +38,19 @@ function refusal(status: number): BudgetRefusal {
 
 /**
  * Null when a session of `workflowId` may start now. Call it right before the
- * session is requested. Every other workflow passes without a call to Didit.
+ * session is requested, with an id from this site's own lists: the API starts
+ * the same workflow from other spellings and from a version's id too, so an id
+ * the browser sent must be looked up first (`catalogueWorkflow`). Every other
+ * workflow passes without a call to Didit.
  * When today's sessions cannot be read the start is refused, so an outage of the
  * count never opens the demo to a script.
  */
 export async function overDailyBudget(
-  workflowId: unknown,
+  workflowId: string | null,
   env?: DiditEnv,
   now = new Date(),
 ): Promise<BudgetRefusal | null> {
-  if (!isMultiFactor(workflowId)) return null;
+  if (workflowId !== MULTI_FACTOR_WORKFLOW_ID) return null;
   const limit = dailyStarts();
 
   if (limit === 0) return refusal(429);
