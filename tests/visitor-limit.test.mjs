@@ -160,7 +160,7 @@ test("an open business verification is resumed at the limit, a new one is refuse
 });
 
 test("a bank check that may not start here uses up no start", async () => {
-  const env = { base: "https://api.test", key: "k", fetch: async () => Response.json({}, { status: 503 }) };
+  const env = { apiBase: "https://api.test", apiKey: "k", fetch: async () => Response.json({}, { status: 503 }) };
   const answer = await createBankSession("https://demos.didit.me", "w", "v", env, () => "id", () => assert.fail("counted"));
 
   assert.ok(answer.status >= 400 && answer.status !== 429);

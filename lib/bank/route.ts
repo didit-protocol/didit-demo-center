@@ -7,14 +7,15 @@ import { createHash } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
+import { currentVisitor } from "../didit/auth.ts";
+import { apiKey, diditUrls } from "../didit/config.ts";
+
 import {
   newVisitor,
   readVisitor,
   VISITOR_COOKIE,
   visitorCookieValue,
 } from "./visitor.ts";
-import { currentVisitor } from "../didit/auth.ts";
-import { apiKey, diditUrls } from "../didit/config.ts";
 
 export const SITE_ORIGIN = diditUrls.site;
 
@@ -37,7 +38,10 @@ export async function visitorOf(
 
   if (user) {
     return {
-      id: createHash("sha256").update(`bank-user:${user.userId}`).digest("hex").slice(0, 32),
+      id: createHash("sha256")
+        .update(`bank-user:${user.userId}`)
+        .digest("hex")
+        .slice(0, 32),
       issue: null,
     };
   }

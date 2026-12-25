@@ -22,11 +22,7 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string }> };
 
-function reply(
-  body: unknown,
-  status = 200,
-  headers?: Record<string, string>,
-) {
+function reply(body: unknown, status = 200, headers?: Record<string, string>) {
   return NextResponse.json(body, {
     status,
     headers: { "Cache-Control": "no-store", ...headers },

@@ -1,7 +1,12 @@
 import { NextRequest } from "next/server";
 
 import { parseLinkRequest } from "@/lib/bank/config";
-import { bankAnswer, fromThisSite, SITE_ORIGIN, visitorOf } from "@/lib/bank/route";
+import {
+  bankAnswer,
+  fromThisSite,
+  SITE_ORIGIN,
+  visitorOf,
+} from "@/lib/bank/route";
 import { createBankLink } from "@/lib/bank/server";
 import { tooManyStarts } from "@/lib/visitor-limit";
 
