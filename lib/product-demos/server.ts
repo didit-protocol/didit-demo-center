@@ -23,7 +23,6 @@ import {
   diditMessage,
 } from "../didit/server";
 import { apiKey, diditUrls, vendorDataFor } from "../didit/config";
-import { overDailyBudget } from "../multi-factor-budget";
 
 export const VISITOR_COOKIE = "didit-demo-visitor";
 export const VENDOR_PREFIX = "product-demo-";
@@ -98,10 +97,6 @@ export async function startSession(
       };
     portrait = input.portrait.slice(input.portrait.indexOf(",") + 1);
   }
-
-  const refused = await overDailyBudget(demo.workflow, env);
-
-  if (refused) return { status: refused.status, body: { ...refused.body } };
 
   const result = await didit.sessions.create(
     {
