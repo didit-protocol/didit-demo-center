@@ -1,0 +1,79 @@
+
+.didit-demo-footer {
+  --heading:#1a1a1a; --text:#333; --subtle:#6b6b6b; --faint:#757575;
+  --accent:#2567ff; --success-dot:#34c759; --ln-col:1400px;
+  --ln-pad:clamp(16px,4vw,40px); --ln-frame-gap:16px;
+  background:#fff; color:var(--text); font-family:var(--font-didit),system-ui,sans-serif;
+  letter-spacing:normal; text-align:left;
+}
+.didit-demo-footer *, .didit-demo-footer *::before, .didit-demo-footer *::after {box-sizing:border-box}
+.didit-demo-footer :where(p) {margin:0}
+.didit-demo-footer :where(a) {text-decoration:none;color:inherit}
+.didit-demo-footer :where(img,svg) {display:block;max-width:100%}
+.didit-demo-footer .ln-wrap {width:100%;max-width:calc(var(--ln-col) + 2*var(--ln-pad));margin-inline:auto;padding-inline:var(--ln-pad)}
+.didit-demo-footer .ln-link {display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:500}
+.didit-demo-footer .ln-arr {width:16px;height:10px;flex:none;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.didit-demo-footer .ln-arr-shaft {transform-box:fill-box;transform-origin:right center;scale:0 1;opacity:0}
+.didit-demo-footer a:hover .ln-arr-shaft {scale:.8 1;opacity:1}
+.didit-demo-footer .nv-tag {display:inline-block;margin-left:4px;padding:0 5px;border-radius:20px;font-style:normal;font-size:10px;line-height:16px;color:#2457c5;background:#eaf1ff;vertical-align:1px}
+.didit-demo-footer .nv-tag[data-k="hot"] {color:#9a4706;background:#fdf1e6}
+.didit-demo-footer a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+
+
+.didit-demo-footer .ft{padding-top:clamp(56px,7vw,88px);color:var(--subtle);font-size:14px;line-height:22px}
+.didit-demo-footer .ft-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,3fr);gap:48px}
+.didit-demo-footer .ft-brand img{height:24px;width:auto}
+.didit-demo-footer .ft-close{margin-top:16px;font-size:17px;line-height:24px;font-weight:500;letter-spacing:-.01em;color:var(--heading)}
+.didit-demo-footer .ft-certs{margin-top:16px;font-size:13px;line-height:20px;color:var(--faint);max-width:34ch}
+.didit-demo-footer .ft-certs a{color:inherit;text-decoration:underline;text-decoration-color:rgb(16 24 40/.2);text-underline-offset:.2em}@media (hover:hover) and (pointer:fine){.didit-demo-footer .ft-certs a:hover{color:var(--heading);text-decoration-color:currentColor}}
+.didit-demo-footer .ft-para{margin-top:12px;max-width:36ch}.didit-demo-footer .ft-para .ln-link{font-size:14px;white-space:nowrap}
+.didit-demo-footer .ft-meta{margin-top:16px}.didit-demo-footer .ft-meta a{color:var(--heading)}
+.didit-demo-footer .ft-proofs{margin-top:20px;display:flex;flex-direction:column;align-items:start;gap:14px}
+.didit-demo-footer .ft-g2{display:inline-grid;grid-template-columns:48px auto;column-gap:12px;align-items:center;color:var(--subtle)}
+.didit-demo-footer .ft-g2>:first-child{grid-row:1/3;width:32px;height:32px;justify-self:center}
+.didit-demo-footer .ft-g2>.ft-nist{width:48px;height:auto;color:var(--heading)}
+.didit-demo-footer .ft-g2 em{font-style:normal;font-size:13px;line-height:18px;color:var(--text)}.didit-demo-footer .ft-g2 span{display:flex;align-items:center;gap:8px}
+.didit-demo-footer .ft-g2 b{font-size:17px;line-height:20px;font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+.didit-demo-footer .ft-g2 small{font-size:13px;line-height:18px;transition:color .2s ease}
+/* five stars from one mask; the fill stops at 4.9 / 5 */
+.didit-demo-footer .ft-stars{width:80px;height:14px;background:linear-gradient(90deg,#ff492c 98%,rgb(10 42 102/.14) 0);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath d='M7 1.6l1.6 3.3 3.6.5-2.6 2.5.6 3.6L7 9.8l-3.2 1.7.6-3.6L1.8 5.4l3.6-.5z' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0/16px 14px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath d='M7 1.6l1.6 3.3 3.6.5-2.6 2.5.6 3.6L7 9.8l-3.2 1.7.6-3.6L1.8 5.4l3.6-.5z' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0/16px 14px repeat-x}
+@media (hover:hover) and (pointer:fine){.didit-demo-footer .ft-g2:hover small{color:var(--accent)}}
+
+.didit-demo-footer .ft-cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px}
+.didit-demo-footer .ft-cols p{font-size:13px;color:var(--faint);margin-bottom:10px}
+.didit-demo-footer .ft-cols a{display:block;padding:5px 0;color:var(--text);transition:color .2s ease}
+.didit-demo-footer .ft-bot{position:relative;margin-top:clamp(48px,6vw,72px)}
+.didit-demo-footer .ft-bot::before{content:"";position:absolute;top:0;left:50%;translate:-50% 0;width:min(calc(var(--ln-col) + 2*var(--ln-frame-gap)),calc(100% - 2*var(--ln-pad) + 2*var(--ln-frame-gap)));height:1px;background:rgb(10 42 102/.09)}
+.didit-demo-footer .ft-bot-in{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding-block:22px 28px;font-size:13px}
+.didit-demo-footer .ft-status{display:inline-flex;align-items:center;gap:8px;color:var(--text)}.didit-demo-footer .ft-status i{width:7px;height:7px;border-radius:50%;background:var(--success-dot)}
+.didit-demo-footer .ft-legal,.didit-demo-footer .ft-social{display:flex;flex-wrap:wrap;gap:6px 18px}.didit-demo-footer .ft-social{margin-left:auto}
+.didit-demo-footer .ft-legal a,.didit-demo-footer .ft-social a{color:var(--subtle);transition:color .2s ease}
+@media (hover:hover) and (pointer:fine){.didit-demo-footer .ft-cols a:hover,.didit-demo-footer .ft-legal a:hover,.didit-demo-footer .ft-social a:hover{color:var(--accent)}}
+@media (max-width:1023px){.didit-demo-footer .ft-top{grid-template-columns:minmax(0,1fr)}.didit-demo-footer .ft-cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.didit-demo-footer .ft-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.didit-demo-footer .ft-social{margin-left:0}}
+
+.didit-demo-footer .ft-cols button { display:none }
+.didit-demo-footer .ft-all {display:contents}
+.didit-demo-footer .ft-all-sum {list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;line-height:22px;font-weight:400;color:var(--subtle)}
+.didit-demo-footer .ft-all-sum::-webkit-details-marker {display:none}
+.didit-demo-footer .ft-all-sum svg {width:10px;height:6px;fill:none;stroke:currentColor;stroke-width:1.5}
+.didit-demo-footer .ft-all[open] .ft-all-sum svg {rotate:180deg}
+.didit-demo-footer .ft-all-panel {flex-basis:100%;width:100%;padding:16px 0 8px;border-top:1px solid rgb(10 42 102/.09);margin-top:8px}
+.didit-demo-footer .ft-all-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:24px}
+.didit-demo-footer .ft-all-col p {font-size:12px;line-height:18px;font-weight:500;color:var(--faint);margin-bottom:8px}
+.didit-demo-footer .ft-all-col a {display:block;padding:3px 0;font-size:13px;line-height:19px;color:var(--subtle)}
+.didit-demo-footer .ft-all-col a:hover, .didit-demo-footer .ft-all-sum:hover {color:var(--accent)}
+@media (max-width:640px) {
+  .didit-demo-footer .ft-cols {grid-template-columns:minmax(0,1fr);gap:0}
+  .didit-demo-footer .ft-cols > div {border-bottom:1px solid rgb(16 24 40/.08)}
+  .didit-demo-footer .ft-cols > div > p {display:none}
+  .didit-demo-footer .ft-cols > div > button {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;width:100%;padding:0;border:0;background:none;color:var(--heading);font:inherit;font-size:16px;line-height:24px;text-align:left;cursor:pointer}
+  .didit-demo-footer .ft-cols > div > button::after {content:"";flex:none;width:8px;height:8px;margin-right:4px;border-right:1.5px solid var(--subtle);border-bottom:1.5px solid var(--subtle);rotate:45deg;translate:0 -2px;transition:rotate .2s ease-out,translate .2s ease-out}
+  .didit-demo-footer .ft-cols > .open > button::after {rotate:225deg;translate:0 2px}
+  .didit-demo-footer .ft-cols > div:not(.open) > a {display:none}
+  .didit-demo-footer .ft-cols > div > a {padding:9px 0;font-size:16px;line-height:24px}
+  .didit-demo-footer .ft-cols > .open {padding-bottom:12px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .didit-demo-footer .ft-cols button::after {transition:none}
+}
