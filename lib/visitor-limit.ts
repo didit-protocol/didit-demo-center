@@ -3,10 +3,9 @@ import { NextResponse } from "next/server";
 import { clientAddress } from "./client-address.ts";
 
 /**
- * How often one visitor address may start something Didit bills for. The counts
- * live in this server's memory, so every running copy of the site counts on its
- * own: this stops one address from looping over a route, and it is not an exact
- * quota. The numbers leave room for an office or an event behind one address.
+ * How often one visitor address may start a demo that runs a real check. The
+ * counts live in this server's memory. The numbers leave room for an office or
+ * an event behind one address.
  */
 interface Window {
   ms: number;

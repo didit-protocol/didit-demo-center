@@ -1,4 +1,4 @@
-// How often one visitor address may start something Didit bills for.
+// How often one visitor address may start a demo that runs a real check.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, globSync } from "node:fs";
