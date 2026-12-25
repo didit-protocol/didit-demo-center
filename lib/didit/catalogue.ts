@@ -123,6 +123,10 @@ export async function createCatalogueSession(
     };
   }
 
+  const refused = await overDailyBudget(input.workflow_id, env);
+
+  if (refused) return { status: refused.status, body: { ...refused.body } };
+
   const result = await callDidit<Record<string, unknown>>(
     "POST",
     "/v3/session/",
