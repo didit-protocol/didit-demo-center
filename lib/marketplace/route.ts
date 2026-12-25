@@ -155,7 +155,7 @@ export function respond(
 ): NextResponse {
   const response = NextResponse.json(reply.body, {
     status: reply.status,
-    headers: { "Cache-Control": "no-store, max-age=0" },
+    headers: { "Cache-Control": "no-store, max-age=0", ...reply.headers },
   });
 
   if (reply.state === undefined || !env.apiKey) return response;

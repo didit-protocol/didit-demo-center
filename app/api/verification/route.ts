@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createCatalogueSession } from "@/lib/didit/catalogue";
-import { tooManyStarts } from "@/lib/visitor-limit";
+import { startLimit } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -19,24 +19,30 @@ export const dynamic = "force-dynamic";
  * app actually did.
  */
 
-function withNoStore(data: Record<string, unknown>, status: number) {
+function withNoStore(
+  data: Record<string, unknown>,
+  status: number,
+  headers?: Record<string, string>,
+) {
   return NextResponse.json(data, {
     status,
     headers: {
       "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
       Pragma: "no-cache",
       Expires: "0",
+      ...headers,
     },
   });
 }
 
 export async function POST(request: NextRequest) {
-  const limited = tooManyStarts(request);
-
-  if (limited) return limited;
-
   const body = await request.json().catch(() => null);
-  const answer = await createCatalogueSession(body);
+  const answer = await createCatalogueSession(
+    body,
+    undefined,
+    undefined,
+    startLimit(request),
+  );
 
-  return withNoStore(answer.body, answer.status);
+  return withNoStore(answer.body, answer.status, answer.headers);
 }

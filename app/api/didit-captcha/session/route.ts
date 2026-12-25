@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createCaptchaSession } from "@/lib/didit/catalogue";
-import { tooManyStarts } from "@/lib/visitor-limit";
+import { startLimit } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -18,12 +18,16 @@ function withNoStore<T>(data: T, init?: ResponseInit) {
 }
 
 export async function POST(req: NextRequest) {
-  const limited = tooManyStarts(req);
-
-  if (limited) return limited;
-
   const body = await req.json().catch(() => null);
-  const answer = await createCaptchaSession(body);
+  const answer = await createCaptchaSession(
+    body,
+    undefined,
+    undefined,
+    startLimit(req),
+  );
 
-  return withNoStore(answer.body, { status: answer.status });
+  return withNoStore(answer.body, {
+    status: answer.status,
+    headers: answer.headers,
+  });
 }

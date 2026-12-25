@@ -18,6 +18,7 @@ import type { ConsoleTarget } from "./console-links.ts";
 import type { MarketWorkflows } from "./config.ts";
 import type { MarketState, SellerRecord } from "./state.ts";
 import type { KybSummary, TransactionSummary } from "./summaries.ts";
+import type { Admit } from "../visitor-limit.ts";
 
 import { apiPath, callDidit } from "../didit/server.ts";
 
@@ -63,6 +64,8 @@ export interface MarketEnv {
 export interface Reply {
   status: number;
   body: unknown;
+  /** Extra response headers, such as `Retry-After`. */
+  headers?: Record<string, string>;
   /** Omitted: keep the cookie. `null`: clear it. A state: write it. */
   state?: MarketState | null;
 }
@@ -586,7 +589,12 @@ export async function handleStartKyb(
   env: MarketEnv,
   state: MarketState | null,
   sellerId: string,
-  options: { origin: string | null; fallbackOrigin: string; language: string },
+  options: {
+    origin: string | null;
+    fallbackOrigin: string;
+    language: string;
+    admit?: Admit;
+  },
 ): Promise<Reply> {
   const blocked = notLive(env) ?? signedOut(env) ?? kybNotLive(env);
 
@@ -618,6 +626,10 @@ export async function handleStartKyb(
       );
     }
   }
+
+  const refused = options.admit?.();
+
+  if (refused) return refused;
 
   const origin = safeOrigin(options.origin, options.fallbackOrigin);
   const created = await didit(env, "POST", "/v3/session/", {
