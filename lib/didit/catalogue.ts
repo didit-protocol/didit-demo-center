@@ -22,6 +22,8 @@
 
 import { randomUUID } from "node:crypto";
 
+import { overDailyBudget } from "../multi-factor-budget.ts";
+
 import { diditUrls } from "./config.ts";
 import {
   apiPath,

@@ -50,8 +50,8 @@ function refusal(status: number): BudgetRefusal {
 /**
  * Null when a session of `workflowId` may start now. Call it right before the
  * session is requested. Every other workflow passes without a call to Didit.
- * When today's sessions cannot be read the start is refused: the reader that
- * fails open is the one a script would wait for.
+ * When today's sessions cannot be read the start is refused, so an outage of the
+ * count never opens the demo to a script.
  */
 export async function overDailyBudget(
   workflowId: unknown,
