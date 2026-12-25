@@ -18,6 +18,7 @@ import type { ConsoleTarget } from "./console-links.ts";
 import type { MarketWorkflows } from "./config.ts";
 import type { MarketState, SellerRecord } from "./state.ts";
 import type { KybSummary, TransactionSummary } from "./summaries.ts";
+import type { Admit } from "../visitor-limit.ts";
 
 import { apiPath, callDidit } from "../didit/server.ts";
 

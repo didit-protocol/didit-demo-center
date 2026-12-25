@@ -12,6 +12,8 @@
 
 import { createHash, randomUUID } from "node:crypto";
 
+import type { Admit } from "../visitor-limit.ts";
+
 import { diditUrls } from "../didit/config.ts";
 import {
   apiPath,
@@ -28,6 +30,8 @@ import { vendorPrefix } from "./visitor.ts";
 export interface Answer {
   status: number;
   body: Record<string, unknown>;
+  /** Extra response headers, such as `Retry-After`. */
+  headers?: Record<string, string>;
 }
 
 type Json = Record<string, unknown>;
