@@ -116,6 +116,7 @@ test("withdrawal presets preserve the amount, asset and selected destination on 
 test("product routes create only published live sessions and return the decision only to their visitor", async (t) => {
   let created;
   let sessionId;
+  let visitors = 0;
   const upstream = t.mock.method(globalThis, "fetch", async (_url, init) => {
     if (init.method === "POST") {
       created = JSON.parse(init.body);
@@ -142,6 +143,10 @@ test("product routes create only published live sessions and return the decision
         const started = await POST(
           new NextRequest(base, {
             method: "POST",
+            // Every start is another visitor: one address may start only so many a minute.
+            headers: {
+              "x-forwarded-for": `9.${(visitors >> 16) & 255}.${(visitors >> 8) & 255}.${visitors++ & 255}`,
+            },
             body: JSON.stringify({
               portrait: "data:image/png;base64,AAAA",
               workflow_id: stranger,
