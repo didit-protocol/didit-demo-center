@@ -22,6 +22,8 @@
 
 import { randomUUID } from "node:crypto";
 
+import { overDailyBudget } from "../multi-factor-budget.ts";
+
 import { diditUrls } from "./config.ts";
 import {
   apiPath,
@@ -122,6 +124,10 @@ export async function createCatalogueSession(
       body: { error: "Callback URL and workflow ID are required" },
     };
   }
+
+  const refused = await overDailyBudget(input.workflow_id, env);
+
+  if (refused) return { status: refused.status, body: { ...refused.body } };
 
   const result = await callDidit<Record<string, unknown>>(
     "POST",
