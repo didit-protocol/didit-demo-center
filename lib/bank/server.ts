@@ -72,8 +72,7 @@ function ibanLast4(account: Json): string | null {
 /** Whether a record's `vendor_data` is this visitor's. */
 function owns(vendorData: unknown, visitor: string | null): boolean {
   return (
-    visitor !== null &&
-    String(vendorData ?? "").startsWith(vendorPrefix(visitor))
+    visitor !== null && String(vendorData ?? "").startsWith(vendorPrefix(visitor))
   );
 }
 
@@ -160,10 +159,7 @@ export async function createBankLink(
 
 /** The money text of one balance or transaction, as Didit formats it. */
 function money(amount: unknown, currency: unknown) {
-  return {
-    amount: str(amount) ?? String(amount ?? ""),
-    currency: str(currency),
-  };
+  return { amount: str(amount) ?? String(amount ?? ""), currency: str(currency) };
 }
 
 async function readAccount(account: Json, env: DiditEnv) {
@@ -230,8 +226,7 @@ export async function readConnection(
       diditMessage(connection, "The connection could not be read."),
     );
   }
-  if (!connection.data)
-    return failure(502, "Didit answered without a connection.");
+  if (!connection.data) return failure(502, "Didit answered without a connection.");
 
   const data = connection.data;
 
@@ -250,7 +245,6 @@ export async function readConnection(
     undefined,
     env,
   );
-
   if (!accountsAnswer.ok) {
     return failure(
       upstream(accountsAnswer.status),
@@ -260,8 +254,7 @@ export async function readConnection(
 
   const accountRows = list(accountsAnswer.data);
 
-  if (!accountRows)
-    return failure(502, "Didit answered with a malformed account list.");
+  if (!accountRows) return failure(502, "Didit answered with a malformed account list.");
 
   const accounts = await Promise.all(
     accountRows.map(async (account) => {
@@ -285,9 +278,7 @@ export async function readConnection(
           id: row.id,
           date: str(row.effective_date) ?? str(row.booking_date),
           description:
-            str(row.description) ??
-            str(obj(row.counterparty).name) ??
-            "Transaction",
+            str(row.description) ?? str(obj(row.counterparty).name) ?? "Transaction",
           direction: row.direction === "debit" ? "debit" : "credit",
           status: str(row.status),
           ...money(row.amount, row.currency),
@@ -401,11 +392,7 @@ export async function isSandboxApplication(
   }
   // Approval needs a real probe link back (an id and an address), not just a
   // 2xx: an empty answer proves nothing.
-  if (
-    probe.ok &&
-    isUuid(id) &&
-    hostedLinkUrl(probe.data?.url, diditUrls.verify)
-  ) {
+  if (probe.ok && isUuid(id) && hostedLinkUrl(probe.data?.url, diditUrls.verify)) {
     sandboxProbes.set(key, { at: now(), sandbox: true });
 
     return true;
@@ -425,8 +412,7 @@ export async function isSandboxApplication(
     // The standard error body and nothing else: extra detail (such as an
     // invalid switch) means this is not the plain live-application refusal.
     Object.entries(refusal).every(
-      ([key, value]) =>
-        STANDARD_ERROR_KEYS.has(key) || value === null || value === undefined,
+      ([key, value]) => STANDARD_ERROR_KEYS.has(key) || value === null || value === undefined,
     ) &&
     // A retryable refusal is never a verdict.
     (refusal.retry_after === null || refusal.retry_after === undefined)
@@ -589,10 +575,7 @@ export async function frameForResume(
   resumeCode: unknown,
   env: DiditEnv = serverEnv(),
 ): Promise<Answer> {
-  if (
-    typeof resumeCode !== "string" ||
-    !/^[A-Za-z0-9._~-]{8,512}$/.test(resumeCode)
-  ) {
+  if (typeof resumeCode !== "string" || !/^[A-Za-z0-9._~-]{8,512}$/.test(resumeCode)) {
     return failure(400, "That is not a resume code.");
   }
 
@@ -616,31 +599,21 @@ async function framePolicy(
   env: DiditEnv,
 ): Promise<string | null | "unavailable"> {
   try {
-    const response = await env.fetch(
-      `${env.apiBase}/v3/bank/link-session/frame-policy/`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        cache: "no-store",
-        signal: AbortSignal.timeout(env.timeoutMs ?? 30_000),
-      },
-    );
-
+    const response = await env.fetch(`${env.apiBase}/v3/bank/link-session/frame-policy/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(env.timeoutMs ?? 30_000),
+    });
     // A refused or malformed code is final; anything else may pass.
-    if (
-      response.status === 400 ||
-      response.status === 404 ||
-      response.status === 410
-    )
-      return null;
+    if (response.status === 400 || response.status === 404 || response.status === 410) return null;
     if (!response.ok) return "unavailable";
 
     const policy = obj(await response.json().catch(() => null));
     const frameId = str(policy.frame_id);
 
-    if (policy.valid === true && frameId && FRAME_ID.test(frameId))
-      return frameId;
+    if (policy.valid === true && frameId && FRAME_ID.test(frameId)) return frameId;
 
     return policy.valid === false ? null : "unavailable";
   } catch {
