@@ -10,6 +10,7 @@ import {
 } from "@/lib/biometric-evaluation";
 import { callbackOrigin } from "@/lib/biometric-evaluation-callback";
 import { signReadToken, signingKeyFor } from "@/lib/biometric-evaluation-token";
+import { tooManyStarts } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,10 @@ export async function POST(request: NextRequest) {
   if (base64Bytes(photo) > MAX_PHOTO_BYTES) {
     return fail(400, "File too large. Max size is 2MB.");
   }
+
+  const limited = tooManyStarts(request);
+
+  if (limited) return limited;
 
   const result = await didit.sessions.create({
     workflowId: EVALUATION_WORKFLOW_ID,

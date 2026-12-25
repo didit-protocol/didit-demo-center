@@ -9,6 +9,7 @@ import {
   noStore,
   readCustomer,
 } from "@/lib/fintech/server";
+import { tooManyStarts } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,10 @@ export async function POST(request: NextRequest) {
   if (fullName && (fullName.length < 2 || fullName.length > 80)) {
     return noStore({ error: "Enter your full name." }, { status: 400 });
   }
+
+  const limited = tooManyStarts(request);
+
+  if (limited) return limited;
 
   const result = await didit.sessions.create({
     workflowId: ONBOARDING_WORKFLOW_ID,

@@ -10,6 +10,7 @@ import {
   startSession,
   vendorFor,
 } from "@/lib/product-demos/server";
+import { tooManyStarts } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,10 @@ export async function POST(request: NextRequest, context: Params) {
   const demo = await liveDemo(context);
 
   if (!demo) return reply({ error: "No live demo has that id." }, 404);
+  const limited = tooManyStarts(request);
+
+  if (limited) return limited;
+
   const body = (await request.json().catch(() => ({}))) as {
     portrait?: unknown;
   };
