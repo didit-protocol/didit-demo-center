@@ -1,0 +1,794 @@
+/* shared small parts. Pills: pill math, text ends get back r(1 − π/4); a leading icon sits concentric in the round end */
+.ag-pill{--py:.25em;--px:.625em;--pill:calc(var(--py) + .5lh);flex:none;display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:20px;font-weight:500;white-space:nowrap;
+  padding:var(--py) calc(var(--px) + var(--pill)*(1 - pi/4));border-radius:var(--pill);background:var(--surface-3);color:var(--text)}
+.ag-pill .i{width:14px;height:14px;margin-inline-start:calc(var(--py) + 3px - var(--px) - var(--pill)*(1 - pi/4))}
+.ag-pill[hidden]{display:none}
+.ag-pill.is-ok{background:var(--success-bg);color:var(--success)}
+.ag-pill.is-wait{background:var(--review-bg);color:var(--review)}
+.co-soft .ag-pill:not(.is-ok,.is-wait){background:var(--surface)}
+.ag-quiet{font-size:14px;line-height:20px;color:var(--faint);text-wrap:pretty}
+.ag-orb{display:block;flex:none}
+.ag-card{position:relative;background:var(--surface);border-radius:20px;box-shadow:var(--ln-shadow-sm);padding:8px 20px 12px;min-width:0}
+.ag-card-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:12px 0 8px}
+.ag-card-h b{font-size:16px;line-height:24px;font-weight:500;color:var(--heading)}
+.ag-queue{list-style:none;margin:0;padding:0}
+.ag-queue li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 0;font-size:15px;line-height:22px}
+.ag-queue li+li{border-top:1px solid var(--ln-line)}
+.ag-queue li>div{flex:1 1 9em;min-width:0}
+.ag-queue b{display:block;font-weight:500;color:var(--heading)}
+.ag-queue div span{font-size:14px;line-height:20px;color:var(--subtle)}
+.ag-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.ag-ic .i{width:20px;height:20px}
+.ag-call{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:4px -8px 0;padding:10px 10px 10px 14px;border-radius:14px;background:var(--surface-3);font-size:15px;line-height:22px;color:var(--heading)}
+.ag-acts{display:flex;gap:8px}
+/* switch (native checkbox): 36 × 22, knob travels 14 */
+.ag-sw{display:inline-flex;align-items:center;gap:8px;font-size:14px;line-height:20px;color:var(--heading);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ag-sw input{position:absolute;opacity:0;width:1px;height:1px}
+.ag-sw i{position:relative;flex:none;width:36px;height:22px;border-radius:11px;background:#d5d7dd;transition:background-color .2s cubic-bezier(.23,1,.32,1)}
+.ag-sw i::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.2);transition:translate .2s var(--ln-ease-out)}
+.ag-sw input:checked+i{background:var(--accent)}.ag-sw input:checked+i::after{translate:14px 0}
+.ag-sw input:focus-visible+i{box-shadow:0 0 0 4px rgb(37 103 255/.25)}
+/* segmented choice (native radios) */
+
+/* section scaffold: a few words, then the thing itself */
+.ag-sec{display:grid;gap:clamp(32px,4vw,56px)}
+.ag-say{display:grid;gap:14px;justify-items:start}
+.ag-kick{font-size:16px;line-height:24px;font-weight:500;color:var(--accent)}
+.ag-say>.ag-kick{margin-bottom:-14px}   /* 14 px from the pre-header to its heading, as on every page (17 Dec); the block's own gap plus the heading's offset gave 28 */
+.ag-say .ln-lede b{font-weight:500;color:var(--heading)}
+.ag-stage{border-radius:28px;background:var(--surface-3);padding:clamp(16px,3vw,40px);min-width:0}
+.ag-sec h3{font-size:19px;line-height:26px;font-weight:500;letter-spacing:-.01em;color:var(--heading)}
+
+/* page map: four jumps under the hero */
+.ag-map ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ln-line)}
+.ag-map a{display:grid;gap:2px;padding:20px 24px 4px 0;color:inherit;text-decoration:none;border-radius:8px}
+.ag-map b{display:flex;align-items:center;gap:8px;font-size:17px;line-height:26px;font-weight:500;color:var(--heading);transition:color .15s cubic-bezier(.23,1,.32,1)}
+.ag-map b::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;translate:0 -2px;opacity:.45}
+.ag-map span{font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+.ag-map a:focus-visible{outline:0;box-shadow:0 0 0 3px rgb(37 103 255/.25)}
+@media (hover:hover) and (pointer:fine){.ag-map a:hover b{color:var(--accent)}}
+@media (max-width:860px){.ag-map ul{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-map li:nth-child(n+3){border-top:1px solid var(--ln-line);margin-top:16px}}
+/* ── Copilot, simpler (Francesc, 16 Dec: "must look simpler and clear. less panels and clean layout"). Ten panels became one.
+   Layout: the words on the left, one quiet composition on the right (stacked on narrow screens).
+   The sentence you say is the only surface. Under it the workflow is a line of steps, not cards: a small icon tile, its name, one line under
+   it, a hairline joining them. What happens next is a plain list: the case on the left, the DS status chip on the right, who helps under the
+   case. The question is a line with one button. No dashed connectors, no boxes. Motion and words unchanged. */
+@media (min-width:1000px){#copilot .ag-sec{grid-template-columns:minmax(0,1fr) minmax(0,560px);align-items:center;gap:clamp(40px,6vw,104px)}}
+#copilot .ag-cop{display:grid;justify-items:stretch;gap:0;padding:0;width:100%;max-width:560px;justify-self:center}
+#copilot .ag-bar{width:100%;box-shadow:0 0 0 1px rgb(16 24 40/.07),var(--ln-shadow-md)}
+@media (min-width:1000px){#copilot .ag-bar{min-height:76px}}   /* room for two lines: the block keeps its height from one sentence to the next */
+/* while the sentence is being written the prompt sits on the stage's middle, level with the headline beside it; when the workflow arrives it
+   glides up to its place (Francesc, 17 Dec). Two columns only: stacked, the prompt already sits right under the copy. --mid is set by the script. */
+#copilot .ag-bar{position:relative;z-index:1;transition:translate .7s cubic-bezier(.32,.72,0,1)}
+@media (min-width:1000px){#copilot .ag-cop.asking .ag-bar{translate:0 var(--mid,0px)}}
+@media (prefers-reduced-motion:reduce){#copilot .ag-bar{transition:none}}
+#copilot .ag-flow{justify-items:stretch;margin-top:28px}
+/* the steps */
+#copilot .ag-rail:not(.ag-outs){display:flex;flex-wrap:nowrap;justify-content:stretch;gap:0;margin:0}
+#copilot .ag-rail:not(.ag-outs) li{flex:1 1 0;width:auto;min-width:0;gap:2px;padding:0 4px;border-radius:0;background:none;box-shadow:none;font-size:14px;line-height:20px;align-content:start}
+#copilot .ag-rail:not(.ag-outs) li .i{width:32px;height:32px;margin-bottom:10px;color:var(--accent);position:relative;z-index:1;transition:color .4s cubic-bezier(.23,1,.32,1)}   /* no tile behind the icon, and the icon is larger (Francesc, 16 Dec) */
+#copilot .ag-rail:not(.ag-outs) li>span{margin:0;font-size:12.5px;line-height:16px}
+#copilot .ag-rail:not(.ag-outs) li+li::before{display:block;left:calc(-50% + 28px);right:calc(50% + 28px);top:16px;width:auto;height:1.5px;border-radius:1px;background:rgb(16 24 40/.12)}
+#copilot .ag-cop:has([data-state=done]) .ag-rail:not(.ag-outs) li{box-shadow:none}
+#copilot .ag-cop:has([data-state=done]) .ag-rail:not(.ag-outs) li .i{color:#1b7a3a}
+/* what happens next */
+#copilot .ag-fork{width:auto;height:auto;margin:28px 0 4px;background:none;font-size:13px;line-height:18px;font-weight:500;color:var(--subtle);text-align:left}
+#copilot .ag-flow .ag-outs{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:0;width:100%;margin:0}
+#copilot .ag-outs li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:start;gap:0 12px;width:auto;padding:11px 0;border-radius:0;background:none;box-shadow:none;text-align:left}
+#copilot .ag-outs li{box-sizing:border-box;min-height:63px;align-content:center}   /* every row the same height, with or without its second line; the chip sits on the row's middle (Francesc, 16 Dec) */
+#copilot .ag-outs li+li{border-top:1px solid rgb(16 24 40/.08)}
+#copilot .ag-outs li>span{grid-area:1/1;font-size:15px;line-height:22px}
+#copilot .ag-outs li>b{grid-area:1/2;grid-row:1/span 2;align-self:center}
+#copilot .ag-outs li>em{grid-area:2/1;margin-top:2px;font-size:12.5px;line-height:16px}
+/* the question */
+#copilot .ag-askbar{width:100%;min-height:0;margin-top:20px;padding:16px 0 0;border-radius:0;background:none;box-shadow:inset 0 1px 0 rgb(16 24 40/.08);font-weight:500}
+@media (max-width:560px){#copilot .ag-rail:not(.ag-outs){flex-wrap:wrap;row-gap:20px}#copilot .ag-rail:not(.ag-outs) li{flex:1 1 50%;width:auto}#copilot .ag-rail:not(.ag-outs) li+li::before{display:none}
+  #copilot .ag-fork{height:auto;background:none}#copilot .ag-outs li{flex:none}}
+
+/* ── Investigator, simpler (Francesc, 16 Dec: "now fix the investigator section", after Copilot's "simpler and clear, less panels").
+   Two panels and an inner bar became one surface. The record is the customer's data, so it lies on the page as a plain list with hairlines;
+   the report is what the agent wrote, so it alone is a sheet. Inside it the last line is a line with its buttons, not a grey bar.
+   The ID photo's tile is neutral (no blue background). Behaviour unchanged: lines cite fields, the switch masks, Accept / Override / Undo. */
+#investigator .ag-inv .ag-rec{padding:0;border-radius:0;background:none;box-shadow:none}
+#investigator .ag-rec .ag-card-h{padding-top:0}
+#investigator .ag-rec dl div+div{border-top:1px solid rgb(16 24 40/.08)}
+#investigator .ag-rec dl div{border-radius:12px}
+#investigator .ag-inv .ag-rep{box-shadow:0 0 0 1px rgb(16 24 40/.06),var(--ln-shadow-md)}
+#investigator .ag-rep .ag-call{margin:6px 0 0;padding:16px 0 0;border-radius:0;background:none;box-shadow:inset 0 1px 0 rgb(16 24 40/.08);font-weight:500}
+#investigator .ag-photo{background:radial-gradient(circle at 50% 38%,#c2c7d1 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#c2c7d1 0 46%,transparent 47%),rgb(16 24 40/.06)}
+
+/* ── the colour cloud everywhere a zone is lit (16 Dec): what the hero's reading row wears is the page's one way to say "this, now":
+   the record field an evidence line cites, the evidence line itself, and the picked level. Same recipe, same drift, hue 258 (the accent).
+   It condenses in from a blur instead of switching on; the hairlines touching a lit record field step aside. */
+.ag-rec dl div,.ag-ev button,.ag-lv label{position:relative;isolation:isolate}
+:is(.ag-rec dl div,.ag-ev button,.ag-lv label)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0;filter:blur(12px);
+  background:radial-gradient(42% 95% at 68% 38%,oklch(.9 .08 258/.75),transparent 70%) 20% 30%/170% 170% no-repeat,
+    radial-gradient(38% 85% at 32% 70%,oklch(.93 .06 286/.65),transparent 70%) 80% 60%/170% 170% no-repeat,oklch(.975 .018 258);
+  transition:opacity .5s cubic-bezier(.4,0,.2,1),filter .6s cubic-bezier(.4,0,.2,1)}
+:is(.ag-rec dl div.lit,.ag-ev button.lit,.ag-lv label:has(:checked))::before{opacity:1;filter:blur(0);transition:opacity .7s cubic-bezier(.23,1,.32,1),filter .9s cubic-bezier(.23,1,.32,1);animation:ag-cloud 4.5s ease-in-out infinite alternate}
+.ag-rec dl div.lit,.ag-ev button.lit{background:none;box-shadow:0 0 24px oklch(.82 .09 258/.22)}
+.ag-rec dl div{transition:border-color .4s cubic-bezier(.23,1,.32,1),box-shadow .4s cubic-bezier(.23,1,.32,1)}.ag-rec dl div.lit,.ag-rec dl div.lit+div{border-top-color:transparent}
+@media (prefers-reduced-motion:reduce){:is(.ag-rec dl div,.ag-ev button,.ag-lv label)::before{animation:none!important;transition:none;filter:none}}
+
+section[id]{scroll-margin-top:72px}
+
+/* 1 hero */
+.ag-hero{position:relative;justify-self:end;width:100%;max-width:500px;padding-top:66px}
+.ag-orb--hero{position:absolute;z-index:2;left:24px;top:0;filter:drop-shadow(0 14px 24px rgb(37 103 255/.28))}
+.ag-hq{padding:76px 20px 16px;border-radius:24px;box-shadow:var(--ln-shadow-xl)}
+.ag-hq .ag-card-h{padding-top:0}
+.ag-hq li{position:relative;z-index:0}
+.ag-hq li::before{content:"";position:absolute;inset:2px -10px;border-radius:14px;background:var(--accent-soft);box-shadow:0 0 24px rgb(37 103 255/.22);opacity:0;transition:opacity .25s cubic-bezier(.23,1,.32,1);z-index:-1}
+.ag-hq li.work::before{opacity:1}
+.ag-hq li.done .ag-res{animation:ag-pop .3s var(--ln-ease-out) both}
+/* Nothing in the hero changes height. Each row is a grid whose cells are sized by BOTH states at once: the two pills share one
+   cell (fixed 190 px column on desktop, their own second line on phones) and the placeholder lies over the hidden source line.
+   The bar under the list stacks all four messages in one cell and all three buttons in another. */
+.ag-hq .ag-queue li{display:grid;grid-template-columns:36px minmax(0,1fr) 190px;align-items:center}
+.ag-hq .ag-queue .ag-pill{grid-area:1/3;justify-self:end}
+.ag-hq li>div{position:relative}
+.ag-hq li>div span{display:block}
+.ag-hq li:not(.done) :is(div span,.ag-res),.ag-hq li.done .ag-rev{visibility:hidden}
+.ag-hq li:not(.done)>div::after{content:"Not read yet";position:absolute;left:0;top:22px;font-size:14px;line-height:20px;color:var(--faint)}
+@media (max-width:560px){.ag-hq .ag-queue li{grid-template-columns:36px minmax(0,1fr)}.ag-hq .ag-queue .ag-pill{grid-area:2/2;justify-self:start}}
+.ag-hq .ag-call{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.ag-hq .ag-call>span{grid-area:1/1;display:block!important;visibility:hidden}
+.ag-hq .ag-call>button{grid-area:1/2;justify-self:end;display:inline-flex!important;visibility:hidden}
+.ag-hq .ag-call[data-state=idle]>[data-when~=idle],.ag-hq .ag-call[data-state=busy]>[data-when~=busy],
+.ag-hq .ag-call[data-state=ready]>[data-when~=ready],.ag-hq .ag-call[data-state=ok]>[data-when~=ok]{visibility:visible}
+.ag-call b{font-weight:500;font-variant-numeric:tabular-nums}
+@keyframes ag-pop{from{opacity:0;scale:.95}}
+@media (max-width:999px){.ag-hero{justify-self:center}}
+
+/* 2 Copilot */
+.ag-cop{display:grid;gap:16px;justify-items:center;padding-block:clamp(24px,5vw,64px)}
+.ag-bar{display:flex;align-items:center;gap:12px;width:min(100%,696px);padding:10px 20px 10px 12px;border-radius:28px;background:var(--surface);box-shadow:var(--ln-shadow-md)}
+.ag-bar p{flex:1;min-width:0;min-height:28px;font-size:clamp(16px,1.6vw,19px);line-height:28px;color:var(--heading)}
+.ag-caret{display:inline-block;width:2px;height:1.1em;margin-left:2px;vertical-align:-.18em;border-radius:1px;background:var(--accent);opacity:0}
+.ag-cop.typing .ag-caret{opacity:1}
+.ag-rail{list-style:none;margin:8px 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:12px 28px;width:100%}
+.ag-rail li{position:relative;display:grid;justify-items:center;gap:10px;width:132px;padding:18px 8px 14px;border-radius:20px;background:var(--surface);box-shadow:var(--ln-shadow-sm);font-size:15px;line-height:22px;color:var(--heading);text-align:center;
+  opacity:0;scale:.95;translate:0 8px;transition:opacity .25s ease-out,scale .3s var(--ln-ease-out),translate .3s var(--ln-ease-out)}
+.ag-rail li.on{opacity:1;scale:1;translate:0}
+.ag-rail li .i{width:28px;height:28px;color:var(--accent)}
+.ag-rail li>span{margin-top:-6px;font-size:13px;line-height:18px;color:var(--subtle);text-wrap:balance}
+.ag-flow{display:grid;justify-items:center;width:100%}
+.ag-flow .ag-rail{margin:8px 0 0}
+.ag-rail:not(.ag-outs) li{width:156px}
+/* the fork: a stem down from the checks, then a bar over the four outcomes */
+.ag-fork{width:min(100%,696px);height:36px;margin-top:2px;opacity:0;transition:opacity .3s cubic-bezier(.23,1,.32,1);
+  background:repeating-linear-gradient(180deg,var(--accent-line) 0 4px,transparent 4px 8px) 50% 0/2px 18px no-repeat,
+             repeating-linear-gradient(90deg,var(--accent-line) 0 4px,transparent 4px 8px) 50% 18px/calc(100% - 172px) 2px no-repeat,
+             repeating-linear-gradient(180deg,var(--accent-line) 0 4px,transparent 4px 8px) 86px 18px/2px 18px no-repeat,
+             repeating-linear-gradient(180deg,var(--accent-line) 0 4px,transparent 4px 8px) calc(86px + (100% - 172px)/3) 18px/2px 18px no-repeat,
+             repeating-linear-gradient(180deg,var(--accent-line) 0 4px,transparent 4px 8px) calc(86px + (100% - 172px)*2/3) 18px/2px 18px no-repeat,
+             repeating-linear-gradient(180deg,var(--accent-line) 0 4px,transparent 4px 8px) calc(100% - 86px) 18px/2px 18px no-repeat}
+.ag-fork.on{opacity:1}
+.ag-flow .ag-outs{margin-top:0;gap:12px;width:min(100%,696px);flex-wrap:nowrap}
+.ag-outs li{flex:1 1 0;width:auto;min-width:0;align-content:start;gap:8px;padding:14px 8px}
+.ag-outs li+li::before{display:none}
+.ag-outs li>span{margin:0;font-size:14px;line-height:20px;color:var(--heading)}
+.ag-outs em{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:12px;line-height:16px;color:var(--subtle)}
+.ag-outs .ag-mo{width:14px;height:14px}
+.ag-pill.is-no{background:var(--danger-bg);color:var(--danger)}
+/* published: the checks turn live */
+.ag-cop:has([data-state=done]) .ag-rail:not(.ag-outs) li{box-shadow:0 0 0 1.5px var(--success-dot),var(--ln-shadow-sm)}
+.ag-cop:has([data-state=done]) .ag-rail:not(.ag-outs) li .i{color:var(--success)}
+.ag-rail li{transition:opacity .25s ease-out,scale .3s var(--ln-ease-out),translate .3s var(--ln-ease-out),box-shadow .3s cubic-bezier(.23,1,.32,1)}
+.ag-rail b{font-weight:500}
+.ag-rail li+li::before{content:"";position:absolute;right:100%;top:50%;width:28px;height:2px;background:repeating-linear-gradient(90deg,var(--accent-line) 0 4px,transparent 4px 8px)}
+.ag-askbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;width:min(100%,696px);min-height:56px;margin-top:16px;padding:10px 10px 10px 20px;border-radius:28px;background:var(--surface);box-shadow:var(--ln-shadow-sm);font-size:16px;line-height:24px;color:var(--heading);
+  opacity:0;translate:0 8px;transition:opacity .3s ease-out,translate .35s var(--ln-ease-out)}
+.ag-askbar.on{opacity:1;translate:0}
+[data-state=idle]>[data-when]:not([data-when~=idle]),[data-state=busy]>[data-when]:not([data-when~=busy]),[data-state=ready]>[data-when]:not([data-when~=ready]),[data-state=ok]>[data-when]:not([data-when~=ok]),[data-state=ask]>[data-when]:not([data-when~=ask]),[data-state=done]>[data-when]:not([data-when~=done]),[data-state=acc]>[data-when]:not([data-when~=acc]),[data-state=ovr]>[data-when]:not([data-when~=ovr]){display:none}
+.ag-askbar .i{width:16px;height:16px;--iw:16px}
+@media (max-width:760px){.ag-rail{gap:12px}.ag-rail:not(.ag-outs) li{width:calc(50% - 6px)}.ag-rail li+li::before{display:none}.ag-fork{height:20px;background:repeating-linear-gradient(180deg,var(--accent-line) 0 4px,transparent 4px 8px) 50% 0/2px 100% no-repeat}.ag-flow .ag-outs{flex-wrap:wrap}.ag-outs li{flex:1 1 calc(50% - 6px)}}
+
+/* 3 Investigator: record ↔ report */
+.ag-inv{position:relative;display:grid;gap:20px clamp(32px,6vw,96px);align-items:start}
+@media (min-width:860px){.ag-inv{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.ag-inv .ag-card{padding:8px 24px 20px;border-radius:24px;box-shadow:var(--ln-shadow-md)}
+.ag-lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
+.ag-lead path{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .35s var(--ln-ease-out),opacity .15s cubic-bezier(.23,1,.32,1)}
+.ag-lead.on path{stroke-dashoffset:0;opacity:1}
+@media (max-width:859px){.ag-lead{display:none}}
+.ag-rec dl{margin:0}
+.ag-rec dl div{position:relative;display:flex;justify-content:space-between;align-items:center;gap:16px;margin-inline:-12px;padding:11px 12px;border-radius:12px;font-size:15px;line-height:22px;transition:background-color .2s cubic-bezier(.23,1,.32,1),box-shadow .2s cubic-bezier(.23,1,.32,1)}
+.ag-rec dt{color:var(--subtle)}
+.ag-rec dd{margin:0;display:grid;justify-items:end;color:var(--heading);font-weight:500;text-align:end}
+.ag-rec dd>*{grid-area:1/1;transition:opacity .25s cubic-bezier(.23,1,.32,1),filter .25s cubic-bezier(.23,1,.32,1)}
+.ag-rec dd em{font-style:normal;font-weight:400;color:var(--faint);opacity:0;align-self:center}
+.ag-rec dl div.lit{background:var(--accent-soft);box-shadow:0 0 24px rgb(37 103 255/.2)}
+/* the ID photo: a simple figure, not a portrait in a frame; removed = it blurs away */
+.ag-photo{width:44px;height:54px;border-radius:10px;background:radial-gradient(circle at 50% 38%,#9db8ff 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#9db8ff 0 46%,transparent 47%),var(--accent-soft)}
+.ag-rec:has([data-ag-mask]:checked) :is(.ag-prot dd span,.ag-photo){opacity:0;filter:blur(6px)}
+.ag-rec:has([data-ag-mask]:checked) :is(.ag-prot,[data-f=photo]) em{opacity:1}
+.ag-who{display:flex;align-items:center;gap:10px}
+.ag-conf{display:flex;align-items:center;gap:4px;padding:8px 0 14px;font-size:14px;line-height:20px;color:var(--subtle)}
+.ag-conf span{margin-right:8px}.ag-conf b{margin-left:8px;font-weight:500;color:var(--heading)}
+.ag-conf i{width:28px;height:6px;border-radius:3px;background:var(--line-strong)}.ag-conf i.on{background:var(--success-dot)}
+.ag-sum{padding-bottom:12px;font-size:17px;line-height:26px;color:var(--heading);text-wrap:pretty}
+.ag-hint{margin:0 0 4px;font-size:13px;line-height:18px;color:var(--faint)}
+.ag-touch{display:none}@media (hover:none){.ag-touch{display:inline}.ag-fine{display:none}}
+.ag-ev{list-style:none;margin:0 -12px 14px;padding:0;display:grid;gap:2px}
+.ag-ev button{display:block;width:100%;text-align:start;padding:10px 12px;border:0;border-radius:12px;background:none;font:inherit;font-size:15px;line-height:22px;color:var(--text);cursor:pointer;transition:background-color .2s cubic-bezier(.23,1,.32,1),box-shadow .2s cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent}
+.ag-ev sup{line-height:0;margin-right:8px;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
+.ag-ev button.lit{background:var(--accent-soft);box-shadow:0 0 24px rgb(37 103 255/.2)}
+.ag-ev button:focus-visible{outline:0;box-shadow:0 0 0 3px rgb(37 103 255/.3)}
+
+/* 4 control: pick a level (native radios, each says what it means), see who decides ten items */
+.ag-ctl{display:grid;gap:clamp(28px,4vw,44px)}
+/* the level: one segmented track, four options; the picked one is the only filled surface (colour cloud + 2px ring). Inner radius = track 22 − padding 4 */
+.ag-lv{border:0;margin:0;padding:0;min-width:0}
+.ag-lv legend{padding:0;margin-bottom:16px;font-size:19px;line-height:26px;font-weight:500;letter-spacing:-.01em;color:var(--heading)}
+.ag-lv legend small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--subtle);margin-left:6px;white-space:nowrap}
+.ag-lv-opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:22px;box-shadow:inset 0 0 0 1px var(--field-line)}
+.ag-lv label{position:relative;display:grid;align-content:start;gap:4px;padding:16px 16px 18px;border-radius:18px;overflow:clip;cursor:pointer;touch-action:manipulation;
+  transition:background-color .2s cubic-bezier(.23,1,.32,1),box-shadow .2s cubic-bezier(.23,1,.32,1),scale .15s var(--ln-ease-out);-webkit-tap-highlight-color:transparent}
+.ag-lv label:active{scale:.985}
+/* the ring sits above the colour cloud (the cloud is a z-index:-1 layer, which paints over the label's own inset shadow); overflow:clip keeps the cloud's blur inside the 18px shape */
+.ag-lv label::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px var(--accent);opacity:0;transition:opacity .3s cubic-bezier(.23,1,.32,1)}
+.ag-lv input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.ag-lv b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:17px;line-height:24px;font-weight:500;color:var(--heading)}
+.ag-lv b em{font-style:normal}
+.ag-lv label>span{font-size:14px;line-height:20px;color:var(--subtle);text-wrap:pretty}
+/* the stair: four bars, as many lit as the level */
+.ag-stp{width:34px;height:22px;margin-bottom:10px;--off:#d9dbe1;--on:var(--heading);
+  background:linear-gradient(var(--on) 0 0) 0 100%/7px 25% no-repeat,
+    linear-gradient(var(--b2,var(--off)) 0 0) 9px 100%/7px 50% no-repeat,
+    linear-gradient(var(--b3,var(--off)) 0 0) 18px 100%/7px 75% no-repeat,
+    linear-gradient(var(--b4,var(--off)) 0 0) 27px 100%/7px 100% no-repeat}
+.ag-lv label:nth-child(n+2) .ag-stp{--b2:var(--on)}.ag-lv label:nth-child(n+3) .ag-stp{--b3:var(--on)}.ag-lv label:nth-child(4) .ag-stp{--b4:var(--on)}
+.ag-lv label:has(:checked)::after{opacity:1}
+.ag-lv label:has(:checked) .ag-stp{--on:var(--accent)}
+.ag-lv label:has(:checked) b em{--bg:#fff}
+.ag-lv label:has(:focus-visible){box-shadow:0 0 0 4px rgb(37 103 255/.25)}.ag-lv label:has(:focus-visible)::after{opacity:1}
+@media (hover:hover) and (pointer:fine){.ag-lv label:not(:has(:checked)):hover{background:rgb(0 0 30/.04)}}
+@media (max-width:860px){.ag-lv-opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.ag-lv-opts{grid-template-columns:minmax(0,1fr)}.ag-lv label{grid-template-columns:34px minmax(0,1fr);column-gap:14px;padding:14px 16px}.ag-stp{grid-row:1/3;margin:1px 0 0}}
+.ag-ctl [data-for]{display:none}
+.ag-ctl:has([value=off]:checked) [data-for=off],.ag-ctl:has([value=suggest]:checked) [data-for=suggest],
+.ag-ctl:has([value=auto]:checked) [data-for=auto],.ag-ctl:has([value=full]:checked) [data-for=full]{display:revert}
+/* the split: one bar, Investigator's share grows with the level */
+.ag-res10{display:grid;gap:14px}
+.ag-split{display:flex;gap:2px;--inv:0;border-radius:14px;overflow:clip;font-size:15px;line-height:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.ag-ctl:has([value=auto]:checked) .ag-split{--inv:5}.ag-ctl:has([value=full]:checked) .ag-split{--inv:8}
+.ag-split>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:11px 0;transition:flex-grow .5s cubic-bezier(.32,.72,0,1),padding .5s cubic-bezier(.32,.72,0,1)}
+.ag-split-inv{flex:var(--inv) 1 0;background:var(--accent);color:#fff}
+.ag-split-team{flex:calc(10 - var(--inv)) 1 0;background:rgb(0 0 30/.05);color:var(--heading);padding-inline:16px!important;min-width:max-content}
+.ag-ctl:has(:is([value=auto],[value=full]):checked) .ag-split-inv{padding-inline:16px}
+.ag-ctl:not(:has(:is([value=auto],[value=full]):checked)) .ag-split{gap:0}
+/* ten items: a plain list on the page, two columns of five; hairlines only between rows; the owner sits flush right */
+.ag-tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto);grid-auto-flow:column;column-gap:clamp(32px,5vw,80px)}
+.ag-tiles li{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:48px;padding:8px 0;font-size:15px;line-height:22px}
+.ag-tiles li:not(:nth-child(5n+1)){border-top:1px solid var(--ln-line)}
+.ag-tiles b{font-weight:500;color:var(--heading)}
+.ag-cf{display:flex;gap:3px;height:6px}
+.ag-cf i{width:16px;border-radius:3px;background:#dcdee4}
+.ag-cf[data-l="3"] i,.ag-cf[data-l="2"] i:nth-child(-n+2),.ag-cf[data-l="1"] i:first-child{background:#7d828d}
+.ag-cf[data-l="0"] i{background:var(--danger)}
+.ag-by{display:flex;align-items:center;justify-content:end;gap:8px;font-style:normal;font-size:14px;line-height:20px;color:var(--subtle);text-align:end;transition:color .25s cubic-bezier(.23,1,.32,1)}
+.ag-by::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;background:#8b909b;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5'/%3E%3C/svg%3E") center/18px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5'/%3E%3C/svg%3E") center/18px no-repeat}
+.ag-by::after{content:"Your team"}
+.ag-ctl:has([value=suggest]:checked) .ag-by::after{content:"Your team, with a report"}
+.ag-ctl:has([value=auto]:checked) .ag-tiles [data-c=h] .ag-by,.ag-ctl:has([value=full]:checked) .ag-tiles :is([data-c=h],[data-c=m]) .ag-by{color:var(--accent-text)}
+.ag-ctl:has([value=auto]:checked) .ag-tiles [data-c=h] .ag-by::after,.ag-ctl:has([value=full]:checked) .ag-tiles :is([data-c=h],[data-c=m]) .ag-by::after{content:"Investigator"}
+.ag-ctl:has([value=full]:checked) .ag-sample .ag-by::after{content:"Investigator, sample checked by a person"}
+.ag-ctl .ag-tiles [data-c=s] .ag-by::after{content:"Always your team"}
+.ag-ctl:has([value=auto]:checked) .ag-tiles [data-c=h] .ag-by::before,.ag-ctl:has([value=full]:checked) .ag-tiles :is([data-c=h],[data-c=m]) .ag-by::before,.ag-mo{-webkit-mask:none;mask:none;background:radial-gradient(ellipse 7% 14% at 38% 42%,#fff 96%,transparent),radial-gradient(ellipse 7% 14% at 62% 42%,#fff 96%,transparent),radial-gradient(circle at 35% 30%,#5b8dff,var(--accent) 70%)}
+.ag-mo{flex:none;width:20px;height:20px;border-radius:50%}
+@media (max-width:1099px){.ag-tiles{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}.ag-tiles li:not(:first-child){border-top:1px solid var(--ln-line)}}
+/* narrow: the owner drops under the label, on the label's left edge; two lines per row */
+@media (max-width:560px){.ag-tiles li{row-gap:2px;min-height:64px;padding:10px 0}.ag-by{grid-column:2/-1;justify-content:start;align-items:start;text-align:start}.ag-by::before{margin-top:1px}
+  .ag-split-team{min-width:0}.ag-split{flex-direction:column;gap:2px!important}.ag-split>span{flex:none;white-space:normal;padding-inline:16px}.ag-split-inv{display:none}.ag-ctl:has(:is([value=auto],[value=full]):checked) .ag-split-inv{display:block}}
+
+.ag-locks{display:grid;gap:48px clamp(32px,5vw,80px);margin-top:clamp(8px,2vw,24px);align-items:start}
+@media (min-width:940px){.ag-locks{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.ag-shadow{display:grid;gap:14px}
+.ag-shadow>p{font-size:16px;line-height:25px;color:var(--subtle);text-wrap:pretty;max-width:46ch}
+.ag-shadow>p b{font-weight:500;color:var(--heading)}
+/* shadow mode: two rows of bare marks, a hairline between; the one different call wears the only ring */
+.ag-sh{display:grid;max-width:440px}
+.ag-sh p{display:grid;grid-template-columns:minmax(0,1fr) repeat(8,24px);gap:4px;align-items:center;min-height:48px;padding:6px 0;font-size:15px;line-height:22px;color:var(--heading)}
+.ag-sh p+p{border-top:1px solid var(--ln-line)}
+.ag-sh i,.ag-key i{position:relative;width:24px;height:24px;border-radius:50%;color:var(--success)}
+.ag-sh i.d,.ag-key i.d{color:var(--danger)}
+.ag-sh i::after,.ag-key i::after{content:"";position:absolute;inset:4px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.ag-sh i.d::after,.ag-key i.d::after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E")}
+.ag-sh i.x,.ag-key i.x{box-shadow:inset 0 0 0 1.5px currentColor}
+.ag-sh i.x::after,.ag-key i.x::after{inset:6px}
+@media (max-width:400px){.ag-sh p{grid-template-columns:minmax(0,1fr) repeat(8,20px);gap:3px}.ag-sh i{width:20px;height:20px}.ag-sh i::after{inset:3px}.ag-sh i.x::after{inset:5px}}
+.ag-key{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;line-height:20px;color:var(--subtle)}
+.ag-key span{display:inline-flex;align-items:center;gap:6px}
+.ag-key i{width:20px;height:20px}.ag-key i::after{inset:3px}.ag-key i.x::after{inset:5px}
+/* guardrails: a plain list; each switch is on, in full colour, with the lock in its knob (it cannot be moved) */
+.ag-rails{list-style:none;margin:0;padding:0}
+.ag-rails li{display:flex;align-items:center;gap:16px;min-height:54px;padding:8px 0;font-size:16px;line-height:24px;color:var(--heading)}
+.ag-rails li+li{border-top:1px solid var(--ln-line)}
+.ag-rails span{flex:1;min-width:0;text-wrap:pretty}
+.ag-rails li>i{position:relative;flex:none;width:40px;height:24px;border-radius:12px;background:var(--accent)}
+.ag-rails li>i::after{content:"";position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 30/.2)}
+.ag-rails li>i::before{content:"";position:absolute;z-index:1;right:6px;top:6px;width:12px;height:12px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.2 5.4V4a1.8 1.8 0 0 1 3.6 0v1.4' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3Crect x='2.5' y='5.2' width='7' height='5.3' rx='1.4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.2 5.4V4a1.8 1.8 0 0 1 3.6 0v1.4' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3Crect x='2.5' y='5.2' width='7' height='5.3' rx='1.4'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* 5 follow-ups */
+
+/* 6 your own agent */
+.ag-mcp{display:grid;gap:20px;align-items:start}
+@media (min-width:940px){.ag-mcp{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.ag-chat{display:grid;gap:24px}
+@media (hover:hover) and (pointer:fine){.ag-jobs [aria-selected=false]:hover{color:var(--heading)}}
+.ag-do-stage{min-height:286px}
+.ag-do-stage [role=tabpanel]{display:grid;gap:12px}
+.ag-do-stage [role=tabpanel][hidden]{display:none}
+.ag-ask{justify-self:end;max-width:34ch;padding:10px 16px;border-radius:18px 18px 6px 18px;background:var(--accent);color:#fff;font-size:16px;line-height:24px;text-wrap:pretty}
+.ag-tool{display:inline-flex;align-items:center;gap:8px;justify-self:start;padding:6px 12px;border-radius:10px;background:var(--surface);font-size:14px;line-height:20px;color:var(--heading);letter-spacing:.01em}
+.ag-tool i{width:8px;height:8px;border-radius:50%;background:var(--success-dot)}
+.ag-consent{padding:12px 24px 20px;border-radius:24px;box-shadow:var(--ln-shadow-lg);display:grid;gap:4px}
+.ag-ro{margin:12px 0 8px;padding:12px 14px;border-radius:14px;background:var(--surface-3);justify-content:space-between;flex-direction:row-reverse}
+.ag-consent:not(:has(.ag-ro :checked)) [data-when=ro],.ag-consent:has(.ag-ro :checked) [data-when=rw]{display:none}
+
+/* motion: stages play once in view; tab answers step in; nothing moves under reduced motion */
+@media (prefers-reduced-motion:no-preference){
+  .ag-js [data-ag-play] :is(.ag-conf,.ag-sum,.ag-ev li,.ag-call,.ag-node,.ag-msg){opacity:0;translate:0 8px;transition:opacity .35s ease-out,translate .45s var(--ln-ease-out);transition-delay:calc(var(--n,0)*110ms + 500ms)}
+  .ag-js [data-ag-play].in :is(.ag-conf,.ag-sum,.ag-ev li,.ag-call,.ag-node,.ag-msg){opacity:1;translate:0}
+  .ag-do-stage [role=tabpanel]:not([hidden])>*{animation:ag-in .22s cubic-bezier(.23,1,.32,1) both}
+  .ag-do-stage [role=tabpanel]>.ag-tool{animation-delay:.25s}.ag-do-stage [role=tabpanel]>.ag-card{animation-delay:.5s}
+  .ag-cop.typing .ag-caret{animation:ag-blink 1s steps(1) infinite}
+  @keyframes ag-in{from{opacity:0;filter:blur(4px);translate:0 4px;scale:1.015}}   /* the home hero's arrival: from a blur, a touch big and low */
+  @keyframes ag-blink{50%{opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){.ag-rail li,.ag-askbar,.ag-hq li,.ag-stair label,.ag-lead path,.ag-sw i,.ag-sw i::after{transition:none}.ag-hq li.done .ag-res{animation:none}}
+
+/* ── 16 Dec, the standard set on /identity-verification ──
+   1 status words are the DS v4.1 StatusChip (24 tall, 13 / 16 at 450, 6 px dot, gap 6, padding 0 10 0 9, the tone's tint): same class, DS values.
+     A pill that carries an icon keeps the icon in the dot's place.
+   2 no trays: the three stages stand on the page; their cards keep their own surface and get a hairline so they read on white.
+   3 the channel switch is a hugging rail with ONE thumb that glides to the picked option and takes its width (--x --y --w --h from the script).
+   4 one curve: plain `ease` is gone from this page (see the build note above); moves use cubic-bezier(.23,1,.32,1) or .32,.72,0,1. */
+.ag-pill{--fg:var(--text);--bg:rgb(120 120 128/.1);--dot:#6c6c70;gap:6px;height:24px;padding:0 10px 0 9px;border-radius:999px;font-size:13px;line-height:16px;font-weight:450;background:var(--bg);color:var(--fg)}
+.ag-pill::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--dot)}
+.ag-pill:has(.i)::before{content:none}.ag-pill .i{margin-inline-start:-2px}
+.ag-pill.is-ok{--fg:#1b7a3a;--bg:#e7f7ec;--dot:#34c759;background:var(--bg);color:var(--fg)}
+.ag-pill.is-wait{--fg:#9a5200;--bg:#fff1de;--dot:#ff9500;background:var(--bg);color:var(--fg)}
+.ag-pill.is-no{--fg:#c4281c;--bg:#ffebe9;--dot:#ff3b30;background:var(--bg);color:var(--fg)}
+.ag-stage{background:none;padding:0;border-radius:0}
+.ag-stage :is(.ag-card,.ag-bar,.ag-rail li){box-shadow:0 0 0 1px rgb(16 24 40/.07),var(--ln-shadow-sm)}
+
+/* ── the hero, reworked (16 Dec). The page's line is "It does the work. You make the call.", so the scene does exactly that: the first time it
+   is seen the agent reads the four items by itself, one by one, and then STOPS at "approve?" and waits for the visitor. Nothing loops.
+   Arrival: the card comes in soft to sharp, the orb just after, the rows one by one. Reading: the row lights with a slow sheen, its status is
+   the DS chip In progress with the DS pulse, the orb looks at it. Read: the source line and the recommendation arrive soft to sharp.
+   The call: the Approve button breathes a soft glow until it is pressed. The card and the orb follow the pointer a little (0.6 s), the orb more
+   than the card, so the two sit at different depths. Curves: --out for arrivals, --pop for moves. Reduced motion: the read state, still. */
+.ag-hero{--pop:cubic-bezier(.32,.72,0,1);--out:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.65,0,.35,1)}
+.ag-hq,.ag-orb--hero{will-change:transform}
+.ag-hq{animation:ag-in .9s var(--pop) both}
+.ag-orb--hero{animation:ag-orb-in .9s var(--pop) .15s both}
+.ag-hq .ag-queue li{animation:ag-row .6s var(--pop) both}
+.ag-hq .ag-queue li:nth-child(1){animation-delay:.3s}.ag-hq .ag-queue li:nth-child(2){animation-delay:.37s}.ag-hq .ag-queue li:nth-child(3){animation-delay:.44s}.ag-hq .ag-queue li:nth-child(4){animation-delay:.51s}
+@keyframes ag-in{from{opacity:0;translate:0 14px;filter:blur(6px)}}
+@keyframes ag-orb-in{from{opacity:0;scale:.86}}
+@keyframes ag-row{from{opacity:0;translate:0 8px}}
+/* reading */
+/* no blue tile behind the queue icons, and the icons are larger (Francesc, 16 Dec, as in the Copilot steps) */
+.ag-hq .ag-ic{background:none;border-radius:0;width:36px;height:36px}.ag-hq .ag-ic .i{width:28px;height:28px}
+/* the row being read wears the industries pages' colour cloud (Francesc, 16 Dec: "the colors gradient blur as in the industries instead of the
+   shining"): two soft washes of one hue and its neighbour (the same oklch recipe as .ix-ind-glow), condensing in from a blur and drifting slowly
+   while the row is read. One hue per item. No sheen. */
+/* the cloud takes the colour of the status that row ends with (Francesc, 16 Dec): Approve green, Request more information and Escalate
+   the review orange, To your team the neutral grey. --h hue, --c how much colour (1 = full, the neutral row has almost none). */
+.ag-hq li{--h:148;--c:1}.ag-hq li:nth-child(2),.ag-hq li:nth-child(3){--h:68}.ag-hq li:nth-child(4){--h:260;--c:.14}
+.ag-hq li::before{overflow:hidden;box-shadow:0 0 24px oklch(.82 calc(.09*var(--c)) var(--h)/.22);filter:blur(14px);scale:1.05;
+  background:radial-gradient(42% 95% at 68% 38%,oklch(.9 calc(.085*var(--c)) var(--h)/.8),transparent 70%) 20% 30%/170% 170% no-repeat,
+    radial-gradient(38% 85% at 32% 70%,oklch(.93 calc(.065*var(--c)) calc(var(--h) + 24)/.7),transparent 70%) 80% 60%/170% 170% no-repeat,oklch(.975 calc(.02*var(--c)) var(--h));
+  transition:opacity .5s cubic-bezier(.4,0,.2,1),filter .6s cubic-bezier(.4,0,.2,1),scale .8s var(--pop)}
+.ag-hq li.work::before{filter:blur(0);scale:1;transition:opacity .7s var(--out),filter .9s var(--out),scale 1.2s var(--out);animation:ag-cloud 4.5s ease-in-out infinite alternate}
+@keyframes ag-cloud{from{background-position:20% 30%,80% 60%,0 0}to{background-position:75% 65%,25% 20%,0 0}}
+section[id]{scroll-margin-top:72px}section[id]:focus{outline:0}   /* a glided-to section stops clear of the top bar */
+/* the hairlines above and below the lit row step aside while it is lit: the cloud has no line through its edge */
+.ag-hq .ag-queue li{transition:border-color .4s var(--out)}.ag-hq .ag-queue li.work,.ag-hq .ag-queue li.work+li{border-top-color:transparent}
+.ag-hq .ag-pill.ag-rev{--fg:#1b4fe0;--bg:#eaf1ff;--dot:#2567ff;position:relative;opacity:0;scale:.95;filter:blur(3px);transition:opacity .2s var(--out),scale .2s var(--out),filter .2s var(--out)}
+.ag-hq li.work .ag-pill.ag-rev{visibility:visible;opacity:1;scale:1;filter:blur(0);transition:opacity .4s var(--out),scale .6s var(--pop),filter .4s var(--out)}
+.ag-hq li.work .ag-pill.ag-rev::after{content:"";position:absolute;left:6px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;box-shadow:0 0 0 1.5px var(--dot);opacity:0;animation:ag-ring 1.6s cubic-bezier(.22,.61,.36,1) infinite}
+@keyframes ag-ring{0%{opacity:.6;scale:.6}70%,100%{opacity:0;scale:1.55}}
+/* read: what it found, soft to sharp */
+.ag-hq li.done>div span{animation:ag-soft .5s var(--out) both}
+.ag-hq li.done .ag-res{animation:ag-pop .5s var(--pop) both}
+@keyframes ag-pop{from{opacity:0;scale:.92;filter:blur(3px)}}
+@keyframes ag-soft{from{opacity:0;translate:0 3px;filter:blur(4px)}}
+/* the bar under the list: each message arrives the same way */
+.ag-hq .ag-call[data-state=busy]>span[data-when~=busy],.ag-hq .ag-call[data-state=ready]>[data-when~=ready],.ag-hq .ag-call[data-state=ok]>[data-when~=ok]{animation:ag-soft .45s var(--out) both}
+.ag-hq .ag-call[data-state=ready]>[data-ag-approve]{animation:ag-soft .45s var(--out) both,ag-invite 2.4s var(--io) .6s infinite}
+@keyframes ag-invite{0%,100%{box-shadow:0 0 0 0 rgb(37 103 255/0),0 4px 10px -6px rgb(37 103 255/.4)}50%{box-shadow:0 0 0 6px rgb(37 103 255/.14),0 8px 20px -6px rgb(37 103 255/.55)}}
+@media (prefers-reduced-motion:reduce){.ag-hq,.ag-orb--hero,.ag-hq *,.ag-hq li::before,.ag-hq .ag-pill::after{animation:none!important;transition:none!important}}
+
+/* 16 Dec, motion pass (Emil find-opportunities + choreograph): six moments, each once or on the user's own action, all off under
+   reduced motion (the final state shows at once). Timings: entrances ease-out, nothing from scale 0, UI swaps under 300 ms. */
+.ag-js{--mo-out:cubic-bezier(.23,1,.32,1);--mo-pop:cubic-bezier(.32,.72,0,1)}
+/* pricing: each name links to its section (the whole column is the target); the three prices arrive in turn and $0.20 counts up once */
+.ag-cost{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(24px,4vw,56px)}
+.ag-cost li{position:relative;padding-top:28px;border-top:1px solid var(--ln-line)}   /* three columns hung from one line: prices, names and notes each share a row */
+.ag-cost b{font-size:clamp(52px,6.4vw,88px)}
+@media (max-width:760px){.ag-cost{grid-template-columns:minmax(0,1fr)}.ag-cost li{padding-block:24px 28px}}
+.ag-say .ln-lede a{color:var(--accent);text-decoration:underline;text-decoration-thickness:.09em;text-underline-offset:.2em;text-decoration-color:rgb(37 103 255/.35);transition:text-decoration-color .2s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover) and (pointer:fine){.ag-say .ln-lede a:hover{text-decoration-color:currentColor}}
+/* "Free": ink at rest, like the paid price. Pointing at its column lets the page's colour cloud into the letters (the accent with two lighter
+   washes) and sets it drifting like smoke; it clears again on leave (Francesc, 17 Dec: "the smoke gradient animation when hovering").
+   --ink is the share of ink laid over the cloud: a registered number, so it can fade. The second word starts half a cycle on. */
+@property --ink{syntax:"<number>";inherits:false;initial-value:1}
+.ag-free{--ink:1;width:fit-content;padding-inline-end:.04em;color:var(--heading);
+  background:linear-gradient(color-mix(in oklch,var(--heading) calc(var(--ink) * 100%),transparent) 0 0),
+    radial-gradient(60% 120% at 68% 38%,oklch(.74 .15 232),transparent 70%) 20% 30%/200% 200% no-repeat,
+    radial-gradient(55% 110% at 32% 70%,oklch(.6 .21 288),transparent 70%) 80% 60%/200% 200% no-repeat,var(--accent);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;transition:--ink .5s cubic-bezier(.23,1,.32,1)}
+@keyframes ag-smoke{from{background-position:0 0,20% 30%,80% 60%,0 0}to{background-position:0 0,75% 65%,25% 20%,0 0}}
+@media (hover:hover) and (pointer:fine){.ag-cost li:hover .ag-free{--ink:0;animation:ag-smoke 3.2s ease-in-out infinite alternate}
+  .ag-cost li:nth-child(2):hover .ag-free{animation-delay:-1.6s}}
+.ag-cost li:has(a:focus-visible) .ag-free{--ink:0}
+@media (prefers-reduced-motion:reduce){.ag-free{animation:none!important;transition:none}}
+.ag-cost a{display:inline-flex;align-items:center;gap:4px;color:inherit;text-decoration:none;border-radius:6px;transition:color .2s cubic-bezier(.23,1,.32,1)}
+.ag-cost a::before{content:"";position:absolute;inset:-12px}
+.ag-cost a{gap:6px}
+/* Hover colour cloud (Francesc, 17 Dec: "a shadow also of the gradient with like a cloud moving motion"): the site's shared cloud (.ix-cloud,
+   industries-next/ind.css, put in the head by build.py) under each tile, in the tile's own hue. Hidden at rest; pointing at the tile, focusing
+   its link or pressing it fades it in and sets it drifting; it pauses where it is on leave and resumes from there. Feathered on all four
+   sides, so it never cuts against the grey ground or reaches the next tile. Moves nothing: it is absolute, behind the content. */
+.ag-cost li{isolation:isolate;--h:255}
+.ag-cost li:nth-child(1){--h:288}.ag-cost li:nth-child(3){--h:226}
+.ag-cost .ix-cloud{inset:-18px -28px -26px;border-radius:28px;opacity:0;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent),linear-gradient(transparent,#000 24%,#000 76%,transparent);-webkit-mask-composite:source-in;
+          mask:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent),linear-gradient(transparent,#000 24%,#000 76%,transparent);mask-composite:intersect}
+@media (max-width:760px){.ag-cost .ix-cloud{inset:-8px -16px}}
+.ag-cost .ix-cloud::before,.ag-cost .ix-cloud::after{animation-play-state:paused}
+.ag-cost li:is(:focus-within,:has(a:active)) .ix-cloud{opacity:1}
+.ag-cost li:is(:focus-within,:has(a:active)) .ix-cloud::before,.ag-cost li:is(:focus-within,:has(a:active)) .ix-cloud::after{animation-play-state:running}
+@media (hover:hover) and (pointer:fine){.ag-cost li:hover .ix-cloud{opacity:1}.ag-cost li:hover .ix-cloud::before,.ag-cost li:hover .ix-cloud::after{animation-play-state:running}}
+.ag-cost a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.ag-cost a:active{opacity:.7}
+@media (hover:hover) and (pointer:fine){.ag-cost li:hover a{color:var(--accent-text)}}
+@media (prefers-reduced-motion:no-preference){
+  .ag-js .ag-cost li{transition:opacity .6s var(--mo-out),translate .8s var(--mo-out),filter .6s var(--mo-out);transition-delay:calc(var(--n,0) * 110ms)}
+  .ag-js .ag-cost:not(.in) li{opacity:0;translate:0 14px;filter:blur(8px)}
+}
+@media (prefers-reduced-motion:no-preference){
+  /* section heads: the title leads and travels most, the lede follows, the kicker only fades */
+  .ag-js .ag-say>*{transition:opacity .6s var(--mo-out),translate .7s var(--mo-out)}
+  .ag-js .ag-say:not(.in)>.ag-kick{opacity:0}
+  .ag-js .ag-say:not(.in)>.ln-head{opacity:0;translate:0 14px}
+  .ag-js .ag-say:not(.in)>.ln-lede{opacity:0;translate:0 8px}
+  .ag-js .ag-say.in>.ln-head{transition-delay:60ms}.ag-js .ag-say.in>.ln-lede{transition-delay:160ms}
+  /* ten items: only the rows that change hands flip, in reading order */
+  .ag-tiles li.flip .ag-by{animation:mo-by .42s var(--mo-out) both;animation-delay:calc(var(--k,0) * 35ms)}
+  @keyframes mo-by{from{opacity:0;translate:0 4px;filter:blur(3px)}}
+  /* shadow mode: your team decides, then Investigator's row, and the one different call lands last */
+  .ag-js .ag-sh i{transition:opacity .3s var(--mo-out),scale .4s var(--mo-pop);transition-delay:var(--d,0ms)}
+  .ag-js .ag-sh:not(.in) i{opacity:0;scale:.9}
+  .ag-js .ag-sh.in i.x{animation:mo-ring .9s var(--mo-out) both;animation-delay:calc(var(--d,0ms) + 250ms)}
+  @keyframes mo-ring{0%{box-shadow:inset 0 0 0 1.5px currentColor,0 0 0 0 var(--danger-bg)}40%{box-shadow:inset 0 0 0 1.5px currentColor,0 0 0 6px var(--danger-bg)}to{box-shadow:inset 0 0 0 1.5px currentColor,0 0 0 0 var(--danger-bg)}}
+  /* guardrails: they switch on once; trying to switch one off nudges it back */
+  .ag-js .ag-rails li>i,.ag-js .ag-rails li>i::after,.ag-js .ag-rails li>i::before{transition:background-color .3s var(--mo-out),opacity .3s var(--mo-out),translate .45s var(--mo-pop);transition-delay:var(--d,0ms)}
+  .ag-js .ag-rails:not(.in) li>i{background:#c9ccd3}
+  .ag-js .ag-rails:not(.in) li>i::after,.ag-js .ag-rails:not(.in) li>i::before{translate:-16px 0}
+  .ag-js .ag-rails:not(.in) li>i::before{opacity:0}
+  .ag-rails li.nope>i::after,.ag-rails li.nope>i .i{animation:mo-nope .36s var(--mo-out)}
+  @keyframes mo-nope{30%{translate:-6px 0}60%{translate:-1px 0}75%{translate:-3px 0}}
+  /* follow-ups: dropped off, the message goes, the line draws, they are back */
+  #follow-ups [data-ag-play] .ag-n1{transition-delay:150ms}
+  #follow-ups [data-ag-play] .ag-msg{transition-delay:450ms}
+  #follow-ups [data-ag-play] .ag-n3{transition-delay:1050ms}
+  #follow-ups [data-ag-play] .ag-n3 .ag-pill{transition:scale .45s var(--mo-pop) 1150ms}
+  #follow-ups [data-ag-play]:not(.in) .ag-n3 .ag-pill{scale:.9}
+  .ag-js .ag-fu-line{clip-path:inset(0);transition:clip-path .9s cubic-bezier(.65,0,.35,1) .35s}   /* inset(0), not none: none cannot be animated to */
+  .ag-js .ag-fu:not(.in) .ag-fu-line{clip-path:inset(0 100% 0 0)}
+  @media (max-width:859px){.ag-js .ag-fu:not(.in) .ag-fu-line{clip-path:inset(0 0 100% 0)}}
+  /* small swaps the user makes: the bubble re-sends, a consent pill changes */
+  .ag-pv.tap{animation:mo-tap .22s var(--mo-out)}
+  @keyframes mo-tap{from{scale:.97;opacity:.6}}
+  .ag-consent .ag-pill[data-when]{animation:mo-pill .28s var(--mo-pop) both}
+  @keyframes mo-pill{from{opacity:0;scale:.95}}
+}
+
+/* 16 Dec, Investigator panels pass (Emil polish + surfaces + component math): hairlines line up with the text, passing values carry
+   a check, the ID photo is a document tile (still no face in a frame), evidence lines get a number chip and name the field they cite. */
+#investigator .ag-rec dl div+div{border-top:0}
+#investigator .ag-rec dl div+div::after{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:rgb(16 24 40/.08);transition:opacity .4s cubic-bezier(.23,1,.32,1)}
+#investigator .ag-rec dl div.lit::after,#investigator .ag-rec dl div.lit+div::after{opacity:0}
+#investigator .ag-rec dl div{padding-block:12px}
+.ag-pass dd>span{display:inline-flex;align-items:start;gap:8px}
+.ag-pass dd>span::before{margin-block:calc((1lh - 16px) / 2)}   /* first line when the value wraps (component math) */
+#investigator .ag-rec dt{flex:none}
+.ag-pass dd>span::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;background:var(--success-bg);
+  box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--success) 22%,transparent);
+  -webkit-mask:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2316a34a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.3l2 2 4-4.3'/%3E%3C/svg%3E")}
+/* the ID photo is the person on the document: a bare person icon, no tile; at 28px the row is as tall as the others */
+#investigator .ag-photo{display:grid;place-items:center;width:28px;height:28px;border-radius:0;color:var(--heading);background:none;box-shadow:none}
+#investigator .ag-photo .i{width:28px;height:28px}
+#investigator .ag-rec dl div[data-f=photo]{padding-block:8px}
+.ag-ev{gap:4px}
+.ag-ev button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:12px;padding:10px 12px}
+.ag-n{--s:20px;display:grid;place-items:center;width:var(--s);height:var(--s);margin-block:calc((1lh - var(--s)) / 2);border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px;line-height:1;font-weight:500;font-variant-numeric:tabular-nums;transition:background-color .25s cubic-bezier(.23,1,.32,1),color .25s cubic-bezier(.23,1,.32,1)}
+.ag-ev button.lit .ag-n{background:var(--accent);color:#fff}
+.ag-t{text-wrap:pretty}
+.ag-to{font-size:13px;color:var(--faint);white-space:nowrap;transition:color .25s cubic-bezier(.23,1,.32,1)}
+.ag-ev button.lit .ag-to{color:var(--accent-text)}
+@media (max-width:480px){.ag-ev button{grid-template-columns:auto minmax(0,1fr)}.ag-to{grid-column:2}}
+.ag-ev button:active{scale:.985;transition:scale .15s ease-out}
+#investigator .ag-inv+.co-note{margin-top:calc(32px - clamp(32px,4vw,56px))}   /* the section grid already puts its gap here: 32 px in all */
+
+/* 17 Dec: the small pill segmented control (Francesc: "the second kind of segmented with pills. little"), the same as the code block's tabs:
+   one soft track, 14/18 labels (32 px items, a bit bigger than the code tabs: his word) as wide as their words, a white thumb that slides (.ag-ink, placed by the script). A row wider than its
+   column scrolls inside the track with faded edges; the page never scrolls sideways. Hover inks, press dims. */
+.ag-jobs,.ag-seg{position:relative;display:flex;align-items:center;gap:2px;width:fit-content;max-width:100%;padding:3px;border-radius:999px;background:rgb(0 0 30/.05);
+  overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;--fl:0px;--fr:0px;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+:is(.ag-jobs,.ag-seg)::-webkit-scrollbar{display:none}
+:is(.ag-jobs,.ag-seg).fl{--fl:24px}:is(.ag-jobs,.ag-seg).fr{--fr:24px}
+:is(.ag-jobs button,.ag-seg label){--py:.5em;--px:calc(var(--py) + (1lh - 1cap) / 2);--pill:calc(var(--py) + .5lh);--te:calc(var(--pill) * (1 - pi / 4));
+  position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:7px;padding:var(--py) calc(var(--px) + var(--te));border:0;border-radius:var(--pill);background:none;
+  font:inherit;font-size:14px;line-height:18px;font-weight:500;color:var(--subtle);white-space:nowrap;cursor:pointer;touch-action:manipulation;
+  transition:color .25s cubic-bezier(.23,1,.32,1),opacity .12s cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent}
+.ag-seg label:has(.i){padding-inline-start:var(--py)}   /* the icon sits concentric in the round end: the same space above, below and to the edge */
+@media (pointer:coarse){:is(.ag-jobs button,.ag-seg label){padding-block:11px}.ag-seg label:has(.i){padding-inline-start:11px}}   /* 38 px items in a 44 px track for fingers */
+@media (hover:hover) and (pointer:fine){:is(.ag-jobs button:not([aria-disabled=true]),.ag-seg label):hover{color:var(--heading)}}
+:is(.ag-jobs [aria-selected=true],.ag-seg label:has(:checked)){color:var(--heading)}
+:is(.ag-jobs button:not([aria-disabled=true]),.ag-seg label):active{opacity:.7}
+.ag-jobs [aria-disabled=true]{color:var(--faint);cursor:not-allowed}
+:is(.ag-jobs button,.ag-seg label) .i{flex:none;width:18px;height:18px}
+.ag-seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.ag-jobs button:focus-visible,.ag-seg label:has(:focus-visible){outline:none;box-shadow:0 0 10px .5px rgba(37,103,255,.2),inset 0 0 7px rgba(37,103,255,.28)}   /* keyboard focus = a soft glow, no line (Francesc, 17 Dec: the 1 px blue ring read as a broken thumb); inside, because the track clips an outline */
+.ag-ink{position:absolute;left:0;top:0;z-index:0;width:var(--w,0px);height:var(--h,0px);border-radius:999px;background:#fff;box-shadow:0 0 0 .5px rgb(0 0 30/.1),0 1px 2px rgb(0 0 30/.1);pointer-events:none;translate:var(--x,0px) var(--y,0px);
+  transition:translate .4s cubic-bezier(.32,.72,0,1),width .4s cubic-bezier(.32,.72,0,1)}
+.ag-ink.jump{transition:none}
+@media (prefers-reduced-motion:reduce){.ag-ink{transition:none}}
+
+/* 5 follow-ups (16 Dec rework): the switch picks the channel; the flow below it is one row whose line runs through every card's middle.
+   The message is a preview of that channel (header, bubble or email), not a coloured button. */
+.ag-fu{position:relative;isolation:isolate;display:grid;gap:20px;max-width:1080px;margin-inline:auto;width:100%}
+.ag-ch{justify-self:center}
+.ag-fu-line{z-index:-1;justify-self:stretch;align-self:center;height:2px;margin-inline:10%;background:repeating-linear-gradient(90deg,#c3c7d0 0 4px,transparent 4px 10px)}
+@media (min-width:860px){
+  .ag-fu{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);column-gap:clamp(28px,4vw,56px);row-gap:28px;align-items:center}
+  .ag-ch{grid-area:1/2}.ag-n1{grid-area:2/1}.ag-msg{grid-area:2/2}.ag-n3{grid-area:2/3}.ag-fu-line{grid-area:2/1/3/-1}}
+@media (max-width:859px){
+  .ag-fu{grid-template-columns:minmax(0,1fr)}
+  .ag-ch{grid-area:1/1}.ag-n1{grid-area:2/1}.ag-msg{grid-area:3/1}.ag-n3{grid-area:4/1}   /* explicit cells: auto-placement dodged the cells the line holds */
+  .ag-fu-line{grid-area:2/1/5/2;justify-self:center;align-self:stretch;width:2px;height:auto;margin:0;background:repeating-linear-gradient(180deg,#c3c7d0 0 4px,transparent 4px 10px)}}
+.ag-node{display:grid;gap:6px;justify-items:start;padding:20px;border-radius:20px;background:var(--surface);box-shadow:0 0 0 1px rgb(16 24 40/.05),var(--ln-shadow-sm);font-size:16px;line-height:24px}
+.ag-node .ag-pill{margin-bottom:4px}
+.ag-node b{font-weight:500;color:var(--heading)}
+.ag-node small{font-size:13px;line-height:18px;color:var(--faint)}
+.ag-msg{display:grid;gap:12px;padding:16px;border-radius:24px;background:var(--surface);box-shadow:0 0 0 1px rgb(16 24 40/.06),var(--ln-shadow-md)}
+.ag-pv-h{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;line-height:18px;font-weight:500;color:var(--subtle)}
+.ag-pv-h>span{display:none;align-items:center;gap:6px}.ag-pv-h .i{width:16px;height:16px}
+.ag-pv-h time{margin-left:auto;font-weight:400;color:var(--faint)}
+.ag-fu:has([value=wa]:checked) .ag-pv-h [data-ch=wa],.ag-fu:has([value=sms]:checked) .ag-pv-h [data-ch=sms],.ag-fu:has([value=mail]:checked) .ag-pv-h [data-ch=mail]{display:inline-flex}
+.ag-bub{justify-self:start;max-width:34ch;margin:0;padding:12px 16px;border-radius:18px 18px 18px 4px;font-size:16px;line-height:24px;text-wrap:pretty;
+  transition:background-color .25s cubic-bezier(.23,1,.32,1),color .25s cubic-bezier(.23,1,.32,1),border-radius .25s cubic-bezier(.23,1,.32,1),padding .25s cubic-bezier(.23,1,.32,1)}
+.ag-bub u{text-underline-offset:.2em;white-space:nowrap}
+/* the panel fits the picked channel and may grow; an invisible email-sized copy in the same cell keeps the section's height still */
+.ag-msg{align-self:center}.ag-ghost{visibility:hidden;pointer-events:none}.ag-ghost .ag-pv-h>span{display:inline-flex}
+.ag-fu:not(:has([value=wa]:checked)) .ag-msg:not(.ag-ghost) .ag-bub[data-ch=wa],.ag-fu:not(:has([value=sms]:checked)) .ag-msg:not(.ag-ghost) .ag-bub[data-ch=sms],.ag-fu:not(:has([value=mail]:checked)) .ag-msg:not(.ag-ghost) .ag-bub[data-ch=mail]{display:none}
+.ag-bub[data-ch=wa]{background:#dcf5e3;color:#0f3a1d}.ag-bub[data-ch=wa] u{color:#13703a}
+.ag-bub[data-ch=sms]{background:#ececef;color:var(--heading)}.ag-bub[data-ch=sms] u{color:var(--accent)}
+.ag-bub[data-ch=mail]{display:grid;gap:6px;justify-items:start;max-width:none;padding:4px 0 0;border-radius:0;background:none;color:var(--subtle);font-size:15px;line-height:23px}
+.ag-bub[data-ch=mail] b{display:block;font-weight:500;color:var(--heading)}
+.ag-bub[data-ch=mail] u{--py:.5em;--px:1em;margin-top:8px;padding:var(--py) calc(var(--px) + (var(--py) + .5lh) * (1 - pi / 4));border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-size:14px;line-height:18px;font-weight:500}
+.pm{--pm-h:var(--heading,#1a1a1a);--pm-s:var(--subtle,#6b6b6b);--pm-f:var(--faint,#8e8e93);--pm-l:var(--hl,#ededed);--pm-a:var(--accent,#2567ff);--pm-ok:#1b7a3a;--pm-out:cubic-bezier(.23,1,.32,1)}
+.pm-two{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(28px,4vw,56px);align-items:start;margin-top:clamp(32px,4vw,48px)}
+@media (max-width:999px){.pm-two{grid-template-columns:minmax(0,1fr)}}
+.pm-two h3{margin:0 0 6px;font-size:19px;line-height:26px;font-weight:500;letter-spacing:-.01em;color:var(--pm-h)}
+.pm-sub{margin:0 0 16px;max-width:62ch;font-size:14px;line-height:21px;color:var(--pm-f);text-wrap:pretty}
+.pm-bd{border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -30px rgb(16 24 40/.3);overflow:hidden}
+.pm-bd ul{list-style:none;margin:0;padding:8px}
+.pm-row{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;min-height:52px;padding:0 14px;border-radius:16px;cursor:pointer;font-size:16px;line-height:22px;transition:background-color .2s var(--pm-out)}
+.pm-row:hover{background:#f8f8fa}.pm-row.is-base{cursor:default}.pm-row.is-base:hover{background:none}
+.pm-row input{position:absolute;opacity:0;pointer-events:none}
+.pm-sw{width:36px;height:22px;border-radius:11px;background:#e3e6ec;position:relative;transition:background-color .25s var(--pm-out)}
+.pm-sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(16 24 40/.25);transition:translate .3s cubic-bezier(.34,1.4,.64,1)}
+.pm-row input:checked+.pm-sw{background:var(--pm-a)}.pm-row input:checked+.pm-sw::after{translate:14px 0}
+.pm-row.is-base .pm-sw{background:#9db7f5}
+.pm-row input:focus-visible+.pm-sw{box-shadow:0 0 10px .5px rgba(37,103,255,.35)}
+.pm-n{color:var(--pm-h)}.pm-p{color:var(--pm-s);font-variant-numeric:tabular-nums}
+.pm-tot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end;padding:20px 22px 22px;border-top:1px solid var(--pm-l);background:#fbfbfd}
+.pm-name{margin:0;font-size:16px;line-height:22px;font-weight:500;color:var(--pm-h)}
+.pm-sum{margin:0;grid-row:span 2;display:grid;justify-items:end}
+.pm-sum b{font-size:clamp(32px,3.4vw,44px);line-height:1.05;font-weight:500;letter-spacing:-.03em;color:var(--pm-h);font-variant-numeric:tabular-nums}
+.pm-sum span{font-size:14px;color:var(--pm-s)}
+.pm-hint{margin:0;font-size:14px;line-height:20px;color:var(--pm-s);text-wrap:pretty}
+.pm-bd.is-full .pm-name{color:var(--pm-ok)}
+.pm-more{list-style:none;margin:0;padding:0;display:grid}
+.pm-more a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:13px 0;border-top:1px solid var(--pm-l);color:inherit;text-decoration:none;font-size:15px;line-height:22px}
+.pm-more b{font-weight:500;color:var(--pm-h);transition:color .2s var(--pm-out)}.pm-more span{color:var(--pm-s)}
+.pm-more em{grid-row:span 2;align-self:center;font-style:normal;color:var(--pm-h);font-variant-numeric:tabular-nums;text-align:end}
+.pm-more a:hover b{color:var(--pm-a)}
+.pm-th{margin:0 0 16px;font-size:19px;line-height:26px;font-weight:500;letter-spacing:-.01em;color:var(--pm-h)}
+.pm-tiers{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:16px}
+@media (max-width:999px){.pm-tiers{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-tiers>li:last-child:nth-child(odd){grid-column:1/-1}}
+@media (max-width:519px){.pm-tiers{grid-template-columns:minmax(0,1fr);gap:12px}}
+.pm-tiers li{display:flex;flex-direction:column;padding:24px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -30px rgb(16 24 40/.3)}
+.pm-tn{margin:0;display:flex;align-items:center;gap:10px;font-size:17px;line-height:24px}
+.pm-tn svg{flex:none;width:24px;height:24px;color:oklch(.55 .17 var(--h))}
+.pm-tn b{font-weight:500;color:var(--pm-h)}
+.pm-tn em{margin-inline-start:auto;font-style:normal;font-size:14px;line-height:20px;color:var(--pm-s);white-space:nowrap}
+.pm-tp{margin:20px 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.pm-tp b{font-size:clamp(28px,2.6vw,34px);line-height:1.1;font-weight:500;letter-spacing:-.03em;color:var(--pm-h);font-variant-numeric:tabular-nums}
+.pm-tp span{font-size:14px;line-height:20px;color:var(--pm-s)}
+.pm-tf{margin:auto 0 0;padding-top:16px;border-top:1px solid var(--pm-l);font-size:14px;line-height:22px;color:var(--pm-s);font-variant-numeric:tabular-nums}
+.pm-tf b{font-weight:500;color:var(--pm-h)}
+.pm-facts{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:0}
+section.pm .ag-sec>:not(.ag-say){margin-block:0!important}section.pm .ag-sec>.iv-links{align-items:center;gap:12px 28px}section.pm .ag-sec>.iv-links a.ln-btn{font-size:17px;line-height:24px;color:#fff}section.pm .ag-sec>.iv-links a.ln-btn::after{content:none}
+@media (max-width:760px){.pm-facts{grid-template-columns:minmax(0,1fr)}}
+.pm-facts li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:4px 14px;padding:16px 0 0;border-top:1px solid var(--pm-l)}
+.pm-facts svg{width:20px;height:20px;margin-top:2px;stroke-width:1.8}
+.pm-facts b{font-size:17px;line-height:24px;font-weight:500;color:var(--pm-h)}
+.pm-facts p{grid-column:2;margin:0;font-size:15px;line-height:22px;color:var(--pm-s);text-wrap:pretty}
+/* 60 · Run Didit from your own AI agent (builder C). The site's integration block: MCP, the transactions call and its
+   webhook from the home tour, the integration prompt. Tabs with a sliding indicator, token hover links the same field
+   across tabs, copies confirm with the Document AI check. Light surface, never a dark code block. */
+.dv-grid{display:grid;gap:clamp(40px,5vw,64px);grid-template-columns:minmax(0,1fr)}
+.dv-copy{display:grid;gap:20px;align-content:start}
+.dv-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.dv-add{--iw:18px}.dv-big{--iw:17px}.dv-copybtn{--iw:16px}.dv-copybtn .hr-ci{width:16px;height:16px}
+.dv-add>.dv-addlg{width:18px;height:18px;flex:none;margin-inline-start:calc(var(--py) + (1lh - var(--iw)) / 2 - var(--px) - var(--te))}
+.dv-addlg>svg{width:18px;height:18px;fill:currentColor;display:block;margin:0}
+/* client change (9 Dec): nothing jumps. Old logo and name leave (up, blur, scale .6) while the new ones come in, both in the
+   same cell; the button's width eases to the new name (260 ms ease-out). Interruptible: a new pick starts from where it is. */
+.dv-addt{display:inline-block;white-space:nowrap}
+.dv-addn,.dv-addlg{position:relative;display:inline-grid;vertical-align:top}
+.dv-addn>*,.dv-addlg>*{grid-area:1/1}
+.dv-addn>.dv-out,.dv-addlg>.dv-out{position:absolute;left:0;top:0;pointer-events:none}
+/* client switcher (Stripe's language picker): logo chips, one is picked; the add button, the MCP pane and its copy follow it.
+   32 px pills by COMPONENT-MATH §1–2, logo concentric in the round end. Logos rest in ink, take their colour when picked. */
+.dv-clients{display:flex;flex-wrap:wrap;gap:8px}
+.dv-clients button{--py:.5em;--px:calc(var(--py) + (1lh - 1cap) / 2);--pill:calc(var(--py) + .5lh);--te:calc(var(--pill) * (1 - pi / 4));
+  display:inline-flex;align-items:center;gap:max(var(--py),calc(var(--px) - (1lh - 1cap) / 2));font-size:14px;line-height:16px;font-weight:500;
+  padding:var(--py) calc(var(--px) + var(--te));border-radius:var(--pill);border:1px solid var(--field-line);background:var(--surface);color:var(--subtle);cursor:pointer;
+  transition:color .15s var(--ln-ease-out),border-color .15s var(--ln-ease-out),background-color .15s var(--ln-ease-out),scale .16s var(--ln-ease-out)}
+.dv-clients button:active{scale:.97}
+.dv-lg{width:16px;height:16px;flex:none;fill:currentColor;margin-inline-start:calc(var(--py) - var(--px) - var(--te))}
+/* Client logos (9 Dec, Francesc): at rest every chip shows the plain grey logo, still. On hover or keyboard focus
+   Claude and VS Code take their brand colour and each logo plays its own motion; the Add button plays the same one
+   when it is hovered. Claude: the hand-drawn spark from our Claude MCP film (eight distinct drawings; its Vector-1 repeats Vector), in a seamless loop while hovered.
+   ChatGPT: the blossom spins as it grows. Grok Build: cursor.com's own logo animation (45 frames from its header video,
+   media/logos/grok-build-frames.webp), played once. VS Code: the shape draws on from its left edge to its right edge. */
+.dv-clients button,.dv-addlg{perspective:80px}
+[data-lg]{transform-origin:50% 50%}
+.dv-spark,.dv-grok{display:block;background:currentColor}
+.dv-spark{-webkit-mask:url(/media/kiku/media/logos/claude-spark-frames.png) 0 0/800% 100% no-repeat;mask:url(/media/kiku/media/logos/claude-spark-frames.png) 0 0/800% 100% no-repeat}
+.dv-grok{-webkit-mask:url(/media/kiku/media/logos/grok-build-frames.webp) 0 0/4500% 100% no-repeat;mask:url(/media/kiku/media/logos/grok-build-frames.webp) 0 0/4500% 100% no-repeat}
+.dv-addlg>:is(.dv-spark,.dv-grok){width:18px;height:18px;margin:0}
+/* eight drawings in a seamless loop: step 0..7 then wrap straight to 0 (8/7 of the strip = one cell past the last) */
+@keyframes lg-spark{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:114.2857% 0;mask-position:114.2857% 0}}
+@keyframes lg-frames{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:100% 0;mask-position:100% 0}}
+@keyframes lg-chatgpt{0%{rotate:-150deg;scale:.55}70%{scale:1.1}100%{rotate:0deg;scale:1}}
+@keyframes lg-vscode{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.dv-clients [data-lg]{color:var(--subtle)}   /* grey at rest, the picked chip too */
+.dv-clients button:is(:hover,:focus-visible) [data-lg="claude"]{color:#d97757}
+.dv-clients button:is(:hover,:focus-visible) [data-lg="vscode"]{color:#007acc}
+@media (prefers-reduced-motion:no-preference){
+  :is(.dv-clients button,.dv-add):is(:hover,:focus-visible) [data-lg="claude"]{animation:lg-spark .9s steps(8,jump-end) infinite}
+  :is(.dv-clients button,.dv-add):is(:hover,:focus-visible) [data-lg="chatgpt"]{animation:lg-chatgpt .8s cubic-bezier(.32,.72,0,1)}
+  :is(.dv-clients button,.dv-add):is(:hover,:focus-visible) [data-lg="cursor"]{animation:lg-frames 1.5s steps(45,jump-none)}
+  :is(.dv-clients button,.dv-add):is(:hover,:focus-visible) [data-lg="vscode"]{animation:lg-vscode .6s cubic-bezier(.32,.72,0,1)}
+}
+.dv-clients [aria-checked="true"]{color:var(--heading);border-color:rgb(0 0 0/.28);background:var(--surface)}
+@media (hover:hover) and (pointer:fine){.dv-clients button:hover{color:var(--heading)}}
+/* what the agent can do: no tiles, no rule. Icon on the title's first line (§3), the description, then a real ask in ink. */
+.dv-caps{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 32px}
+.dv-caps li{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:10px;row-gap:4px;align-items:start}
+.dv-caps b{font-size:16px;line-height:24px;font-weight:500;color:var(--heading)}
+.dv-caps li>span:last-of-type,.dv-caps q{grid-column:2;font-size:14px;line-height:21px;text-wrap:pretty}
+.dv-caps li>span:last-of-type{color:var(--subtle)}
+.dv-caps q{margin-top:6px;color:var(--heading);quotes:"\201C" "\201D"}
+.dv-ci{width:20px;height:20px;margin-block:2px;color:var(--accent)}
+.dv-ci svg{width:20px;height:20px;display:block}
+/* the code surface */
+.dv-term{position:relative;align-self:start;background:var(--surface);border:1px solid var(--ln-line,#e8ecf3);border-radius:24px;box-shadow:var(--ln-shadow-lg);min-width:0}
+.dv-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;border-bottom:1px solid var(--ln-line,#e8ecf3)}
+@property --dv-fl{syntax:"<length>";inherits:false;initial-value:0px}
+@property --dv-fr{syntax:"<length>";inherits:false;initial-value:0px}
+@keyframes dv-edge{from{--dv-fl:0px;--dv-fr:24px}10%{--dv-fl:24px}90%{--dv-fr:24px}to{--dv-fl:24px;--dv-fr:0px}}
+/* the tabs: a small pill segmented control (17 Dec). One soft track, a white thumb that slides; the thumb sits 3px inside the track */
+.dv-tabs{position:relative;display:flex;gap:2px;min-width:0;padding:3px;border-radius:999px;background:rgb(0 0 30/.05);overflow-x:auto;scrollbar-width:none;scroll-padding-inline:24px}
+/* the edge fade belongs to a row that really scrolls (phones). On wide screens every tab fits, and a 1 px rounding overflow on the last tab
+   used to switch the fade on and cut "Prompt" (Francesc, 17 Dec: "should look all of it. there's space"). */
+@media (max-width:560px){.dv-tabs{-webkit-mask:linear-gradient(90deg,transparent,#000 var(--dv-fl),#000 calc(100% - var(--dv-fr)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--dv-fl),#000 calc(100% - var(--dv-fr)),transparent)}
+  @supports (animation-timeline:scroll()){.dv-tabs{animation:dv-edge linear both;animation-timeline:scroll(self inline)}}}
+.dv-tabs::-webkit-scrollbar{display:none}
+/* tabs, copy button: 32 px pills by COMPONENT-MATH §1–2 (14/18 text, --py .5em, the round end gives back r(1−π/4)) */
+.dv-tab,.dv-copybtn{--py:.5em;--px:calc(var(--py) + (1lh - 1cap) / 2);--pill:calc(var(--py) + .5lh);--te:calc(var(--pill) * (1 - pi / 4));font-size:14px;line-height:18px;border-radius:var(--pill)}
+.dv-tab{position:relative;z-index:1;flex:none;font-size:13px;line-height:16px;padding:var(--py) calc(var(--px) + var(--te));border:0;background:none;font-weight:500;color:var(--subtle);white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:color .25s cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent}
+@media (hover:hover) and (pointer:fine){.dv-tab:hover{color:var(--heading)}}
+@media (pointer:coarse){.dv-tab{padding-block:11px}}   /* 38 px items in a 44 px track for fingers */
+.dv-tab[aria-selected="true"]{color:var(--heading)}
+.dv-tab:focus{outline:none}.dv-tab:focus-visible{box-shadow:inset 0 0 0 2px rgb(37 103 255/.35)}   /* glow inside: the row scrolls, so an outline gets clipped */
+.dv-tab::after{content:"";position:absolute;top:6px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:0;scale:.4;transition:opacity .2s var(--ln-ease-out),scale .2s var(--ln-ease-out)}
+.dv-tab.has-tok::after{opacity:1;scale:1}
+.dv-ind{position:absolute;z-index:0;top:3px;left:0;height:calc(100% - 6px);border-radius:999px;background:#fff;box-shadow:0 0 0 .5px rgb(0 0 30/.1),0 1px 2px rgb(0 0 30/.1);pointer-events:none;transition:translate .4s cubic-bezier(.32,.72,0,1),width .4s cubic-bezier(.32,.72,0,1)}
+@media (prefers-reduced-motion:reduce){.dv-ind{transition:none}}
+.dv-copybtn{position:relative;flex:none;display:inline-flex;align-items:center;gap:max(var(--py),calc(var(--px) - (1lh - 1cap) / 2));line-height:16px;padding:var(--py) calc(var(--px) + var(--te));border:1px solid var(--field-line);background:var(--surface);font-weight:500;color:var(--heading);cursor:pointer;transition:scale .16s var(--ln-ease-out),border-color .2s ease}
+.dv-copybtn>.hr-ci{margin-block:calc((1lh - var(--iw)) / 2);margin-inline-start:calc(var(--py) + (1lh - var(--iw)) / 2 - var(--px) - var(--te))}   /* icon concentric with the round end */
+.dv-copybtn:active{scale:.97}
+/* the label hugs "Copy" and widens to "Copied" on click, then back (Francesc, 9 Dec). The script sets the label box to the width of the word
+   showing; only that width moves (one drawer curve), the words swap in place: the old one rises and blurs out, the new one rises in */
+/* the label box clips sideways, so the word that is leaving never shows past the pill while the width eases (9 Dec fix);
+   it stays open above and below for the 5 px rise and the blur */
+/* the two labels share one cell, "Copied" hidden until .ok: own copy of the hero rule so this section never shows both words (10 Dec) */
+.dv-copy .hr-cl,.dv-copybtn .hr-cl{display:grid}.dv-copy .hr-cl>span,.dv-copybtn .hr-cl>span{grid-area:1/1;transition:opacity .2s ease}.dv-copy .hr-cl>span+span,.dv-copybtn .hr-cl>span+span,.hr-copy.ok .hr-cl>span:first-child{opacity:0}.hr-copy.ok .hr-cl>span+span{opacity:1}
+.dv-copybtn .hr-cl{justify-items:start;clip-path:inset(-8px -3px);transition:width .32s cubic-bezier(.32,.72,0,1)}
+/* its own icon rules, not the hero's: outline only, stroke ≈ the 14 px label's stem (2 of 24 at 16 px = 1.33 px) */
+.dv-copybtn .hr-ci{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dv-copybtn:focus{outline:none}.dv-copybtn:focus-visible{outline:none;box-shadow:0 0 0 3px rgb(37 103 255/.25);border-color:var(--accent)}   /* soft glow, like the tabs: no thick ring (10 Dec) */
+.dv-copybtn .hr-cl>span{white-space:nowrap;transition:opacity .18s ease-out,translate .32s cubic-bezier(.32,.72,0,1),filter .18s ease-out}
+.dv-copybtn .hr-cl>span+span{translate:0 5px;filter:blur(2px)}.dv-copybtn.ok .hr-cl>span:first-child{translate:0 -5px;filter:blur(2px)}.dv-copybtn.ok .hr-cl>span+span{translate:0 0;filter:none}
+@media (prefers-reduced-motion:reduce){.dv-copybtn .hr-cl,.dv-copybtn .hr-cl>span{transition:opacity .15s ease;translate:none!important;filter:none!important}}
+@media (hover:hover) and (pointer:fine){.dv-copybtn:hover{border-color:rgb(0 0 0/.22)}}
+.dv-ci svg path{vector-effect:non-scaling-stroke;stroke-width:1.5px}   /* stroke = the 500-weight stem at the size shown */
+.dv-panes{position:relative;height:clamp(320px,29vw,368px)}
+.dv-pane{position:absolute;inset:0;margin:0;padding:20px 22px 24px;overflow:auto;font:400 14px/22px "Didit Grotesk",-apple-system,sans-serif;font-variant-numeric:tabular-nums;color:#4a4f57;white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;tab-size:2;opacity:0;visibility:hidden;transition:opacity .15s var(--ln-ease-out),visibility 0s linear .15s;scrollbar-width:thin}   /* wraps: never sideways scroll */
+.dv-pane.is-on{opacity:1;visibility:visible;transition:opacity .2s var(--ln-ease-out),visibility 0s}
+/* tab switch = the hero's type-on (10-hero .hr-c): each character lands from a blur in Didit blue and settles to its own colour,
+   line by line (24 ms a line, 5 ms a character, capped at .7 s). Inline spans, no transform, so wrapping never changes. */
+.dv-c{transition:opacity .2s cubic-bezier(.23,1,.32,1) var(--d),filter .2s cubic-bezier(.23,1,.32,1) var(--d),color .18s ease calc(var(--d) + .06s)}
+.dv-pane:not(.is-on) .dv-c{opacity:0;filter:blur(4px);color:var(--accent);transition:all 0s .15s}
+@starting-style{.dv-pane.is-on .dv-c{opacity:0;filter:blur(4px);color:var(--accent)}}
+@media (prefers-reduced-motion:reduce){.dv-c,.dv-pane:not(.is-on) .dv-c{transition:none;filter:none}}
+.dv-pane--prompt{white-space:pre-wrap;font-family:"Didit Grotesk",-apple-system,sans-serif;font-size:14px;line-height:22px;color:var(--text)}
+.dv-pane .t-i{display:inline-block}
+.dv-pane .t-c{color:#8a8f98}
+.dv-pane .t-k{color:var(--identity-ink);border-radius:4px;transition:background-color .15s var(--ln-ease-out),box-shadow .15s var(--ln-ease-out)}
+.dv-pane .t-s{color:var(--tx-ink)}
+.dv-pane .t-m{color:var(--accent);font-weight:500}
+.dv-pane .t-u{color:var(--heading)}
+.dv-pane .t-k.is-lit{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-soft)}
+.dv-foot{padding:12px 22px 14px;border-top:1px solid var(--ln-line,#e8ecf3);font-size:13px;line-height:18px;color:var(--subtle)}
+@media (min-width:940px){.dv-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:stretch}.dv-term{align-self:stretch;display:flex;flex-direction:column}.dv-panes{flex:1;height:auto;min-height:300px}.dv-caps{grid-column:1/-1}}
+@media (min-width:1100px){.dv-caps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:560px){.dv-caps{grid-template-columns:minmax(0,1fr)}.dv-copybtn{padding:var(--py)}.dv-copybtn>.hr-ci{margin:0}.dv-copybtn .hr-cl{display:none}}
+.dv-links-w{grid-column:1/-1}.dv-links-w .iv-links{margin:0}.dv-add{position:relative}.dv-add.ok>*{visibility:hidden}.dv-add.ok::after{content:'Copied';position:absolute;inset:0;display:grid;place-items:center}
+.ct-card{--surface:#121212;--heading:#fff;--subtle:#a8a8a8;--field-line:rgb(255 255 255/.18);color-scheme:dark;--ct-x:max(var(--ln-pad),calc(50vw - var(--ln-col)/2));position:relative;overflow:hidden;margin-inline:calc(50% - 50vw);background:var(--surface);clip-path:inset(0 var(--ct-x) round 28px);padding:clamp(64px,8vw,112px) calc(var(--ct-x) + 24px) clamp(56px,7vw,96px);text-align:center;isolation:isolate}
+.ct{position:relative;z-index:32}   /* above the page frame lines, which would cross the full-bleed panel */
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+  .ct-card{animation:ct-open linear both;animation-timeline:view();animation-range:entry 20% cover 40%}
+  @keyframes ct-open{to{clip-path:inset(0 0 round 0)}}
+}}
+.ct-chev{--iw:6px;width:6px;height:10px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ct-dots{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.ct-in{position:relative;isolation:isolate;max-width:720px;margin-inline:auto}
+.ct-in::before{content:"";position:absolute;z-index:-1;inset:-80px -120px;pointer-events:none;background:radial-gradient(ellipse closest-side,rgb(18 18 18/.72) 62%,rgb(18 18 18/.5) 80%,rgb(18 18 18/0));
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask:radial-gradient(ellipse closest-side,#000 70%,transparent);mask:radial-gradient(ellipse closest-side,#000 70%,transparent)}
+@media (max-width:640px){.ct-in::before{inset:-16px -8px}}
+.ct-h{font-size:clamp(32px,4.4vw,60px);line-height:1.05;font-weight:500;letter-spacing:-.03em;color:var(--heading);text-wrap:balance;margin-inline:auto}   /* measure: the site-wide rule in landing-next/shared.css (.ct .ct-h) */
+.ct-lede{margin:16px auto 0;max-width:44ch;font-size:clamp(17px,1.4vw,19px);line-height:1.55;color:var(--subtle);text-wrap:pretty}
+.ct-btns{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:32px}
+.ct-card .ln-btn--quiet{background:rgb(255 255 255/.08)}
+@media (hover:hover) and (pointer:fine){.ct-card .ln-btn--quiet:hover{border-color:rgb(255 255 255/.36)}}
+.ct-note{margin-top:18px;font-size:14px;line-height:22px;color:var(--subtle)}
+/* Related: the compliance guides' Related rules cards (rules/rule.css .rl-others), for every product and solution page. shared/related.py */
+.rt-list{list-style:none;margin:clamp(32px,4vw,48px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:599px){.rt-list{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:600px) and (max-width:999px){.rt-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rt-list a{position:relative;display:flex;flex-direction:column;gap:0;height:100%;padding:24px;border-radius:20px;color:inherit;text-decoration:none;
+  transition:translate var(--ln-swell-dur) var(--ln-ease),z-index 0s .1s,scale .16s var(--ln-ease-out)}
+.rt-list a.ln-swelling{transition:translate var(--ln-swell-dur) var(--ln-ease),z-index 0s,scale .16s var(--ln-ease-out)}
+.rt-list a:active{scale:.985}
+.rt-fl{display:inline-block;width:1em;height:1em;margin-inline-start:.35em;vertical-align:-.14em;border-radius:50%;box-shadow:0 0 0 1px rgb(0 0 0/.06)}
+
+.rt-list a:focus-visible{outline:3px solid rgb(37 103 255/.35);outline-offset:3px}
+/* spacing by relation (17 Dec): icon 16 above the name, the kind 4 under it (one group), the link 20 below; no forced height */
+.rt-mark{display:block;width:24px;height:24px;margin-bottom:16px;color:var(--accent,#2567ff)}   /* the icon alone, no circle (Francesc, 17 Dec) */
+.rt-mark svg{display:block;width:24px;height:24px;stroke:currentColor;stroke-width:1.5}
+.rt-list b{font-size:19px;line-height:26px;font-weight:500;letter-spacing:-.015em;color:var(--heading)}
+.rt-list p{margin:4px 0 0;max-width:none;font-size:14px;line-height:20px;color:var(--subtle);text-wrap:pretty}
+.rt-list .ln-link{margin-top:auto;padding-top:20px;font-size:15px;line-height:22px}
+.rt-all{margin:24px 0 0}
+.rt-mark--brand{display:flex;gap:6px;width:auto}
+.rt-mark--brand svg{stroke:none}
+/* the hover wash: two soft clouds in the mark's own colours (marketplace-next mk.css), behind the content */
+.rt-list a>.rt-wash{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;overflow:hidden;
+  background:radial-gradient(70% 90% at 12% 0%,var(--w1),transparent 70%),radial-gradient(70% 90% at 92% 100%,var(--w2),transparent 72%);
+  transition:opacity .5s cubic-bezier(.22,1,.36,1)}
+.rt-list a:has(.rt-wash)>:not(.rt-wash,.ln-swell-bg,.ln-edge,.ln-glow){position:relative}   /* the edge light stays absolute */
+.rt-list a:is(:hover,:focus-visible)>.rt-wash{opacity:1}
+@media (hover:none){.rt-list a:hover:not(:focus-visible)>.rt-wash{opacity:0}}
+.ag-sec>.rt-list{margin-top:0}   /* .ag-sec already spaces its children: no doubled gap under the heading */
