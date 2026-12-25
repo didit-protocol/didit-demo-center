@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createCatalogueSession } from "@/lib/didit/catalogue";
+import { tooManyStarts } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,10 @@ function withNoStore(data: Record<string, unknown>, status: number) {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = tooManyStarts(request);
+
+  if (limited) return limited;
+
   const body = await request.json().catch(() => null);
   const answer = await createCatalogueSession(body);
 

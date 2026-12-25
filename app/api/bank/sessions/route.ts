@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 
 import { bankAnswer, fromThisSite, SITE_ORIGIN, visitorOf } from "@/lib/bank/route";
 import { bankWorkflowId, createBankSession } from "@/lib/bank/server";
+import { tooManyStarts } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,10 @@ export async function POST(request: NextRequest) {
   if (!workflowId) {
     return bankAnswer({ status: 200, body: { fallback: "bank_link" } });
   }
+
+  const limited = tooManyStarts(request);
+
+  if (limited) return limited;
 
   const visitor = await visitorOf(request, true);
 

@@ -1,35 +1,16 @@
-import { clientAddress } from "./client-address";
-
 import { ageDemoKey, diditUrls } from "@/lib/didit/config";
 import { callDidit, serverEnv } from "@/lib/didit/server";
+import { createLimiter } from "@/lib/visitor-limit";
 
 const MAX_BYTES = 2 * 1024 * 1024;
-const WINDOW_MS = 60_000;
 
-const attempts = new Map<string, number[]>();
+const takeAttempt = createLimiter([{ ms: 60_000, max: 10 }]);
 
 function json(status: number, body: Record<string, unknown>) {
   return Response.json(body, {
     status,
     headers: { "Cache-Control": "no-store" },
   });
-}
-
-function throttled(request: Request) {
-  const key = clientAddress(request);
-  const now = Date.now();
-  const hits = (attempts.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
-
-  if (hits.length >= 10) return true;
-  hits.push(now);
-  attempts.set(key, hits);
-  if (attempts.size > 5000) {
-    for (const [k, v] of attempts) {
-      if (v.every((t) => now - t >= WINDOW_MS)) attempts.delete(k);
-    }
-  }
-
-  return false;
 }
 
 export function GET() {
@@ -67,7 +48,7 @@ export async function POST(request: Request) {
 
   if (length && Number(length) > MAX_BYTES)
     return json(413, { code: "ERR_TOO_LARGE" });
-  if (throttled(request)) return json(429, { code: "ERR_RATE_LIMITED" });
+  if (takeAttempt(request)) return json(429, { code: "ERR_RATE_LIMITED" });
 
   const reader = request.body?.getReader();
 
