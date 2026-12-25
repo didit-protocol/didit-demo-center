@@ -1,0 +1,295 @@
+/* Phone verification (/products/phone-verification). Only this page's pieces; the frame (hero grid, headings, kicker, FAQ, closing card, the iPhone,
+   step panels, pricing, integration, related) is co.css, iv.css, shared/steps.css and the shared builders. Calm at rest; transform and opacity only. */
+.pvp{--pv-ease:cubic-bezier(.32,.72,0,1);--pv-out:cubic-bezier(.23,1,.32,1);--pv-glow:0 0 0 3px rgb(37 103 255/.14),0 0 18px rgb(37 103 255/.32);
+  --pv-sh:0 1px 2px rgb(10 42 102/.05),0 12px 32px -8px rgb(10 42 102/.14);--pv-soft:#f6f7f9}
+.pvp :where(button,a):focus-visible{outline:none;box-shadow:var(--pv-glow)}
+:where(.pvp button){font:inherit;color:inherit;cursor:pointer}
+.pvp .ln-head span{color:#8a8f98}
+.pv-trustl{margin:14px 0 0;font-size:14px;line-height:20px;color:var(--muted,#6b7280)}
+
+/* ── the status pill (component math: --pill is the real radius, the dot is concentric with the round end, the text gets back what the curve cuts) ── */
+.pv-pill{--py:.35em;--px:.7em;--pill:calc(var(--py) + .5lh);--te:calc(var(--pill) * (1 - pi / 4));position:relative;flex:none;display:inline-block;
+  padding:var(--py) calc(var(--px) + var(--te)) var(--py) calc(var(--pill) + 3px + .45em);border-radius:var(--pill);font-size:13px;line-height:18px;font-weight:500;white-space:nowrap;
+  transition:box-shadow .35s ease}
+.pv-pill::before{content:"";position:absolute;left:calc(var(--pill) - 3px);top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--dot)}
+.pv-pill.ok{background:#e7f7ec;color:#1b7a3a;--dot:#34c759}
+
+/* ── the console's result card: header with the status, then label and value rows ── */
+.pv-card{display:grid;gap:14px;padding:16px 18px 18px;border-radius:22px;background:#fff;box-shadow:var(--pv-sh),0 0 0 1px rgb(10 42 102/.04);min-width:0;text-align:left}
+.pv-card-h{display:flex;align-items:center;gap:10px;min-width:0}
+.pv-av{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#f1f3f7;color:#5b6475}
+.pv-av .i{width:18px;height:18px}
+.pv-tt{display:grid;min-width:0;margin-right:auto}
+.pv-tt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:20px;font-weight:500;letter-spacing:-.01em;color:var(--heading)}
+.pv-tt>span{font-size:12px;line-height:16px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-card code{font:inherit;font-variant-numeric:tabular-nums;background:none;padding:0}
+.pv-dl{display:grid;gap:8px;margin:0}
+.pv-dl div{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:20px}
+.pv-dl dt{color:var(--subtle)}
+.pv-dl dd{margin:0;font-weight:500;color:var(--heading);text-align:end}
+.pv-flags{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pv-flags li{display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:var(--pv-soft);font-size:12px;line-height:16px;color:var(--subtle)}
+.pv-flags b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading)}
+
+/* ── 0 hero: a 600 × 630 stage (400 × 700 when narrow), scaled to its column (pv.js sets --k; the box reserves its height, so nothing moves) ── */
+.pvh-wrap{display:grid;justify-items:center;min-width:0}
+.pvh{position:relative;width:100%;max-width:600px;aspect-ratio:600/630}
+.pvh:not(.rdy){overflow:clip}
+.pvh-in{position:absolute;left:0;top:0;width:600px;height:630px;transform-origin:0 0;scale:var(--k,1)}
+.pvh-rail{position:absolute;left:0;top:128px;width:204px}
+.pvh-lab{margin:0 0 10px 14px;font-size:13px;line-height:18px;font-weight:500;color:var(--subtle)}
+.pvh-rows{position:relative;display:grid;gap:4px;isolation:isolate}
+.pvh-rows button{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border:0;border-radius:16px;background:none;font-size:16px;line-height:24px;font-weight:500;
+  color:var(--subtle);text-align:left;transition:color .3s ease,scale .15s ease-out}
+.pvh-rows button:active{scale:.97}
+.pvh-rows button[aria-checked=true]{color:var(--heading)}
+.pvh-rows .i{flex:none;width:20px;height:20px;stroke-width:1.6}
+.pvh-rows em{margin-left:auto;font-style:normal;font-size:12px;line-height:16px;font-weight:400;color:var(--subtle)}
+@media (hover:hover){.pvh-rows button:hover{color:var(--heading)}.pvh-rows button:not([aria-checked=true]):hover{background:rgb(10 42 102/.035)}}
+.pvh-rows button{transition:color .3s ease,background-color .2s ease,scale .15s ease-out}
+.pvh-rows em{transition:opacity .2s ease}
+.pvh.run .pvh-rows button[aria-checked=true] em{opacity:0}
+.pvh-dl{position:absolute;right:14px;top:0;height:48px;display:grid;align-items:center;justify-items:end;translate:0 calc(var(--r) * 52px);transition:translate .4s var(--pv-ease);
+  font-size:12px;line-height:16px;color:var(--subtle);pointer-events:none}
+.pvh-dl i{grid-area:1/1;font-style:normal;opacity:0;translate:0 4px;transition:opacity .2s ease,translate .3s var(--pv-out)}
+.pvh.run.s1:not(.s2) .pvh-dl i:first-child,.pvh.run.s2 .pvh-dl i:last-child{opacity:1;translate:0 0}
+.pvh.run.s2 .pvh-dl i:last-child{color:#1b7a3a}
+.pvh.nar .pvh-dl{display:none}
+.pvh-thumb{position:absolute;z-index:-1;left:0;top:0;width:100%;height:48px;border-radius:16px;background:#fff;box-shadow:var(--pv-sh),0 0 0 1px rgb(10 42 102/.04);
+  translate:0 calc(var(--r) * 52px);transition:translate .4s var(--pv-ease)}
+.pvh .pvh-ph{--pw:280px;--k:.6403;position:absolute;left:226px;top:8px}
+.pvh-res{position:absolute;left:284px;top:396px;width:316px;z-index:4;transition:opacity .5s var(--pv-out),translate .7s var(--pv-ease)}
+.pvh-fly{position:absolute;z-index:5;left:0;top:0;padding:4px 10px;border-radius:13px;background:var(--accent);color:#fff;font-style:normal;font-size:13px;line-height:18px;font-weight:500;
+  font-variant-numeric:tabular-nums;letter-spacing:.04em;opacity:0;pointer-events:none;box-shadow:0 6px 16px rgb(37 103 255/.3)}
+/* the notification, inside the phone's 402 px screen */
+.pvh-bn{position:absolute;z-index:3;left:10px;right:10px;top:60px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:26px;background:#fff;
+  box-shadow:0 10px 30px rgb(10 42 102/.18),0 0 0 1px rgb(10 42 102/.05);font-size:17px;line-height:22px;color:var(--heading);translate:0 -150px;opacity:0;
+  transition:translate .6s var(--pv-ease),opacity .3s ease}
+.pvh-bn-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#f1f3f7;color:#3c4453}
+.pvh-bn-i .i{display:none;width:22px;height:22px}
+.pvh[data-ch=whatsapp] [data-i=whatsapp],.pvh[data-ch=sms] [data-i=sms],.pvh[data-ch=telegram] [data-i=telegram],.pvh[data-ch=rcs] [data-i=rcs],.pvh[data-ch=viber] [data-i=viber],.pvh[data-ch=zalo] [data-i=zalo]{display:block}
+.pvh-bn>span{display:grid;min-width:0;flex:1}
+.pvh-bn b{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.pvh-bn small{font-size:14px;font-weight:400;color:var(--subtle)}
+.pvh.run.s2:not(.s3) .pvh-bn{translate:0 0;opacity:1}
+/* while the message is on screen the flow behind it steps back (one beat: the code arrives); it clears as the typing starts */
+.pvh-dim{position:absolute;z-index:2;inset:0;background:rgb(255 255 255/.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease}
+.pvh.run.s2:not(.s3) .pvh-dim{opacity:1}
+.pvh-res{transform-origin:30% 0}
+.pvh.run:not(.s6) .pvh-res{opacity:0;translate:0 14px;scale:.97;transition:opacity .2s ease,translate .2s ease,scale .2s ease}
+.pvh-res{transition:opacity .5s var(--pv-out),translate .7s var(--pv-ease),scale .7s var(--pv-ease)}
+.pvh.run.s6 .pvh-res .pv-pill{animation:pvOk .9s ease .45s both}
+@keyframes pvOk{0%{box-shadow:0 0 0 0 rgb(52 199 89/0)}35%{box-shadow:0 0 16px 2px rgb(52 199 89/.45)}100%{box-shadow:0 0 0 0 rgb(52 199 89/0)}}
+.iv-js .pvh:not(.run) .pvh-res{opacity:0}   /* no flash of the result before the script starts the play */
+.pvh-re{position:absolute;left:14px;bottom:0;display:inline-flex;align-items:center;gap:6px;padding:6px 14px 6px 10px;border:0;border-radius:16px;background:rgb(255 255 255/.8);
+  box-shadow:0 0 0 1px rgb(10 42 102/.06);font-size:13px;line-height:20px;font-weight:500;color:var(--subtle);opacity:0;pointer-events:none;transition:opacity .4s ease,scale .15s ease-out}
+.pvh-re svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pvh-re:active{scale:.97}
+@media (hover:hover){.pvh-re:hover{color:var(--heading)}}
+.pvh.run.s6 .pvh-re{opacity:1;pointer-events:auto}
+@media (max-width:999px){.pvh-wrap{margin-top:8px}}
+/* narrow: the channels become two rows of three above the phone */
+.pvh.nar{max-width:400px;aspect-ratio:400/700}
+.pvh.nar .pvh-in{width:400px;height:700px}
+.pvh.nar .pvh-rail{top:0;width:400px}
+.pvh.nar .pvh-lab{margin-left:4px}
+.pvh.nar .pvh-rows{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pvh.nar .pvh-rows button{justify-content:center;gap:8px;height:52px;padding:0 8px;font-size:15px}
+.pvh.nar .pvh-rows em{display:none}
+.pvh.nar .pvh-thumb{width:calc((100% - 12px) / 3);height:52px;translate:calc(var(--c) * (100% + 6px)) calc(var(--rw) * 58px)}
+.pvh.nar .pvh-ph{--pw:236px;--k:.5397;left:82px;top:156px}
+.pvh.nar .pvh-res{left:50px;top:478px;width:300px}
+.pvh.nar .pvh-re{left:auto;right:0;bottom:-34px}
+@media (prefers-reduced-motion:reduce){.pvh *{transition:none!important}}
+
+/* ── 1 how it works: two of the shared step panels; only the pictures and the limits under each line live here ── */
+.pv-two.st-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:620px){.pv-two.st-steps{grid-template-columns:minmax(0,1fr)}}
+.pv-meta{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:12px 12px 0 44px;padding:0}
+.pv-meta li{padding:4px 10px;border-radius:11px;background:rgb(10 42 102/.05);font-size:13px;line-height:18px;color:var(--heading)}
+.pv-meta code{font-size:12px}
+.st-step>div:not(.st-pic)>p.pv-ua{margin-top:10px;font-size:13px;line-height:18px}
+.hw-send,.hw-chk{display:flex;align-items:center;justify-content:center;width:100%;padding:0 20px;min-width:0}
+.hw-send{gap:14px}
+.hw-req{flex:0 1 250px;display:grid;gap:6px;min-width:0;padding:14px 16px 16px;border-radius:18px;background:var(--pv-soft);font-size:13px;line-height:18px}
+.hw-ep{display:flex;align-items:center;gap:8px;margin-bottom:4px;min-width:0}
+.hw-ep b{flex:none;padding:2px 7px;border-radius:7px;background:var(--accent-soft);font-size:11px;line-height:16px;font-weight:600;letter-spacing:.02em;color:var(--accent)}
+.hw-ep code{font-size:13px;font-weight:500;color:var(--heading);background:none;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hw-kv{display:flex;justify-content:space-between;gap:14px;min-width:0}
+.hw-kv i{font-style:normal;color:var(--subtle)}.hw-kv b{font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+.hw-go{flex:none;display:flex;gap:5px}
+.hw-go i{width:5px;height:5px;border-radius:50%;background:#cbd0da}
+.st-pic.go .hw-go i{animation:pvDot .5s ease calc(var(--i) * .13s + .25s) both}
+@keyframes pvDot{0%,100%{background:#cbd0da;scale:1}45%{background:var(--accent);scale:1.35}}
+.hw-msg{flex:0 1 262px;display:flex;align-items:flex-start;gap:12px;min-width:0;padding:12px 14px;border-radius:20px;background:#fff;box-shadow:var(--pv-sh),0 0 0 1px rgb(10 42 102/.04);
+  transform-origin:0 50%;transition:opacity .4s var(--pv-out) .68s,translate .55s var(--pv-ease) .68s,scale .55s var(--pv-ease) .68s}
+.hw-app{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#f1f3f7;color:#3c4453}
+.hw-app .i{width:20px;height:20px}
+.hw-msg>span{display:grid;gap:1px;min-width:0;flex:1}
+.hw-from{display:flex;justify-content:space-between;gap:10px;font-size:14px;line-height:20px}
+.hw-from b{font-weight:600;color:var(--heading)}.hw-from small{font-size:12px;color:var(--subtle)}
+.hw-tx{font-size:14px;line-height:20px;color:#3c4453;text-wrap:pretty}
+.hw-tx b{font-weight:600;color:var(--heading);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.iv-js .st-pic:not(.go) .hw-msg{opacity:0;translate:-8px 0;scale:.96;transition:none}
+.hw-chk{flex-direction:column;gap:14px}
+.hw-cells{display:flex;gap:8px}
+.hw-cells i{display:grid;place-items:center;width:42px;height:50px;border-radius:13px;background:#fff;box-shadow:inset 0 0 0 1.5px rgb(10 42 102/.12);font-style:normal;
+  transition:box-shadow .35s ease 1.05s,background-color .35s ease 1.05s}
+.hw-cells b{font-size:21px;line-height:1;font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums;
+  transition:opacity .16s ease-out calc(var(--i) * .11s + .2s),translate .22s var(--pv-out) calc(var(--i) * .11s + .2s)}
+.st-pic.go .hw-cells i{background:#f4fbf6;box-shadow:inset 0 0 0 1.5px #34c759}
+.iv-js .st-pic:not(.go) .hw-cells i{transition:none}
+.iv-js .st-pic:not(.go) .hw-cells b{opacity:0;translate:0 5px;transition:none}
+.hw-try{display:flex;align-items:center;gap:5px}
+.hw-try i{width:6px;height:6px;border-radius:50%;background:#d5d9e1}.hw-try i:first-child{background:var(--heading)}
+.hw-try small{margin-left:5px;font-size:12px;line-height:16px;color:var(--subtle)}
+.hw-out{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.hw-chip{padding:4px 10px;border-radius:11px;background:rgb(10 42 102/.05);font-size:13px;line-height:18px;color:var(--heading)}
+.hw-out .pv-pill,.hw-chip{transition:opacity .35s var(--pv-out) calc(var(--i,-1) * .07s + 1.37s),translate .45s var(--pv-out) calc(var(--i,-1) * .07s + 1.37s)}
+.iv-js .st-pic:not(.go) .hw-out .pv-pill,.iv-js .st-pic:not(.go) .hw-chip{opacity:0;translate:0 6px;transition:none}
+@container (max-width:560px){.hw-send{flex-direction:column;gap:8px}.hw-send>*{flex:none}.hw-req,.hw-msg{width:100%;max-width:290px}.hw-req{padding:10px 14px 12px;gap:3px}.hw-ep{margin-bottom:2px}
+  .hw-go{rotate:90deg;margin-block:3px}.hw-msg{padding:9px 12px;transform-origin:50% 0}.iv-js .st-pic:not(.go) .hw-msg{translate:0 -8px}}
+@container (max-width:340px){.hw-cells{gap:5px}.hw-cells i{width:36px;height:44px}.hw-chk{padding:0 10px}}
+@media (prefers-reduced-motion:reduce){.st-pic *{transition:none!important;animation:none!important}}
+.pv-note{margin:0;max-width:66ch;font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+
+/* ── 2 what you get: the five fields; one lights its part of the console card with a soft glow ── */
+.pv-rp{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,64px);align-items:center}
+@media (max-width:899px){.pv-rp{grid-template-columns:minmax(0,1fr)}}
+.pv-rp-f{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.pv-rp-f button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;width:100%;padding:14px 18px;border:0;border-radius:20px;background:none;text-align:left;transition:background-color .3s ease}
+.pv-rp-f .i{width:20px;height:20px;margin-block:2px;color:var(--heading)}
+.pv-rp-f b{display:block;font-size:17px;line-height:24px;font-weight:500;color:var(--heading)}
+.pv-rp-f button>span>span{display:block;font-size:15px;line-height:22px;color:var(--subtle)}
+.pv-rp-f code{font-size:.92em;overflow-wrap:anywhere}
+.pv-rp-f button.on{background:var(--pv-soft)}
+@media (hover:hover){.pv-rp-f button:not(.on):hover{background:#fafbfc}}
+@media (pointer:coarse){.pv-rp-f button{min-height:44px}}
+.pv-rt{margin:0;display:grid;justify-items:center;gap:14px;padding:clamp(20px,4vw,48px) clamp(16px,4vw,48px);border-radius:28px;background:var(--pv-soft);min-width:0}
+.pv-rt-in{position:relative;display:grid;gap:14px;width:100%;max-width:420px;min-width:0}
+.pv-card--lg{width:100%;gap:18px;padding:22px 24px 24px}
+.pv-card--lg .pv-dl{gap:10px}.pv-card--lg .pv-dl div{font-size:15px;line-height:22px}
+.pv-arr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;margin:0;padding:12px 24px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgb(10 42 102/.04);
+  font-size:13px;line-height:18px;color:var(--subtle)}
+.pv-arr code{font-size:13px;color:var(--heading)}
+.pv-rt figcaption{max-width:420px;font-size:13px;line-height:18px;color:var(--subtle);text-align:center;text-wrap:balance}
+.pv-lens{position:absolute;left:0;top:0;width:var(--w,0);height:var(--h,0);translate:var(--x,0) var(--y,0);border-radius:var(--rad,12px);background:var(--accent-soft);
+  mix-blend-mode:multiply;box-shadow:0 0 22px rgb(37 103 255/.2);pointer-events:none;opacity:0}
+.pv-lens.on{opacity:1;transition:translate .45s var(--pv-ease),width .45s var(--pv-ease),height .45s var(--pv-ease),border-radius .45s var(--pv-ease),opacity .3s ease}
+.pv-rp-f button{transition:background-color .3s ease,scale .15s ease-out}
+.pv-rp-f button:active{scale:.985}
+.pv-rp-f .i{transition:color .3s ease}.pv-rp-f button.on .i{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.pv-lens.on{transition:none}}
+
+/* ── 3 how to use it: the live flow strip, the two ways, the SMS API link ── */
+.pv-flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.pv-flow li{position:relative;display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05);font-size:15px;line-height:22px}
+.pv-flow .i{flex:none;width:20px;height:20px;margin-block:1px;color:var(--heading)}
+.pv-flow b{display:block;font-weight:500;color:var(--heading)}
+.pv-flow small{display:block;font-size:13px;line-height:18px;color:var(--subtle)}
+.pv-flow li::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 1px rgb(37 103 255/.22),0 0 24px rgb(37 103 255/.14);opacity:0;pointer-events:none}
+.pv-flow li.on::after{opacity:1}
+.iv-js .pv-flow:not(.seen) li.on::after{opacity:0}
+.pv-flow.seen li:not(.on)::after{animation:pvPass .8s ease calc(var(--i) * .26s + .2s) both}
+.pv-flow.seen li.on::after{animation:pvStay .6s ease calc(3 * .26s + .75s) both}
+@keyframes pvPass{0%,100%{opacity:0}40%{opacity:1}}@keyframes pvStay{0%{opacity:0}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pv-flow li::after{animation:none!important}.pv-flow li.on::after{opacity:1!important}}
+.pv-flow li.on .i{color:var(--accent)}
+.pv-flow li+li::before{content:"";position:absolute;left:-18px;top:calc(50% - 4px);width:7px;height:7px;border:solid #b9bfca;border-width:1.5px 1.5px 0 0;rotate:45deg}
+@media (max-width:899px){.pv-flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pv-flow li+li::before{display:none}}
+@media (max-width:479px){.pv-flow{grid-template-columns:minmax(0,1fr)}}
+.pv-ways{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:799px){.pv-ways{grid-template-columns:minmax(0,1fr)}}
+.pv-ways>li{display:flex;flex-direction:column;gap:12px;min-width:0;padding:clamp(22px,3vw,32px);border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -36px rgb(16 24 40/.2)}
+.pv-ways p.pv-tag{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--accent)}
+.pv-ways h3{margin:0;font-size:clamp(20px,2vw,24px);line-height:1.25;font-weight:500;letter-spacing:-.015em;color:var(--heading);text-wrap:balance}
+.pv-ways p{margin:0;font-size:16px;line-height:24px;color:var(--subtle);text-wrap:pretty}
+.pv-ways .pv-pts{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:10px}
+.pv-ways .pv-pts li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;font-size:15px;line-height:22px;color:var(--heading)}
+.pv-ways .pv-pts svg{width:20px;height:20px;margin-top:1px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pv-ways code,.pv-samp code{font-size:.9em;overflow-wrap:anywhere}
+.pv-ways p.pv-best{font-size:15px;line-height:22px}.pv-best b{font-weight:500;color:var(--heading)}
+.pv-ways .ln-link{margin-top:auto;padding-top:8px;align-self:flex-start}
+.pv-ways p.pv-samp{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:var(--pv-soft);font-size:14px;line-height:20px;color:var(--heading)}
+.pv-samp b{font-weight:600;color:var(--accent)}
+/* the standalone way: who makes which call, in order */
+.pv-calls{padding:14px;border-radius:18px;background:var(--pv-soft)}
+.pv-calls ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pv-calls li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;min-height:42px;padding:8px 14px;border-radius:14px;background:#fff;font-size:15px;line-height:22px;color:var(--heading);
+  transition:opacity .4s var(--pv-out) calc(var(--i) * .12s + .1s),translate .5s var(--pv-out) calc(var(--i) * .12s + .1s)}
+.iv-js .pv-calls:not(.seen) li{opacity:0;translate:0 6px;transition:none}
+.pv-calls code{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;background:none;padding:0}
+.pv-calls code b{padding:2px 7px;border-radius:7px;background:var(--accent-soft);font-size:11px;line-height:16px;font-weight:600;letter-spacing:.02em;color:var(--accent)}
+.pv-calls em{font-style:normal;font-size:14px;color:var(--subtle)}
+.pv-ways p.pv-samp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* the live sample, kept for the Markdown twin; the panel shows it */
+.pv-ways>li{position:relative}
+.pv-calls li:last-child code{font-weight:400;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.pv-calls li{transition:none!important}}
+/* the workflow step, as the builder shows a node: the one live setting, three kinds of number */
+.pv-node{display:grid;gap:10px;padding:14px;border-radius:18px;background:var(--pv-soft)}
+.pv-ways .pv-node p{display:flex;align-items:center;gap:10px;font-size:15px;line-height:22px}
+.pv-node p b{font-weight:500;color:var(--heading)}.pv-node p>span{margin-left:auto;font-size:13px;line-height:18px}
+.pv-node .pv-av{background:#fff}
+.pv-node ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pv-node>ul>li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 5px 5px 14px;border-radius:14px;background:#fff;font-size:15px;line-height:22px;color:var(--heading)}
+.pv-seg{position:relative;flex:none;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:11px;background:var(--pv-soft);isolation:isolate}
+.pv-seg button{position:relative;min-width:70px;padding:4px 10px;border:0;border-radius:8px;background:none;font-size:13px;line-height:20px;font-weight:500;color:var(--subtle);transition:color .2s ease,scale .15s ease-out}
+.pv-seg button::before{content:"";position:absolute;inset:-8px 0}
+.pv-seg button:active{scale:.96}
+.pv-seg button:first-of-type[aria-pressed=true]{color:#b42318}.pv-seg button:last-of-type[aria-pressed=true]{color:#8a5a00}
+@media (hover:hover){.pv-seg button[aria-pressed=false]:hover{color:var(--heading)}}
+.pv-seg-t{position:absolute;z-index:-1;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:8px;background:#fff;box-shadow:0 1px 2px rgb(10 42 102/.14),0 0 0 1px rgb(10 42 102/.03);
+  transition:translate .28s var(--pv-ease)}
+.pv-seg:has(button:last-of-type[aria-pressed=true]) .pv-seg-t{translate:100% 0}
+@media (prefers-reduced-motion:reduce){.pv-seg-t,.pv-resp{transition:none!important}}
+.pv-sms{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:14px;padding:18px 22px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05);
+  color:inherit;text-decoration:none;transition:translate .3s var(--pv-out),box-shadow .3s var(--pv-out)}
+.pv-sms .i{width:24px;height:24px;color:var(--heading)}
+.pv-sms b{display:block;font-size:17px;line-height:24px;font-weight:500;color:var(--heading)}
+.pv-sms span span{display:block;font-size:14px;line-height:21px;color:var(--subtle)}
+.pv-sms>svg:last-child{color:var(--accent)}
+@media (hover:hover){.pv-sms:hover{translate:0 -2px;box-shadow:0 0 0 1px rgb(16 24 40/.06),0 18px 36px -24px rgb(16 24 40/.3)}.pv-sms:hover .ln-arr-shaft{scale:1 1;opacity:1}}
+
+/* ── related: the live page's other links, as a plain row under the cards ── */
+.pv-moreb{display:grid;gap:10px}
+.pv-moreb h3{margin:0;font-size:15px;line-height:22px;font-weight:500;color:var(--subtle)}
+.pv-moreb .iv-links{margin-top:0}
+.pv-ac-top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px}
+.pv-ac-top+.ac-grid{margin-top:0}
+
+/* narrow phones (round 2 check at 320 and 375) */
+.pv-node p b{white-space:nowrap}
+.pv-calls li:last-child code{overflow-wrap:normal}
+@media (max-width:479px){.pv-calls li{flex-direction:column;align-items:flex-start;gap:2px}.pv-calls li>span{font-size:13px;line-height:18px;color:var(--subtle)}.pv-calls em{font-size:15px;color:var(--heading)}}
+@media (max-width:379px){.pv-card--lg{padding:18px 16px 18px}.pv-card--lg .pv-av{display:none}.pv-node{padding:10px}.pv-node>ul>li{padding-left:10px;gap:8px}.pv-seg button{min-width:0;padding:4px 8px}}
+
+/* round 3: no boxes inside boxes. The flags are plain columns in the card; the node and the call order are rows on the card itself, not a panel of tiles */
+.pv-flags{gap:0}
+.pv-flags li{padding:0 0 0 12px;border-radius:0;background:none;box-shadow:inset 1px 0 rgb(10 42 102/.08)}
+.pv-flags li:first-child{padding-left:0;box-shadow:none}
+.pv-rt .pv-flags{padding-top:2px}
+.pv-node,.pv-calls{padding:0;background:none;border-radius:0}
+.pv-node{gap:8px}
+.pv-ways .pv-node p{padding:0 0 2px}
+.pv-node .pv-av{background:#f1f3f7}
+.pv-node>ul>li,.pv-calls li{background:var(--pv-soft)}
+.pv-seg{background:rgb(10 42 102/.06)}
+@media (max-width:379px){.pv-node{padding:0}}
+/* round 3: in the two wide step cards the picture fills its frame as the reference pages' pictures do */
+@container (min-width:600px){.hw-send,.hw-chk{zoom:1.12}.hw-req{flex-basis:236px}.hw-msg{flex-basis:284px}}
+.hw-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+@container (max-width:420px){.hw-out{flex-direction:column;gap:8px}}   /* the status on its own line, the three facts together: no chip left alone */
+.pv-rt-in{max-width:460px}
+/* round 3, last check (320 and 768): no label alone on a line, even rows */
+.pv-flow li{align-items:center}
+.pv-sms span span{text-wrap:pretty}
+.pv-calls li:last-child code{text-wrap:balance}
+@media (max-width:479px){.pv-sms{align-items:start}.pv-sms>svg:last-child{margin-top:7px}}
+@container (max-width:340px){.hw-chips{gap:4px}.hw-chip{padding:4px 8px;font-size:12px}}
+
+/* the live flow (link › Phone › ID › webhook) as the node's own header, not a strip of its own (Francesc, 18 Dec: simpler) */
+.pv-path{list-style:none;margin:0 0 2px;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:14px;line-height:20px;color:var(--subtle)}
+.pv-path li{display:inline-flex;align-items:center;white-space:nowrap}
+.pv-path li+li::before{content:"";width:5px;height:5px;margin:0 10px 0 7px;border:solid #b9bfca;border-width:1.5px 1.5px 0 0;rotate:45deg}
+.pv-path li.on{font-weight:500;color:var(--heading)}
+.pv-path small{margin-left:4px;font-size:13px;font-weight:400;color:var(--subtle)}
