@@ -1,0 +1,261 @@
+/* Questionnaires (products-next/questionnaires). Builds on co.css (hero, FAQ, closing card), shared.css (ln-*), iv.css (hero facts, video link,
+   the iPhone frame), ds41-lookup.css (DS v4.1 Input and StatusChip, scoped by .cvx-ds), shared/steps.css (step panels).
+   Motion: opacity, translate and scale; colour only where the real component changes colour (the flow's choice card). The resting state is the
+   default; the "before" states exist only under .qn-js (set in the head when motion is allowed), so without JS or with reduced motion the result shows, still. */
+.qnp{--qn-e:cubic-bezier(.23,1,.32,1);--qn-pill:cubic-bezier(.32,.72,0,1);--qn-tray:#f6f7f9}
+:where(.qnp) button{font:inherit}
+.qnp main code{font-family:inherit;font-size:.86em;letter-spacing:0;padding:.1em .38em;border-radius:6px;background:rgb(120 120 128/.1);color:var(--heading);overflow-wrap:anywhere}
+.qn-trust{margin:14px 0 0;font-size:14px;line-height:20px;color:var(--subtle)}
+.qn-hero{overflow-x:clip}
+@media (max-width:420px){.qn-hero .iv-facts{grid-template-columns:repeat(2,minmax(0,max-content))}}
+
+/* chips that share one cell: two (before / after a beat) or three (before, rule fired, rule not fired) */
+.qh-swap,.qh-tri{display:inline-grid;margin-inline-start:auto}
+.qh-swap>*,.qh-tri>*{grid-area:1/1;justify-self:end;transition:opacity .3s ease,scale .35s var(--qn-e)}
+.qh-swap>:first-child,.qh-tri>*{opacity:0;scale:.94}
+.qh[data-r=review] .qh-tri>:nth-child(2),.qh[data-r=ok] .qh-tri>:nth-child(3){opacity:1;scale:1}
+.qn-js .qh:not(.s-land) .qh-tri>*{opacity:0;scale:.94}.qn-js .qh:not(.s-land) .qh-tri>:first-child{opacity:1;scale:1}
+.qh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ── 0 hero ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.qh-wrap{min-width:0}
+.qh{--line:#e5e7eb;position:relative;margin:0 auto;width:100%;max-width:600px;container-type:inline-size}
+.qh-in{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:16px;align-items:start}
+.qe{grid-area:1/1}.qh-ph{grid-area:1/2/3/3;align-self:center}.qs{grid-area:2/1}
+.qe,.qs{position:relative;isolation:isolate;min-width:0;padding:16px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 18px 40px -24px rgb(16 24 40/.28)}
+.qe::after,.qs::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;box-shadow:0 0 0 1px rgb(37 103 255/.14),0 12px 40px -8px rgb(37 103 255/.3);opacity:0;transition:opacity .7s ease;pointer-events:none}
+.qh.is-play[data-v=build] .qe::after,.qh.is-play[data-v=result] .qs::after{opacity:1}
+.qc-h{display:flex;align-items:center;gap:8px;min-height:28px;font-size:14px;line-height:20px;color:var(--heading)}
+.qc-h .i{width:18px;height:18px;flex:none}.qc-h b{font-weight:500;white-space:nowrap}
+.qc-h code{background:none!important;padding:0!important;color:var(--subtle)!important;font-size:13px!important}
+.qc-h>:last-child{margin-inline-start:auto}
+.qs-who{display:grid;min-width:0}.qs-who code{font-size:12px!important;line-height:16px;white-space:nowrap;overflow-wrap:normal!important}
+
+/* the console's question editor: Question, Type, Options, Publish; under it the workflow's custom status rule */
+.qe-pub{display:grid;place-items:center;height:28px;padding:0 13px;border-radius:14px;background:var(--accent,#2567ff);color:#fff;font-size:13px;line-height:18px;font-weight:500;transition:opacity .3s ease,scale .15s ease-out}
+.qh.s-cpress .qe-pub{scale:.95}
+.qe-fld{margin-top:14px}
+.qe-q{display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.qe-q.typing::after{content:"";display:inline-block;width:1.5px;height:1.05em;margin-inline-start:1px;vertical-align:-.16em;background:var(--accent)}
+.qe-l{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;font-size:12px;line-height:16px;color:var(--faint,#8e8e93);transition:opacity .4s ease}
+.qe-type{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 7px 0 8px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;color:var(--heading)}
+.qe-type .i{width:14px;height:14px}.qe-type svg:last-child{width:10px;height:10px;fill:none;stroke:var(--subtle);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.qe-opts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.qe-opt{height:32px;padding:0 9px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;line-height:32px;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qe-opt>span{display:block;overflow:hidden;text-overflow:ellipsis;transition:opacity .45s var(--qn-e) calc(var(--i) * 90ms),translate .45s var(--qn-e) calc(var(--i) * 90ms)}
+.qe-rule{margin-top:16px;transition:opacity .5s var(--qn-e),translate .5s var(--qn-e)}
+.qe-rl{margin:0 0 8px;font-size:12px;line-height:16px;color:var(--faint,#8e8e93)}
+.qe-rr{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;line-height:18px;color:var(--subtle)}.qe-rr>:last-child{margin-inline-start:auto}
+.qe-op{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;background:rgb(120 120 128/.12);font-style:normal;font-size:10.5px;line-height:1;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--subtle)}
+.qe-val{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px var(--line,#e5e7eb);font-size:12.5px;line-height:1;font-weight:500;color:var(--heading);white-space:nowrap}
+.qe-cur{position:absolute;right:26px;top:28px;width:20px;height:20px;opacity:0;pointer-events:none;transition:translate .75s cubic-bezier(.645,.045,.355,1),opacity .3s ease,scale .15s ease-out}
+.qe-cur svg{display:block;width:20px;height:20px;filter:drop-shadow(0 1px 1.5px rgb(16 24 40/.3))}
+.qn-js .qh:not(.s-cur) .qe-cur{translate:-84px 132px}
+.qh.s-cur:not(.s-pub) .qe-cur{opacity:1}.qh.s-cpress .qe-cur{scale:.9}
+.qn-js .qh:not(.s-type) .qe-q{visibility:hidden}
+.qn-js .qh:not(.s-opts) .qe-opt>span{opacity:0;translate:0 5px}
+.qn-js .qh:not(.s-rule) .qe-rule{opacity:0;translate:0 6px}
+.qn-js .qh:not(.s-pub) .qe-st>:first-child{opacity:1;scale:1}.qn-js .qh:not(.s-pub) .qe-st>:last-child{opacity:0;scale:.94}
+.qh.s-cpress .qe-st>.qe-pub{scale:.95}
+
+/* the flow step in the phone, from the flow's own components (fe-didit-verification, modules/questionnaire): top bar, overline, page title,
+   FloatField (52, radius 14), Choices cards (min 52, radius 14, radio 20 / dot 8), the full-width primary button (52, round) */
+.qh-ph .iv-ph{--pw:250px;--k:.5717}
+.qf{display:flex;flex-direction:column;background:#fff;color:#1a1a1a;text-align:start}
+.qf-bar{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:6px 14px 0 8px}
+.qf-back{display:grid;place-items:center;width:44px;height:44px}
+.qf-back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qf-lang{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:6px 10px 6px 8px;border:1px solid var(--line);border-radius:16px;font-size:13px;line-height:18px;font-weight:450}
+.qf-lang .i{width:16px;height:16px}
+.qf-body{flex:1;padding:16px 20px 0;transition:opacity .26s ease-out,translate .5s var(--qn-e)}
+.qf-o{margin:0 0 8px;font-size:11px;line-height:16px;letter-spacing:.8px;text-transform:uppercase;color:#6b6b6b}
+.qf-t{margin:0;font-size:26px;line-height:32px;font-weight:500;letter-spacing:-.5px}
+.qf-f{position:relative;display:flex;align-items:flex-end;height:52px;margin:24px 0 0;padding:0 14px 8px;border:1px solid var(--line);border-radius:14px;font-size:15px;line-height:20px}
+.qf-f span{position:absolute;left:14px;top:7px;font-size:12px;line-height:16px;color:#6b6b6b}
+.qf-q{margin:24px 0 12px;font-size:14px;line-height:20px;font-weight:500}
+.qf-cs{display:flex;flex-direction:column;gap:10px}
+.qf-c{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:none;color:inherit;font-size:15px;line-height:20px;text-align:start;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:border-color .15s ease,background-color .15s ease,scale .15s ease-out}
+.qf-c i{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #b9bcc4;transition:border-color .15s}
+.qf-c i::after{content:"";width:8px;height:8px;border-radius:50%;background:#2567ff;transition:scale .2s var(--qn-e)}
+.qf-c:not(.is-pick) i::after{scale:0}
+.qf-c.is-pick{border-color:#2567ff;background:rgb(37 103 255/.08);box-shadow:inset 0 0 0 .5px #2567ff}.qf-c.is-pick i{border-color:#2567ff}
+.qf-c:active{scale:.985}
+.qf-c:focus-visible{outline:none;box-shadow:0 0 0 3px rgb(37 103 255/.18)}
+@media (hover:hover) and (pointer:fine){.qf-c:not(.is-pick):hover{border-color:#b9bcc4;background:#fafafb}.qf-c:not(.is-pick):hover i{border-color:#8e9199}}
+.qh.is-play .qf-c{pointer-events:none}
+.qn-js .qh:not(.s-pick) .qf-c.is-pick{border-color:var(--line);background:none;box-shadow:none}
+.qn-js .qh:not(.s-pick) .qf-c.is-pick i{border-color:#b9bcc4}.qn-js .qh:not(.s-pick) .qf-c.is-pick i::after{scale:0}
+.qf-btn{position:relative;display:grid;place-items:center;height:52px;margin:0 20px 34px;border-radius:26px;background:#2567ff;color:#fff;font-size:16px;line-height:22px;font-weight:450;transition:scale .15s ease-out,opacity .3s ease}
+.qh.s-press .qf-btn{scale:.97}
+.qn-js .qh:not(.s-pick) .qf-btn{opacity:.38}
+/* the finger: a touch point that shows where the tap lands, as on a screen recording */
+.qf-c::after,.qf-btn::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgb(26 26 26/.16);box-shadow:inset 0 0 0 1px rgb(26 26 26/.1);opacity:0;scale:.6;pointer-events:none;transition:opacity .28s ease,scale .28s var(--qn-e)}
+.qf-c::after{left:28%}.qf-btn::after{background:rgb(255 255 255/.34);box-shadow:inset 0 0 0 1px rgb(255 255 255/.3)}
+.qh.s-tap1 .qf-c.is-pick::after,.qh.s-tap2 .qf-btn::after{opacity:1;scale:1}
+.qf-sk{position:absolute;inset:102px 20px auto;display:grid;gap:10px;opacity:0;transition:opacity .26s ease-out}
+.qf-sk i{height:52px;border-radius:14px;background:#f2f3f5}.qf-sk i:first-child{width:62%;height:32px;border-radius:10px;margin-bottom:14px}.qf-sk i:nth-child(2){margin-bottom:46px}
+.qn-js .qh:not(.s-flow) .qf-sk{opacity:1}
+.qn-js .qh:not(.s-flow) .qf-body{opacity:0;translate:24px 0}.qn-js .qh:not(.s-flow) .qf-btn{opacity:0}
+
+/* the console's session: the questionnaire beside the other checks, its answer numbered as the record shows it */
+.qs-av{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:#eef0f3;font-size:10.5px;line-height:1;font-weight:500;font-style:normal;color:var(--subtle)}
+.qs-rows{list-style:none;margin:10px 0 0;padding:0}
+.qs-rows li{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;min-height:34px;font-size:14px;line-height:20px;color:var(--heading)}
+.qs-q{margin-top:6px;padding-block:4px 2px}
+.qs-q::before{content:"";position:absolute;inset:-4px -8px -6px;z-index:-1;border-radius:12px;background:rgb(37 103 255/.06);opacity:0;transition:opacity .6s ease,background-color .5s ease}
+.qh[data-r=ok] .qs-q::before{background:rgb(120 120 128/.07)}
+.qs-a{flex:0 0 100%;display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 6px;margin:6px 0 0}
+.qs-a i{font-style:normal;font-size:11px;line-height:18px;font-variant-numeric:tabular-nums;color:var(--faint,#8e8e93)}
+.qs-a span{font-size:12.5px;line-height:18px;color:var(--subtle)}
+.qs-a b{grid-column:2;font-size:14px;line-height:20px;font-weight:500;color:var(--heading)}
+.qs-w{flex:0 0 100%;display:grid;margin:8px 0 4px 26px}
+.qs-w>*{grid-area:1/1;justify-self:start;display:inline-flex;align-items:center;gap:6px;height:26px;font-size:12.5px;line-height:1;white-space:nowrap;transition:opacity .35s ease}
+.qs-w .i{width:14px;height:14px;flex:none}
+.qs-flag{padding:0 10px 0 8px;border-radius:9px;background:var(--c-review-bg,#fff1de);color:var(--c-review,#9a5200)}
+.qs-clear{color:var(--subtle)}
+.qh[data-r=review] .qs-clear,.qh[data-r=ok] .qs-flag{opacity:0}
+.qs-a,.qs-w{transition:opacity .5s var(--qn-e),translate .5s var(--qn-e)}.qs-w{transition-delay:.16s}
+.qn-js .qh:not(.s-land) :is(.qs-a,.qs-w){opacity:0;translate:0 5px;transition-duration:.2s;transition-delay:0s}
+.qh.s-land .qs-q::before{opacity:1}
+
+/* while it plays, the two pieces that are not acting step back */
+@container (min-width:500px){
+  .qh-p{transition:opacity .6s ease}
+  .qh.is-play[data-v=build] :is(.qh-ph,.qs),.qh.is-play[data-v=answer] :is(.qe,.qs),.qh.is-play[data-v=result] :is(.qe,.qh-ph){opacity:.45}
+}
+
+/* caption and replay */
+.qh-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-top:18px}
+.qh-cap{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:2px 10px;margin:0;font-size:14px;line-height:20px;color:var(--subtle)}
+.qh-cap span{grid-area:1/1;opacity:0;transition:opacity .4s ease}
+.qh:not([data-c]) .qh-cap [data-c=result],.qh[data-c=build] [data-c=build],.qh[data-c=flow] [data-c=flow],.qh[data-c=pick] [data-c=pick],.qh[data-c=result] [data-c=result]{opacity:1}
+.qh-try{display:none;grid-area:1/2;align-items:center;gap:10px;font-style:normal;color:var(--faint,#8e8e93);opacity:0;transition:opacity .5s ease .3s}
+.qh-try::before{content:"";width:3px;height:3px;border-radius:50%;background:currentColor}
+.qn-js .qh-try{display:inline-flex}
+.qh:not(.is-play):is([data-c=result],:not([data-c])) .qh-try{opacity:1}
+.qh-re{display:none;align-items:center;gap:6px;padding:6px 14px 6px 10px;border:0;border-radius:16px;background:rgb(255 255 255/.8);box-shadow:0 0 0 1px rgb(16 24 40/.06);color:var(--subtle);font-size:13px;line-height:20px;cursor:pointer;
+  opacity:0;pointer-events:none;transition:opacity .4s ease,color .2s ease,box-shadow .2s ease,scale .15s ease-out}
+.qn-js .qh-re{display:inline-flex}
+.qh-re svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:rotate .5s var(--qn-e)}
+.qh:not(.is-play) .qh-re{opacity:1;pointer-events:auto}
+.qh-re:active{scale:.97}.qh-re:focus-visible{outline:none;box-shadow:0 0 10px .5px rgb(37 103 255/.35)}
+@media (hover:hover) and (pointer:fine){.qh-re:hover{color:var(--heading);box-shadow:0 0 0 1px rgb(16 24 40/.12)}.qh-re:hover svg{rotate:-45deg}}
+
+/* the segmented control (narrow stage only): one thumb that glides */
+.qh-seg{display:none;position:relative;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,300px);margin:0 auto 20px;padding:3px;border-radius:19px;background:rgb(120 120 128/.1)}
+.qh-seg button{position:relative;z-index:1;height:32px;border:0;border-radius:16px;background:none;font-size:13px;line-height:16px;font-weight:500;color:var(--subtle);cursor:pointer;transition:color .3s ease,scale .15s ease-out}
+.qh-seg button::after{content:"";position:absolute;inset:-6px 0}
+.qh-seg button[aria-checked=true]{color:var(--heading)}
+.qh-seg button:active{scale:.97}
+.qh-seg button:focus-visible{outline:none;box-shadow:0 0 10px .5px rgb(37 103 255/.35)}
+@media (hover:hover) and (pointer:fine){.qh-seg button:hover{color:var(--heading)}}
+.qh-thumb{position:absolute;left:3px;top:3px;bottom:3px;width:calc((100% - 6px) / 3);border-radius:16px;background:#fff;box-shadow:0 1px 3px rgb(16 24 40/.16);transition:translate .4s var(--qn-pill)}
+.qh[data-v=answer] .qh-thumb{translate:100% 0}.qh[data-v=result] .qh-thumb{translate:200% 0}
+
+@container (min-width:590px){.qh-ph .iv-ph{--pw:272px;--k:.622}}
+@container (max-width:539px){.qh-ph .iv-ph{--pw:232px;--k:.5305}}
+@container (max-width:499px){
+  .qh-seg{display:grid}
+  .qh-in{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:0;place-items:center}
+  .qh-p{grid-area:1/1;opacity:0;translate:0 8px;pointer-events:none;transition:opacity .18s ease,translate 0s .18s}   /* the piece leaving goes first, quickly; the next one follows */
+  .qe,.qs{width:100%;max-width:340px}
+  .qh-ph .iv-ph{--pw:216px;--k:.4939}
+  .qh[data-v=build] .qe,.qh[data-v=answer] .qh-ph,.qh[data-v=result] .qs{opacity:1;translate:none;pointer-events:auto;transition:opacity .4s ease .16s,translate .5s var(--qn-e) .16s}
+  .qh-foot{justify-content:center;flex-direction:column}
+  .qh-cap{grid-template-columns:auto;justify-items:center}.qh-try{grid-area:2/1}.qh-try::before{display:none}
+}
+
+/* ── 1 how it works: each picture is that step's own control in the console (the panels are shared/steps.css) ─────────────────── */
+@keyframes qn-press{0%,100%{scale:1}45%{scale:.96;background-color:#eceef2}}
+.hp{width:260px;margin:0;padding:0;list-style:none;font-size:13px;line-height:18px;color:var(--heading)}
+.hp p{margin:0}
+.hp-t{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;background:#fff;box-shadow:inset 0 0 0 1px #e5e7eb;color:var(--subtle)}
+.hp-t .i{width:13px;height:13px}
+/* the editor's outline: page, question rows with their type tile, Add a question */
+.hb-pg{margin:0 0 6px 8px!important;font-size:12px;line-height:16px;color:var(--faint,#8e8e93)}
+.hp-build ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.hp-build li,.hb-add{display:flex;align-items:center;gap:10px;height:38px;padding:0 8px;border-radius:10px;font-weight:500}
+.hb-new{background:var(--qn-tray);transition:opacity .45s ease .85s,translate .5s var(--qn-e) .85s}
+.hb-new .hp-t{background:var(--accent,#2567ff);box-shadow:none;color:#fff}
+.hb-add{margin-top:4px!important;font-weight:400;color:var(--subtle);transition:translate .5s cubic-bezier(.645,.045,.355,1) .7s}
+.hb-add .hp-t{background:none;box-shadow:none;border:1px dashed #c3c7d0}
+.st-pic.go .hb-add{animation:qn-press .36s ease-out .3s}
+.qn-js .st-pic:not(.go) .hb-new{opacity:0;translate:0 -6px;transition:none}
+.qn-js .st-pic:not(.go) .hb-add{translate:0 -42px;transition:none}
+
+/* the branching editor: a path that matches, the Otherwise path, and both joining the shared question */
+.hp-br{position:relative;height:176px}
+.hp-br svg{position:absolute;inset:0;width:260px;height:176px;fill:none;stroke:#c9cdd6;stroke-width:1.5;stroke-linecap:round}
+.hp-br path{stroke-dasharray:1;transition:stroke-dashoffset .6s cubic-bezier(.65,0,.35,1) calc(.1s + var(--i) * .9s)}
+.hp-br path.no{stroke-dasharray:none;stroke:#dfe2e8;transition:none}
+.hp-br .n{position:absolute;left:var(--x);top:var(--y);translate:-50% 0;padding:5px 12px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.08),0 1px 2px rgb(16 24 40/.06);white-space:nowrap;font-weight:500;transition:opacity .5s var(--qn-e),scale .5s var(--qn-e)}
+.hp-br .n1{--x:130px;--y:6px}.hp-br .n2{--x:188px;--y:83px;background:#eaf1ff;box-shadow:none;color:#1b4fe0;transition-delay:.55s}.hp-br .n3{--x:130px;--y:146px;transition-delay:1.45s}
+.hp-br em{position:absolute;font-style:normal;font-size:12px;line-height:16px;color:var(--subtle);background:#fff;padding:0 4px;transition:opacity .4s ease .3s}
+.hp-br .y{left:150px;top:56px}.hp-br .o{left:124px;top:88px;translate:-100% 0;padding:0}
+.qn-js .st-pic:not(.go) .hp-br path:not(.no){stroke-dashoffset:1;transition:none}
+.qn-js .st-pic:not(.go) .hp-br :is(.n2,.n3){opacity:0;scale:.96;transition:none}
+.qn-js .st-pic:not(.go) .hp-br .y{opacity:0;transition:none}
+
+/* translations: the default label, then each language goes from "Missing" to its own words */
+.hp-tr{display:grid;gap:6px}
+.hp-tr li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;height:36px;padding:0 10px;border-radius:12px;background:var(--qn-tray)}
+.hp-tr li:first-child{background:#fff;box-shadow:inset 0 0 0 1px #e5e7eb;font-weight:500}
+.hp-tr em{font-style:normal;font-weight:400;font-size:12px;color:var(--faint,#8e8e93)}
+.hp-tr i{display:grid;place-items:center;height:20px;border-radius:6px;background:rgb(120 120 128/.12);font-style:normal;font-size:11px;line-height:1;font-weight:500;color:var(--subtle)}
+.ht-s{display:grid;grid-column:2/-1;min-width:0}
+.ht-s>*{grid-area:1/1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .45s ease calc(.35s + var(--i) * .5s),filter .45s ease calc(.35s + var(--i) * .5s)}
+.ht-s>:first-child{color:var(--faint,#8e8e93);opacity:0}
+.qn-js .st-pic:not(.go) .ht-s>:first-child{opacity:1;transition:none}
+.qn-js .st-pic:not(.go) .ht-s>:last-child{opacity:0;filter:blur(3px);transition:none}
+
+/* the workflow's custom status rule: If [answer] [equals] [value], Set status to: the rail's thumb glides to In Review */
+.hp-rule{display:grid;gap:8px;justify-items:start}
+.hr-if{display:flex;align-items:center;gap:8px;color:var(--subtle)}
+.hr-n{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgb(120 120 128/.12);font-style:normal;font-size:11px;line-height:1;font-weight:500;color:var(--subtle)}
+.hr-c{display:flex;gap:6px;margin-inline-start:28px!important}
+.hr-l{margin-top:8px!important;font-size:12px;line-height:16px;color:var(--faint,#8e8e93)}
+.hr-rail{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;padding:2px;border-radius:15px;background:rgb(120 120 128/.1)}
+.hr-rail span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:6px;height:26px;font-size:12px;line-height:1;color:var(--subtle);transition:color .3s ease .8s}
+.hr-rail span i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
+.hr-rail .rv{color:var(--c-review,#9a5200);font-weight:500}
+.hr-th{position:absolute;left:2px;top:2px;bottom:2px;width:calc((100% - 4px) / 3);border-radius:13px;background:#ffe9c9;translate:100% 0;transition:translate .5s var(--qn-pill) .7s,background-color .4s ease .8s}
+.qn-js .st-pic:not(.go) .hr-th{translate:0 0;background:#d9f2e2;transition:none}
+.qn-js .st-pic:not(.go) .hr-rail .ok{color:#1a7f43;transition:none}.qn-js .st-pic:not(.go) .hr-rail .rv{color:var(--subtle);transition:none}
+
+/* ── 2 what you get: the four items and the session's Questionnaire section they point at ───────────────────────────────── */
+.qg{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(28px,5vw,72px);align-items:center}
+@media (max-width:899px){.qg{grid-template-columns:minmax(0,1fr)}}
+.qg-f{list-style:none;margin:0 -16px;padding:0;display:grid;gap:4px}
+.qg-f button{display:grid;grid-template-columns:20px minmax(0,1fr);gap:14px;align-items:start;width:100%;padding:14px 16px;border:0;border-radius:16px;background:none;color:inherit;text-align:start;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:background-color .2s ease,scale .15s ease-out}
+.qg-f .i{width:20px;height:20px;margin-block:2px;color:var(--heading)}
+.qg-f b{display:block;font-size:17px;line-height:24px;font-weight:500;color:var(--heading)}
+.qg-f span span{display:block;margin-top:2px;font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+.qg-f button[aria-pressed=true]{background:var(--qn-tray)}
+.qg-f button.is-lit{background:#f8f8fa}.qg-f button[aria-pressed=true].is-lit{background:var(--qn-tray)}
+@media (hover:hover) and (pointer:fine){.qg-f button:hover{background:#f8f8fa}.qg-f button[aria-pressed=true]:hover{background:var(--qn-tray)}}
+.qg-f button:active{scale:.985}
+.qg-f button:focus-visible{outline:none;box-shadow:0 0 10px .5px rgb(37 103 255/.35)}
+.qg-card{margin:0 auto;max-width:520px;padding:20px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -30px rgb(16 24 40/.3)}
+.qg-card [data-f]{transition:opacity .35s ease}
+.qg-sec{display:flex;align-items:baseline;gap:10px;margin:18px 0 6px;font-size:14px;line-height:20px;color:var(--heading)}
+.qg-sec b{font-weight:500}.qg-sec span{font-size:12.5px;color:var(--subtle)}
+.qg-r{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 8px;padding:10px 0;box-shadow:0 -1px 0 rgb(16 24 40/.06)}
+.qg-r>i{font-style:normal;font-size:11.5px;line-height:18px;font-variant-numeric:tabular-nums;color:var(--faint,#8e8e93)}
+.qg-r>span:first-of-type{font-size:12.5px;line-height:18px;color:var(--subtle)}
+.qg-r>b,.qg-r>.qg-file{grid-column:2;font-size:14px;line-height:20px;font-weight:500;color:var(--heading)}
+.qg-file{display:inline-flex;align-items:center;gap:10px;justify-self:start;margin-top:4px;padding:6px 14px 6px 6px;border-radius:10px;box-shadow:inset 0 0 0 1px #e5e7eb}
+.qg-file>i{position:relative;flex:none;width:26px;height:34px;border-radius:5px;background:var(--qn-tray);box-shadow:inset 0 0 0 1px #e5e7eb}
+.qg-file>i::before{content:"";position:absolute;inset:9px 6px auto;height:1.5px;border-radius:1px;background:#c9cdd6;box-shadow:0 5px 0 #c9cdd6,0 10px 0 #c9cdd6}
+.qg-file b{display:block;font-size:12.5px;line-height:16px;font-weight:500}.qg-file small{display:block;font-size:11.5px;line-height:14px;font-weight:400;color:var(--subtle)}
+.qg-warn{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;margin-top:6px;padding:12px 14px;border-radius:14px;background:#fff7ea;font-size:13px;line-height:18px}
+.qg-warn .i{width:18px;height:18px;color:#9a5200}
+.qg-warn b{display:block;font-weight:500;color:#9a5200}
+.qg-warn code{display:block;margin-top:1px;padding:0!important;background:none!important;color:#9a5200!important;font-size:11.5px!important;opacity:.8}
+.qg-warn span span{display:block;margin-top:4px;color:var(--subtle)}
+.qg-cap{margin:16px 0 0;font-size:13px;line-height:18px;color:var(--faint,#8e8e93);text-align:center}
+.qg[data-on=status] .qg-card [data-f]:not([data-f=status]),.qg[data-on=answers] .qg-card [data-f]:not([data-f=answers]),
+.qg[data-on=files] .qg-card [data-f]:not([data-f=files]),.qg[data-on=warnings] .qg-card [data-f]:not([data-f=warnings]){opacity:.4}
+
+@media (prefers-reduced-motion:reduce){.qnp .qh *,.qnp .st-pic *,.qnp .qg *{transition:none!important;animation:none!important}}
