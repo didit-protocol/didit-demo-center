@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 
 await import("./helpers/register.mjs");
 
-const originalTrust = process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
-delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
 const originalAgeKey = process.env.DIDIT_AGE_API_KEY;
 const originalKey = process.env.API_KEY;
 const originalFetch = globalThis.fetch;
@@ -38,8 +36,6 @@ async function expectResponse(response, status, body) {
 
 test.after(() => {
   globalThis.fetch = originalFetch;
-  if (originalTrust === undefined) delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
-  else process.env.DIDIT_AGE_TRUST_CLOUDFRONT = originalTrust;
   if (originalAgeKey === undefined) delete process.env.DIDIT_AGE_API_KEY;
   else process.env.DIDIT_AGE_API_KEY = originalAgeKey;
   if (originalKey === undefined) delete process.env.API_KEY;
@@ -131,36 +127,69 @@ test("limits repeated requests from the same client", async () => {
   await expectResponse(await POST(request(undefined, { "x-forwarded-for": "9.9.9.9" })), 429, { code: "ERR_RATE_LIMITED" });
 });
 
-test("a trusted CloudFront viewer keeps one limit across ports and rotating proxies", async () => {
-  process.env.DIDIT_AGE_TRUST_CLOUDFRONT = "true";
+const SHAPE = "x-address-shape";
+const shapeOf = async (headers) => {
+  const response = await POST(request(undefined, { "content-type": "text/plain", ...headers }));
+  assert.equal(response.status, 415);
+  return response;
+};
+
+test("a refused input describes the address headers without any address", async () => {
   process.env.DIDIT_AGE_API_KEY = "test-age-key";
-  let calls = 0;
-  upstream = async () => {
-    calls++;
-    return Response.json({ age_estimation: { status: "Approved", score: 99, age_estimation: 25 } });
-  };
-  const attempt = (viewer, i) => POST(request(undefined, {
-    "cloudfront-viewer-address": `${viewer}:${40000 + i}`,
-    "x-forwarded-for": `192.0.2.${i}, ${viewer}, 203.0.113.${i}, 10.0.0.1`,
-    "x-real-ip": `192.0.2.${i}`,
-  }));
-  for (let i = 1; i <= 10; i++) {
-    await expectResponse(await attempt("198.51.100.1", i), 200, { age: 25 });
+  const logged = [];
+  const methods = ["log", "info", "warn", "error", "debug"];
+  const originals = methods.map((name) => console[name]);
+  methods.forEach((name) => { console[name] = (...args) => logged.push(args); });
+  try {
+    for (const [xff, viewer, expected] of [
+      ["198.51.100.7, 203.0.113.9, 10.0.0.1", "198.51.100.7:46532", "entries=3; xff=public,public,internal; viewer=present; same=1"],
+      ["198.51.100.7", undefined, "entries=1; xff=public; viewer=missing; same=none"],
+      ["", undefined, "entries=0; xff=none; viewer=missing; same=none"],
+      // IPv6, in different spellings, with and without brackets.
+      ["2001:db8::7, fd00::1", "2001:0DB8:0:0:0:0:0:7:46532", "entries=2; xff=public,internal; viewer=present; same=1"],
+      ["2001:db8::7", "[2001:db8::7]:443", "entries=1; xff=public; viewer=present; same=1"],
+      ["::ffff:198.51.100.7", "198.51.100.7:443", "entries=1; xff=public; viewer=present; same=1"],
+      // Forged by the visitor.
+      ["192.0.2.66, 198.51.100.7, 198.51.100.7", "198.51.100.7:443", "entries=3; xff=public,public,public; viewer=present; same=2,3"],
+      ["198.51.100.7", "192.0.2.66:443", "entries=1; xff=public; viewer=present; same=none"],
+      ["secret-192.0.2.66, , 198.51.100.7:80", "192.0.2.66:443, 198.51.100.7:443", "entries=3; xff=unreadable,unreadable,unreadable; viewer=malformed; same=none"],
+      ["198.51.100.7", "198.51.100.7", "entries=1; xff=public; viewer=malformed; same=none"],
+      ["198.51.100.7", "198.51.100.7:70000", "entries=1; xff=public; viewer=malformed; same=none"],
+      ["198.51.100.7", "", "entries=1; xff=public; viewer=malformed; same=none"],
+      // Only the last ten entries of a long chain are described.
+      [[...Array(11).fill("192.0.2.66"), "198.51.100.7"].join(","), "198.51.100.7:443", `entries=12; xff=${Array(10).fill("public").join(",")}; viewer=present; same=12`],
+    ]) {
+      const response = await shapeOf({ "x-forwarded-for": xff, ...(viewer === undefined ? {} : { "cloudfront-viewer-address": viewer }) });
+      assert.equal(response.headers.get(SHAPE), expected);
+      const answer = JSON.stringify([...response.headers]) + (await response.text());
+      assert.doesNotMatch(answer, /\d+\.\d+|[0-9a-f]*:[0-9a-f]*:|db8|secret|46532/i);
+    }
+  } finally {
+    methods.forEach((name, i) => { console[name] = originals[i]; });
   }
-  await expectResponse(await attempt("198.51.100.1", 11), 429, { code: "ERR_RATE_LIMITED" });
-  await expectResponse(await attempt("198.51.100.2", 1), 200, { age: 25 });
-  assert.equal(calls, 11);
+  assert.deepEqual(logged, []);
 });
 
-test("only trust a single viewer endpoint on configured origins", async () => {
-  const { clientAddress } = await import("../app/api/demo/age/client-address.ts");
-  const address = (value) => clientAddress(request(undefined, { "cloudfront-viewer-address": value }));
-  delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
-  assert.equal(address("192.0.2.1:1234"), "8.8.8.8");
-  process.env.DIDIT_AGE_TRUST_CLOUDFRONT = "true";
-  assert.equal(address("[2001:db8::1]:443"), "2001:db8::1");
-  assert.equal(address("2001:db8::1:443"), "2001:db8::1");
-  for (const value of ["", "192.0.2.1", "10.0.0.1:443", "192.0.2.1:70000", "192.0.2.1:443, 192.0.2.2:443"]) {
-    assert.equal(address(value), "unknown");
-  }
+test("only an input refused before a check carries the address shape", async () => {
+  process.env.DIDIT_AGE_API_KEY = "test-age-key";
+  const from = { "x-forwarded-for": "198.51.100.20" };
+  const has = async (response, status, expected) => {
+    assert.equal(response.status, status);
+    assert.equal(response.headers.has(SHAPE), expected);
+  };
+  upstream = () => { throw new Error("Unexpected upstream call"); };
+  await has(await POST(request(undefined, { ...from, "content-type": "image/png" })), 415, true);
+  await has(await POST(request(undefined, { ...from, "content-length": "2097153" })), 413, true);
+  await has(await POST(request(new Uint8Array(2097153), from)), 413, true);
+  await has(await POST(request(null, from)), 422, true);
+  await has(await POST(request(new Uint8Array([1, 2, 3]), from)), 422, true);
+  await has(await POST(request(undefined, { ...from, origin: "https://other.example" })), 403, false);
+  // Refused by the check itself, then accepted: both reached Didit.
+  upstream = async () => new Response(null, { status: 422 });
+  await has(await POST(request(undefined, from)), 422, false);
+  upstream = async () => Response.json({ age_estimation: { status: "Approved", score: 99, age_estimation: 25 } });
+  for (let i = 0; i < 6; i++) await has(await POST(request(undefined, from)), 200, false);
+  // Over the limit, with a good and with a wrong image.
+  await has(await POST(request(undefined, from)), 429, false);
+  await has(await POST(request(new Uint8Array([1, 2, 3]), from)), 429, false);
 });
