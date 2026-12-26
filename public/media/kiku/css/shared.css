@@ -1,0 +1,317 @@
+/* landing-next shared layer (builder A). Read-only for parts 20–80. Sits on ../home-variants/base.css.
+
+   .ln-page                      wrap the whole page (build.py does it). Draws the Capture frame: two hairlines down the column.
+   section.ln-sec                every part's <section>. Gets registration ticks at its top corners (on the hairlines) that
+                                 lock once when the section enters. Padding: add .ln-pad (default block padding) if you want it.
+   .ln-wrap                      the content column (1400 px inside, gutter outside). Same edges as the frame.
+   .ln-head > span               section heading: dark lead + muted continuation in one h2. <h2 class="ln-head">Lead. <span>More.</span></h2>
+   .ln-lede                      the paragraph under a heading (muted, 17–19 px).
+   .ln-btn .ln-btn--primary|--quiet   44 px pills; press scales .97. Add <svg class="ln-arr">… for the arrow (markup below).
+   .ln-link                      arrow text link (accent). Arrow markup, used by both:
+                                 <svg class="ln-arr" viewBox="0 0 16 10" aria-hidden="true"><path class="ln-arr-shaft" d="M2 5h11"/><path class="ln-arr-head" d="M6 1l4 4-4 4"/></svg>
+                                 Any ancestor with .ln-hot (or :hover on .ln-btn/.ln-link/[data-ln-hot]) nudges it 6 px and fades the shaft in.
+   .ln-card                      white card, 1 px hairline, radius 20. Pairs with Ln.edgeLight / Ln.swell (shared.js).
+   --ln-ease / --ln-swell-dur    the long soft ease for swells (800 ms easeOutQuart); --ln-ease-out for short UI moves. */
+:root{
+  --ln-col:1400px;--ln-pad:clamp(16px,4vw,40px);--ln-frame-gap:16px;
+  --ln-line:rgb(10 42 102/.09);--field-line:rgb(0 0 30/.1);--ln-tick:#c9d2e0;
+  --ln-ease:cubic-bezier(.165,.84,.44,1);--ln-ease-out:cubic-bezier(.23,1,.32,1);--ln-ease-io:cubic-bezier(.65,0,.35,1);
+  --ln-swell-dur:800ms;
+  --ln-shadow-sm:0 5px 14px #0a2a6614,0 2px 8px #0a2a660d;
+  --ln-shadow-md:0 6px 22px #0a2a661a,0 4px 8px #0a2a6608;
+  --ln-shadow-lg:0 12px 32px -8px #0a2a660f,0 2px 8px -2px #0a2a6608;
+  --ln-shadow-xl:0 24px 64px -20px #0a2a661a,0 8px 32px -12px #0a2a660a;
+  --didit-ring:conic-gradient(from 0deg,#2567FF 0%,#2F4AE8 9.02%,#4440DD 38.2%,#2CA4F5 50%,#4CBCFF 61.8%,#4CBCFF 76.39%,#2567FF 100%);
+}
+.ln-wrap{width:100%;max-width:calc(var(--ln-col) + 2*var(--ln-pad));margin-inline:auto;padding-inline:var(--ln-pad)}
+.ln-pad{padding-block:clamp(72px,9vw,120px)}
+
+/* Capture frame: hairlines sit 16 px outside the content column. Hidden under 640 px (no room for a frame). */
+.ln-page{position:relative;isolation:isolate;overflow-x:clip}
+.ln-page::before{content:"";position:absolute;inset:0 auto 0 50%;width:min(calc(var(--ln-col) + 2*var(--ln-frame-gap)),calc(100% - 2*var(--ln-pad) + 2*var(--ln-frame-gap)));translate:-50% 0;border-inline:1px solid var(--ln-line);pointer-events:none;z-index:30}
+.ln-sec{position:relative}
+.ln-ticks{position:absolute;top:0;left:50%;width:min(calc(var(--ln-col) + 2*var(--ln-frame-gap)),calc(100% - 2*var(--ln-pad) + 2*var(--ln-frame-gap)));height:0;translate:-50% 0;pointer-events:none;z-index:31}
+.ln-tick{position:absolute;top:0;width:13px;height:13px;margin:-6px 0 0 -6px;opacity:0;scale:1.7;rotate:45deg;transition:opacity .18s linear,scale .32s cubic-bezier(.3,1.5,.5,1),rotate .32s cubic-bezier(.3,1.5,.5,1)}
+.ln-tick:first-child{left:.5px}.ln-tick:last-child{left:calc(100% - .5px)}
+.ln-tick::before,.ln-tick::after{content:"";position:absolute;background:var(--ln-tick);transition:background-color 1.1s ease .35s}
+.ln-tick::before{left:0;right:0;top:6px;height:1px}.ln-tick::after{top:0;bottom:0;left:6px;width:1px}
+.ln-sec.ln-locked .ln-tick{opacity:1;scale:1;rotate:0deg}
+.ln-sec.ln-locked .ln-tick:last-child{transition-delay:.06s}
+.ln-sec.ln-flash .ln-tick::before,.ln-sec.ln-flash .ln-tick::after{background:var(--accent);transition:none}
+.ln-page::before,.ln-ticks{display:none}   /* no layout lines on the site (Francesc, 7 Dec); the frame code stays, switched off here */
+@media (prefers-reduced-motion:reduce){.ln-tick{transition:none;opacity:1;scale:1;rotate:0deg}.ln-tick::before,.ln-tick::after{transition:none}}
+
+/* Section heading: dark lead + muted continuation. */
+/* the preheader: one or two words naming the section, above its headline. Site-wide since 16 Dec (Francesc): if one page has it, all do.
+   The pages that had their own (.ag-kick) keep the same size and colour. In a grid that already spaces its children it adds no margin. */
+.ln-kick{margin:0 0 14px;font-size:16px;line-height:24px;font-weight:500;color:var(--accent)}
+/* one gap to the headline everywhere, 14 px (what the first pages with a preheader had). Heading blocks that already space their children by
+   16 or 20 px give the difference back; .ag-say spaces by 14 already. */
+:is(.bn-headr,.in-top,.tr-head,.ix-head,.gd-head,.ig-head,.co-top,.pz-phead>div,.cf-head>div)>.ln-kick{margin-bottom:-2px}
+.dv-copy>.ln-kick{margin-bottom:-6px}
+.ag-say>.ln-kick{margin:0}
+.ln-kick-wrap{min-width:0}   /* a preheader and its headline sharing one grid cell (the FAQ's left column) */
+.co-top>.rs-eyebrow{font-size:16px;line-height:24px;margin-bottom:-2px}   /* Pricing's older preheader, brought to the same size and gap */
+.ln-head{font-size:clamp(28px,3.4vw,48px);line-height:1.08;font-weight:500;letter-spacing:-.02em;color:var(--heading);text-wrap:balance;max-width:22ch}
+.ln-head span{color:#8a8f98}
+.ln-lede{font-size:clamp(17px,1.4vw,19px);line-height:1.55;color:var(--subtle);text-wrap:pretty;max-width:60ch}
+
+/* Buttons and links. */
+/* Pill math (COMPONENT-MATH §1–2, Francesc 7 Dec): padding from the type, the round end gives text back r(1−π/4),
+   an icon at either end sits in a 1lh box concentric with the curve (leading = img/svg, trailing = .ln-arr/.ct-chev: text is a bare node, so :first-child alone cannot tell them apart). Heights stay 44 / 36. */
+.ln-btn{--py:.5em;--px:1em;--pill:calc(var(--py) + .5lh);--te:calc(var(--pill) * (1 - pi / 4));
+  display:inline-flex;align-items:center;justify-content:center;gap:max(var(--py),calc(var(--px) - (1lh - 1cap) / 2));
+  font-size:16px;line-height:26px;padding:var(--py) calc(var(--px) + var(--te));border-radius:var(--pill);border:1px solid transparent;
+  font-weight:500;white-space:nowrap;cursor:pointer;background:none;-webkit-tap-highlight-color:transparent;
+  transition:scale .16s var(--ln-ease-out),background-color .2s ease,border-color .2s ease}
+.ln-btn>:is(svg,img,.ln-spark):first-child:not(.ln-arr,.ct-chev){margin-inline-start:calc(var(--py) + (1lh - var(--iw,16px)) / 2 - var(--px) - var(--te))}
+.ln-btn>:is(.ln-arr,.ct-chev):last-child{margin-inline-end:calc(var(--py) + (1lh - var(--iw,16px)) / 2 - var(--px) - var(--te))}
+.ln-btn>:is(svg,img){max-width:none}
+.ln-btn:active{scale:.97}
+.ln-btn--primary{background:var(--accent);color:#fff}   /* flat: no shadow, no top highlight (Francesc, 7 Dec) */
+.ln-btn--quiet{background:var(--surface);border-color:var(--field-line);color:var(--heading)}
+.ln-btn--sm{font-size:14px;line-height:20px}
+.ln-link{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:500}
+.ln-arr{width:16px;height:10px;flex:none;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ln-arr-shaft{transform-box:fill-box;transform-origin:right center;scale:0 1;opacity:0;transition:scale .22s var(--ln-ease-out),opacity .12s ease}   /* hover: the stick grows out from behind the chevron… (Francesc, 11 Dec, replacing the 7 Dec still chevron) */
+.ln-arr-head{transition:translate .22s var(--ln-ease-out)}   /* …and the chevron steps right to sit on its end; the svg box never changes, so the button keeps its size */
+@media (hover:hover) and (pointer:fine){
+  .ln-btn:hover .ln-arr-shaft,a:hover>.ln-arr .ln-arr-shaft{scale:.8 1;opacity:1}   /* grows from the head backwards, 9 px long */
+  .ln-btn:hover .ln-arr-head,a:hover>.ln-arr .ln-arr-head{translate:3px 0}
+}
+.ln-btn:focus-visible .ln-arr-shaft{scale:.8 1;opacity:1}.ln-btn:focus-visible .ln-arr-head{translate:3px 0}
+@media (prefers-reduced-motion:reduce){.ln-arr-shaft,.ln-arr-head{transition:none}}
+/* Claude logo in a button: the hand-drawn spark from the developers section (eight drawings), looping while the button is hovered or focused (Francesc, 11 Dec) */
+.ln-spark{display:block;flex:none;width:16px;height:16px;background:#d97757;-webkit-mask:url(/media/kiku/media/logos/claude-spark-frames.png) 0 0/800% 100% no-repeat;mask:url(/media/kiku/media/logos/claude-spark-frames.png) 0 0/800% 100% no-repeat}
+@keyframes ln-spark{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:114.2857% 0;mask-position:114.2857% 0}}
+@media (prefers-reduced-motion:no-preference){.ln-btn:is(:hover,:focus-visible) .ln-spark{animation:ln-spark .9s steps(8,jump-end) infinite}}
+@media (hover:hover) and (pointer:fine){
+  .ln-btn--primary:hover{background:var(--accent-hover)}
+  .ln-btn--quiet:hover{border-color:rgb(0 0 0/.22)}
+}
+@media (prefers-reduced-motion:reduce){.ln-btn{transition:none}}
+
+/* Card + helpers' layers. */
+.ln-card{position:relative;background:var(--surface);border:1px solid var(--ln-line);border-radius:var(--r-xl)}
+.ln-edge{position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;z-index:3;opacity:0;transition:opacity .6s ease;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);overflow:hidden}
+.ln-edge>i{position:absolute;left:0;top:0;width:var(--ln-edge-size,280px);aspect-ratio:1;margin:calc(var(--ln-edge-size,280px)/-2) 0 0 calc(var(--ln-edge-size,280px)/-2);border-radius:50%;background:var(--didit-ring);
+  -webkit-mask:radial-gradient(closest-side,#000,rgb(0 0 0/.3) 18%,rgb(0 0 0/.07) 42%,transparent 70%);mask:radial-gradient(closest-side,#000,rgb(0 0 0/.3) 18%,rgb(0 0 0/.07) 42%,transparent 70%)}   /* firm only nearest the pointer, long soft ends */
+.ln-edge.on{opacity:.9;transition-duration:.2s}
+.ln-edge.on>i,.ln-glow.on>i{will-change:transform}
+/* Soft rim (Francesc, 11 Dec; proposals/panel-glow, 1): with the line, a glow in the ring colours runs along the edge nearest the pointer, in a
+   14 px band just outside the panel. No filters: the band is a static feathered mask (four corner radials + four edge fades, nothing inside the
+   panel) over a soft disc that only moves by transform. Built by Ln.edgeLight on the first visit; --ln-r is the panel's radius. */
+.ln-glow{position:absolute;--g:14px;--c:calc(var(--ln-r,20px) + var(--g));inset:calc(var(--g)*-1);pointer-events:none;z-index:3;opacity:0;transition:opacity .6s ease;contain:strict;
+  --f:transparent,rgb(0 0 0/.3) calc(var(--g)*.5),#000 var(--g),transparent calc(var(--g) + .5px);--rf:transparent calc(var(--ln-r,20px) - .5px),#000 var(--ln-r,20px),rgb(0 0 0/.3) calc(var(--ln-r,20px) + var(--g)*.5),transparent var(--c);
+  -webkit-mask:radial-gradient(circle at 100% 100%,var(--rf)) 0 0/var(--c) var(--c) no-repeat,radial-gradient(circle at 0 100%,var(--rf)) 100% 0/var(--c) var(--c) no-repeat,
+    radial-gradient(circle at 100% 0,var(--rf)) 0 100%/var(--c) var(--c) no-repeat,radial-gradient(circle at 0 0,var(--rf)) 100% 100%/var(--c) var(--c) no-repeat,
+    linear-gradient(var(--f)) var(--c) 0/calc(100% - 2*var(--c)) var(--c) no-repeat,linear-gradient(0deg,var(--f)) var(--c) 100%/calc(100% - 2*var(--c)) var(--c) no-repeat,
+    linear-gradient(90deg,var(--f)) 0 var(--c)/var(--c) calc(100% - 2*var(--c)) no-repeat,linear-gradient(270deg,var(--f)) 100% var(--c)/var(--c) calc(100% - 2*var(--c)) no-repeat;
+  mask:radial-gradient(circle at 100% 100%,var(--rf)) 0 0/var(--c) var(--c) no-repeat,radial-gradient(circle at 0 100%,var(--rf)) 100% 0/var(--c) var(--c) no-repeat,
+    radial-gradient(circle at 100% 0,var(--rf)) 0 100%/var(--c) var(--c) no-repeat,radial-gradient(circle at 0 0,var(--rf)) 100% 100%/var(--c) var(--c) no-repeat,
+    linear-gradient(var(--f)) var(--c) 0/calc(100% - 2*var(--c)) var(--c) no-repeat,linear-gradient(0deg,var(--f)) var(--c) 100%/calc(100% - 2*var(--c)) var(--c) no-repeat,
+    linear-gradient(90deg,var(--f)) 0 var(--c)/var(--c) calc(100% - 2*var(--c)) no-repeat,linear-gradient(270deg,var(--f)) 100% var(--c)/var(--c) calc(100% - 2*var(--c)) no-repeat}
+.ln-glow>i{position:absolute;left:calc(var(--g) - 1px);top:calc(var(--g) - 1px);--s:calc(var(--ln-edge-size,360px)*1.7);width:var(--s);aspect-ratio:1;margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;background:var(--didit-ring);
+  -webkit-mask:radial-gradient(closest-side,rgb(0 0 0/.5),rgb(0 0 0/.42) 40%,rgb(0 0 0/.14) 70%,transparent);mask:radial-gradient(closest-side,rgb(0 0 0/.5),rgb(0 0 0/.42) 40%,rgb(0 0 0/.14) 70%,transparent)}   /* flat centre: no flare when the pointer is at the border */
+.ln-glow.on{opacity:.5;transition:opacity .25s ease-out}
+.ln-swell{position:relative;background:none!important;border-color:transparent!important;box-shadow:none!important;z-index:1;transition:translate var(--ln-swell-dur) var(--ln-ease),z-index 0s .1s}
+.ln-swell.ln-swelling{z-index:4;transition:translate var(--ln-swell-dur) var(--ln-ease),z-index 0s}
+/* Two layers (Stripe's method): the layer is the border colour, its ::after is the card fill 1 px in; both are clipped by the same
+   inset, so the 1 px rim shows at rest and while swelling, and the edge light (inset -1px) rides on it. */
+.ln-swell-bg{position:absolute;inset:calc(-1px - var(--gy,0px)) calc(-1px - var(--gx,0px));background:var(--ln-card-line,var(--ln-line));border-radius:var(--ln-r,20px);
+  clip-path:inset(var(--gy,0px) var(--gx,0px) round var(--ln-r,20px));transition:clip-path var(--ln-swell-dur) var(--ln-ease);z-index:-1;pointer-events:none}
+.ln-swell-bg::after{content:"";position:absolute;inset:1px;background:var(--ln-card-bg,var(--surface));border-radius:calc(var(--ln-r,20px) - 1px);
+  clip-path:inset(var(--gy,0px) var(--gx,0px) round calc(var(--ln-r,20px) - 1px));transition:clip-path var(--ln-swell-dur) var(--ln-ease)}
+.ln-swell.ln-swelling>.ln-swell-bg{clip-path:inset(0 round var(--ln-r,20px))}
+.ln-swell.ln-swelling>.ln-swell-bg::after{clip-path:inset(0 round calc(var(--ln-r,20px) - 1px))}
+.ln-swell>.ln-edge{transition:opacity .6s ease,inset var(--ln-swell-dur) var(--ln-ease)}
+.ln-swell>.ln-edge.on{transition:opacity .2s ease,inset var(--ln-swell-dur) var(--ln-ease)}
+.ln-swell.ln-swelling>.ln-edge{inset:calc(-1px - var(--gy)) calc(-1px - var(--gx))}
+.ln-swell>.ln-glow{transition:opacity .6s ease,inset var(--ln-swell-dur) var(--ln-ease)}
+.ln-swell>.ln-glow.on{transition:opacity .25s ease-out,inset var(--ln-swell-dur) var(--ln-ease)}
+.ln-swell.ln-swelling>.ln-glow{inset:calc(var(--g)*-1 - var(--gy)) calc(var(--g)*-1 - var(--gx))}
+.ln-swell [data-corner]{transition:translate var(--ln-swell-dur) var(--ln-ease)}
+.ln-swell.ln-swelling [data-corner="tl"]{translate:calc(-1*var(--gx)) calc(-1*var(--gy))}
+.ln-swell.ln-swelling [data-corner="tr"]{translate:var(--gx) calc(-1*var(--gy))}
+.ln-swell.ln-swelling [data-corner="bl"]{translate:calc(-1*var(--gx)) var(--gy)}
+.ln-swell.ln-swelling [data-corner="br"]{translate:var(--gx) var(--gy)}
+.ln-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Bottom haze (Francesc, 7 Dec): what scrolls in from the bottom edge arrives out of a blur. Code = krea.ai/krea-3's dock haze
+   (SectionDock .haze): five layers, blur 1/2/4/8/14 px, each masked to start 18 % lower, plus a white wash. 156 px tall like theirs
+   (112 px on phones). Fades out at the very end of the page so the footer's last line is clear. */
+.ln-haze{position:fixed;inset:auto 0 0;height:156px;z-index:49;pointer-events:none;transition:opacity .3s ease-in-out}
+.ln-haze i{position:absolute;inset:0;-webkit-mask-image:linear-gradient(to bottom,transparent var(--from),#000 calc(var(--from) + 22%));mask-image:linear-gradient(to bottom,transparent var(--from),#000 calc(var(--from) + 22%))}
+.ln-haze i:first-child{-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+.ln-haze i:nth-child(2){-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.ln-haze i:nth-child(3){-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.ln-haze i:nth-child(4){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ln-haze i:nth-child(5){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ln-haze::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#ffffffb3 0,#ffffff59 30%,#ffffff14 65%,#fff0 100%)}
+.ln-haze.off{opacity:0}
+@media (prefers-reduced-motion:reduce){.ln-haze{transition:none}}
+@media (max-width:639px){.ln-haze{height:112px}}
+@media (prefers-reduced-transparency:reduce){.ln-haze{display:none}}
+
+/* Closing CTA headline, every page of the site (Francesc, 10 Dec): two balanced lines on desktop, never three; phones may wrap more.
+   23ch splits headlines of about 32 to 54 characters in two; .ct .ct-h outranks any page's own .ct-h. industries-next/build.py fails
+   an industry headline over 54 characters. */
+.ct .ct-h{max-width:23ch;text-wrap:balance}
+
+/* Header menu: "Academy" is underlined in chalk on hover or focus, a first hint of the classroom the page is (Francesc, 11 Dec).
+   The stroke and its chalk grain are one SVG; it writes on from the left. Lives here because every page loads this file (the header's own CSS is inline per page). */
+.nv-cols a:is([href$="/academy"],[href$="/academy/"])::after{content:"";position:absolute;left:8px;bottom:0;width:4.7em;height:8px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 126 16%22 preserveAspectRatio=%22none%22%3E%3Cfilter id=%22c%22 x=%22-5%25%22 y=%22-60%25%22 width=%22110%25%22 height=%22220%25%22%3E%3CfeGaussianBlur in=%22SourceGraphic%22 stdDeviation=%22.5%22 result=%22b%22/%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%221.1%22 numOctaves=%222%22 seed=%224%22 result=%22n%22/%3E%3CfeComposite in=%22b%22 in2=%22n%22 operator=%22arithmetic%22 k1=%220%22 k2=%221.7%22 k3=%221.5%22 k4=%22-1.25%22 result=%22e%22/%3E%3CfeColorMatrix in=%22e%22 values=%220 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 6 -1.2%22 result=%22m%22/%3E%3CfeComposite in=%22b%22 in2=%22m%22 operator=%22in%22/%3E%3CfeComponentTransfer%3E%3CfeFuncA type=%22linear%22 slope=%222.4%22/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cg filter=%22url(%23c)%22 fill=%22none%22 stroke=%22%232567ff%22 stroke-width=%223.2%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M3 7c18-3 38-3.500 60-2 22 1.500 40 1 60-1.500%22/%3E%3Cpath d=%22M14 12.500c26-2.500 62-2.500 98-1%22/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat;clip-path:inset(0 100% 0 0);transition:clip-path .16s ease-in}
+.nv-cols a:is([href$="/academy"],[href$="/academy/"]):is(:hover,:focus-visible)::after{clip-path:inset(0 0 0 0);transition:clip-path .3s cubic-bezier(.4,0,.2,1)}
+@media (prefers-reduced-motion:reduce){.nv-cols a:is([href$="/academy"],[href$="/academy/"])::after{transition:none}}
+
+/* Ask Didit launcher: the console orb in the bottom-right corner of every page, as on didit.me today (.dd-assist in proof.css:
+   60px, 24px from both edges, glow cast by the dots, no plate or ring). Injected by shared.js. */
+.ln-assist{position:fixed;right:24px;bottom:24px;z-index:60;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center;transition:scale .16s var(--ln-ease-out,cubic-bezier(.23,1,.32,1)),opacity .3s ease-out;opacity:0}
+.ln-assist.in{opacity:1}
+.ln-assist canvas{display:block;filter:drop-shadow(0 8px 14px rgb(37 103 255/.32)) drop-shadow(0 1px 2px rgb(18 57 201/.25));transition:scale .2s cubic-bezier(.2,.8,.2,1)}
+@media (hover:hover){.ln-assist:hover canvas{scale:1.06}}
+.ln-assist:active{scale:.95}
+.ln-assist:focus-visible{outline:2px solid var(--accent,#2567ff);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.ln-assist,.ln-assist canvas{transition:none}}
+
+/* Footer on phones (14 Dec, mobile pass): the five link groups fold, one tap opens a group. Only once shared.js has marked the nav (.ft-acc), so links stay reachable without script. */
+@media (max-width:640px){
+  .ft-cols.ft-acc{grid-template-columns:minmax(0,1fr);gap:0}
+  .ft-acc>div{border-bottom:1px solid rgb(16 24 40/.08)}
+  .ft-acc>div>p{margin:0;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px;line-height:24px;color:var(--heading);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .ft-acc>div>p::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border-right:1.5px solid var(--subtle);border-bottom:1.5px solid var(--subtle);rotate:45deg;translate:0 -2px;transition:rotate .2s var(--ln-ease-out,ease-out),translate .2s var(--ln-ease-out,ease-out)}
+  .ft-acc>div.open>p::after{rotate:225deg;translate:0 2px}
+  .ft-acc>div>p:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+  .ft-acc>div:not(.open)>a{display:none}
+  .ft-acc>div>a{padding:9px 0;font-size:16px;line-height:24px}
+  .ft-acc>div.open{padding-bottom:12px}
+  .ft-acc>div.open>a{animation:ft-in .22s var(--ln-ease-out,ease-out) both}
+}
+@keyframes ft-in{from{opacity:0;translate:0 -4px}}
+@media (prefers-reduced-motion:reduce){.ft-acc>div>p::after{transition:none}.ft-acc>div.open>a{animation:none}}
+
+/* off-screen sections: CSS loops paused (shared.js "Off-screen sections rest") */
+.ln-rest,.ln-rest *,.ln-rest *::before,.ln-rest *::after{animation-play-state:paused!important}
+
+/* ── Optical tracking, every page (Francesc, 15 Dec: "can you optically improve it?" → "Yes, site-wide") ──
+   One formula instead of ~140 hand-set values: letter-spacing = 0.5px − 0.045em. It tightens as text grows, the way optical type is
+   spaced: 66 px −0.037em · 48 px −0.035 · 28 px −0.027 · 20 px −0.02 · 16 px −0.014 · 13 px −0.007 · 12 px −0.003 · 11 px 0 · 10 px +0.005.
+   Set on each text element (an em in letter-spacing is resolved where it is declared, so it cannot just inherit from the page).
+   Kept as they are: code, keys and mono text, deliberately spaced labels (uppercase eyebrows, the nav's section labels, IDs), the
+   status pills and tags (DS v4.1 StatusChip / Tag are untracked) and captured product UI that carries its own tracking classes. */
+:is(.ln-page,dialog) :is(h1,h2,h3,h4,h5,h6,p,li,a,span,b,strong,em,i,button,label,td,th,dt,dd,small,q,time,blockquote,figcaption,input,textarea,summary,legend,caption,cite,sup,sub,output,mark,abbr,s,del,ins,u,div):not(code,kbd,pre,samp,code *,kbd *,pre *,[class*="tracking-"],[class*="tracking-"] *,[class*="mono"],[class*="mono"] *,
+       .ag-tool,.bn-id-bk,.mk-lg--s,.nv-spot-r p,.ix-st,.dd-status,.cs-tag,.dd-tag,.bn-pill){letter-spacing:calc(.5px - .045em)}
+/* the kept ones are reset to the font's own spacing, otherwise they would inherit their parent's tightened value */
+:is(.ln-page,dialog) :is(code,kbd,pre,samp,.ix-st,.dd-status,.cs-tag,.dd-tag,.bn-pill){letter-spacing:normal}
+
+/* Segmented layout and motion live in components/controls/segmented.css. */
+:is(.dv-clients,.dx-tabs:not([aria-labelledby=cl-h]),.cf-seg)>button :is(svg,img,.i){width:18px;height:18px;flex:none}
+
+/* the copy button's icon, everywhere (17 Dec). It is the library's Copy (Iconsax linear) at rest and the library's tick once pressed; the two
+   swap in place, soft to sharp. These rules lived in the home's hero part only, so on pages without that part (AI agents, Developers, the
+   compliance pages) both drawings showed at once: a tick on top of the copy icon. */
+/* 17 Dec: an icon in a button always has a size. The copy icon's size lived in the home's hero part only, so on every other page the bare
+   <svg> grew to fill the button (a 183 px icon, a 201 px button). :where() keeps this at zero weight: any sized icon rule still wins. */
+:where(.ln-btn,button,[role=tab])>:where(svg:not([width])){width:var(--iw,16px);height:var(--iw,16px);flex:none}
+.hr-ci{flex:none;width:var(--iw,16px);height:var(--iw,16px);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.hr-ci .a,.hr-ci .b{transform-origin:center;transform-box:fill-box;transition:opacity .2s cubic-bezier(.23,1,.32,1),scale .3s cubic-bezier(.32,.72,0,1),filter .2s cubic-bezier(.23,1,.32,1)}
+.hr-ci .b{opacity:0;scale:.6;filter:blur(2px)}
+.hr-copy.ok .hr-ci .a{opacity:0;scale:.6;filter:blur(2px)}.hr-copy.ok .hr-ci .b{opacity:1;scale:1;filter:none}
+@media (prefers-reduced-motion:reduce){.hr-ci .a,.hr-ci .b{transition:opacity .15s linear;scale:1!important;filter:none!important}}
+
+/* 17 Dec: in-page links glide (shared.js). What they land on stops clear of the top bar; zero weight, so a page's own scroll-margin wins.
+   A target the glide made focusable shows no ring: focus moved there for the keyboard's next Tab, not to mark it. */
+:where([id]){scroll-margin-top:72px}
+[data-glide]:focus{outline:0}
+
+/* 17 Dec: the timeline (.rl-tl), one source for every page (Francesc: "copy the same component so we standardize all the web pages"). Moved here
+   unchanged from compliance-next/rules/rule.css ("When it applies"); also the "How to use" steps of /developers/integration-prompt.
+   <ol class="rl-tl" style="--n:4"><li class="is-past | is-next"><time> or <b> title</…><p>line</p></li>…: a track with one stop per step; past stops
+   fill, the next one rings and breathes; under 1000 px it runs down the left. Each page keeps its own arrival. */
+.rl-tl{list-style:none;margin:clamp(40px,5vw,56px) 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:24px;position:relative}
+.rl-tl li{position:relative;padding-top:36px;display:grid;align-content:start;justify-items:start;gap:8px}
+.rl-tl li::before{content:"";position:absolute;top:9px;left:0;right:-24px;height:2px;border-radius:1px;background:var(--surface-3)}
+.rl-tl li:last-child::before{right:0;mask-image:linear-gradient(to right,#000,transparent)}   /* nothing after the last step: its line fades out instead of stopping as if a dot were coming */
+.rl-tl li.is-past::before{background:var(--accent)}
+.rl-tl li::after{content:"";position:absolute;top:2px;left:0;width:16px;height:16px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 2px var(--line-strong,rgb(0 0 30/.22))}
+.rl-tl li.is-past::after{background:var(--accent);box-shadow:none}
+.rl-tl li.is-next::after{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 6px var(--accent-soft)}
+/* the step still under way breathes: its halo opens and a soft glow comes up, then both settle (Francesc, 11 Dec: "smooth pulse of
+   the current state"). One slow breath every 2.6 s, eased both ways; a glow, never a ring that flies off. Paint only, on a 16 px dot. */
+.rl-tl li.is-next::after{animation:rl-now 2.6s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes rl-now{from{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 3px var(--accent-soft),0 0 0 0 rgb(37 103 255/0)}
+  to{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 7px var(--accent-soft),0 0 18px 3px rgb(37 103 255/.3)}}
+@media (prefers-reduced-motion:reduce){.rl-tl li.is-next::after{animation:none}}
+.rl-tl :is(time,b){font-size:17px;line-height:24px;font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+.rl-tl li.is-next time::after{content:"Next";margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;line-height:16px;vertical-align:2px;color:var(--accent);background:var(--accent-soft)}
+.rl-tl p{font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+@media (max-width:999px){
+  .rl-tl{grid-template-columns:minmax(0,1fr);gap:0}
+  .rl-tl li{padding:0 0 28px 36px}
+  .rl-tl li::before{top:18px;bottom:-2px;left:7px;right:auto;width:2px;height:auto}
+  .rl-tl li:last-child::before{display:none}
+  .rl-tl li::after{top:2px}
+}
+
+/* The sliding pill (shared.js "the sliding pill", 17 Dec). The picked option no longer paints itself; the pill carries that look. */
+.has-pill{position:relative}
+.has-pill>:not(.ln-pill){position:relative;z-index:1}
+.ln-pill{position:absolute;left:0;top:0;z-index:0;width:var(--pw,0px);height:var(--ph,0px);border-radius:999px;pointer-events:none;
+  background:var(--pill-bg,#fff);box-shadow:var(--pill-sh,0 0 0 .5px rgb(0 0 30/.1),0 1px 2px rgb(0 0 30/.1));translate:var(--px,0px) var(--py,0px);
+  transition:translate .4s cubic-bezier(.32,.72,0,1),width .4s cubic-bezier(.32,.72,0,1),height .4s cubic-bezier(.32,.72,0,1),opacity .2s ease-out}
+.ln-pill.jump{transition:none}
+@media (prefers-reduced-motion:reduce){.ln-pill{transition:none}}
+/* each control: its picked look moves to the pill */
+.rh-seg.has-pill{--pill-bg:var(--surface);--pill-sh:0 1px 2px rgb(10 42 102/.1),0 0 0 1px rgb(10 42 102/.05)}
+.rh-seg.has-pill label:has(:checked):not(:has(:focus-visible)){background:none;box-shadow:none}
+.rh-seg.has-pill label:has(:checked){background:none}
+.lg-chips.has-pill,.co-chips.has-pill{--pill-bg:var(--accent-soft);--pill-sh:none}
+.lg-chips.has-pill [aria-pressed="true"]{background:none}
+.co-chips.has-pill{--pill-sh:inset 0 0 0 1px var(--accent)}
+.co-chips.has-pill label:has(:checked){background:none;border-color:transparent}
+.bn-a-ways.has-pill{--pill-sh:0 1px 2px rgb(10 42 102/.1),0 0 0 .5px rgb(10 42 102/.08)}
+.bn-a-ways.has-pill button.on{background:transparent;box-shadow:none}
+.vz-seg.has-pill{--pill-sh:0 1px 2px rgb(10 42 102/.1),0 0 0 .5px rgb(10 42 102/.08)}
+.vz-seg.has-pill>.is{background:transparent;box-shadow:none}
+
+/* Release the button's space as the detail rows unfold. */
+.ix-ind .pz-plans > li.open .pz-pmore {
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ix-ind .pz-plans > li:not(.open) .pz-pmore { height: 44px; }
+  .ix-ind .pz-plans > li.open .pz-pmore {
+    transition: opacity .13s ease-out, visibility 0s .13s,
+      height .26s ease-in-out, min-height .26s ease-in-out, margin .26s ease-in-out;
+  }
+  .ix-ind .pz-plans > li.open .pz-pd {
+    transition: grid-template-rows .56s cubic-bezier(.33,0,.2,1), opacity .32s ease-out .1s;
+  }
+}
+
+/* Slide the glow's soft edge above the details as the cards expand. */
+.ix-ind .pz-plans .pz-plan.in-det > .ix-ind-glow {
+  mask-image: linear-gradient(#000 58%, transparent 79%);
+  mask-size: 100% 200%;
+  mask-position: top;
+}
+.ix-ind .pz-plans > li.open .pz-plan > .ix-ind-glow { mask-position: bottom; }
+.ix-ind .pz-plans > li.open .pz-plan:is(:hover, :focus-visible) > .ix-ind-glow {
+  opacity: .38;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ix-ind .pz-plans .pz-plan.in-det > .ix-ind-glow {
+    transition: opacity .55s cubic-bezier(.22,1,.36,1),
+      mask-position .45s cubic-bezier(.23,1,.32,1),
+      filter .9s cubic-bezier(.22,1,.36,1),
+      scale 1.2s cubic-bezier(.22,1,.36,1);
+  }
+}
