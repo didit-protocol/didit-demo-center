@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import published from "../data/published-urls.json" with { type: "json" };
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts/check-published-urls.mjs");
 const LIST = { _comment: "x", paths: ["/", "/igaming"], legacyDemoIds: ["kyb"] };
@@ -52,4 +53,35 @@ test("has nothing to compare when the base has no list yet", (t) => {
   const { root, base } = repo(t, null);
   write(root, LIST);
   assert.equal(check(root, base).code, 0);
+});
+
+test("reports every legacy ID moved to an unrelated array", (t) => {
+  const { root, base } = repo(t, published);
+  const ids = published.legacyDemoIds;
+  assert.ok(ids.length >= 18);
+  write(root, { ...published, legacyDemoIds: [], retired: ids });
+  const { code, out } = check(root, base);
+  assert.equal(code, 1, out);
+  assert.deepEqual(out.split("\n").filter((line) => line.startsWith("  - ")), ids.map((id) => `  - ${id}`));
+});
+
+test("moving a path to legacyDemoIds still removes the path", (t) => {
+  const { root, base } = repo(t, LIST);
+  write(root, { paths: ["/"], legacyDemoIds: ["kyb", "/igaming"] });
+  const { code, out } = check(root, base);
+  assert.equal(code, 1);
+  assert.match(out, /^  - \/igaming$/m);
+});
+
+test("requires arrays of strings in both lists", (t) => {
+  for (const field of ["paths", "legacyDemoIds"]) {
+    const { root, base } = repo(t, { ...LIST, [field]: null });
+    write(root, LIST);
+    assert.match(check(root, base).out, new RegExp(field));
+    const valid = repo(t, LIST);
+    write(valid.root, { ...LIST, [field]: [...LIST[field], null] });
+    const { code, out } = check(valid.root, valid.base);
+    assert.equal(code, 1);
+    assert.match(out, new RegExp(field));
+  }
 });
