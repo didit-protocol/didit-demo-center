@@ -74,12 +74,24 @@ function internalAddress(ip: string): boolean {
   );
 }
 
-/**
- * The visitor address a limit may count against. A client can write any leading `x-forwarded-for`
- * entries; CloudFront appends the address it saw at the end. So read from the right and take the
- * first public address, skipping hops inside the platform. Undefined when no entry is usable.
+/** Enable only when every origin request passes through a policy that
+ * overwrites CloudFront-Viewer-Address with the viewer's IP and source port.
  */
 export function publicClientAddress(request: Request): string | undefined {
+  if (process.env.DIDIT_AGE_TRUST_CLOUDFRONT === "true") {
+    const value = request.headers.get("cloudfront-viewer-address") ?? "";
+    const match = /^\[([^\]]+)\]:(\d{1,5})$|^([a-fA-F0-9:.]+):(\d{1,5})$/.exec(value);
+    const ip = match?.[1] ?? match?.[3];
+    const port = Number(match?.[2] ?? match?.[4]);
+
+    if (!ip || !isIP(ip) || internalAddress(ip) || !(port >= 1 && port <= 65535)) {
+      return undefined;
+    }
+
+    return ip.toLowerCase();
+  }
+
+  // Legacy deployments assume the last public hop is the visitor.
   const hops = (request.headers.get("x-forwarded-for") || "").split(",");
 
   for (let i = hops.length - 1; i >= 0; i--) {
