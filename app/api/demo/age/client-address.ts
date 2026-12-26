@@ -80,11 +80,18 @@ function internalAddress(ip: string): boolean {
 export function publicClientAddress(request: Request): string | undefined {
   if (process.env.DIDIT_AGE_TRUST_CLOUDFRONT === "true") {
     const value = request.headers.get("cloudfront-viewer-address") ?? "";
-    const match = /^\[([^\]]+)\]:(\d{1,5})$|^([a-fA-F0-9:.]+):(\d{1,5})$/.exec(value);
+    const match = /^\[([^\]]+)\]:(\d{1,5})$|^([a-fA-F0-9:.]+):(\d{1,5})$/.exec(
+      value,
+    );
     const ip = match?.[1] ?? match?.[3];
     const port = Number(match?.[2] ?? match?.[4]);
 
-    if (!ip || !isIP(ip) || internalAddress(ip) || !(port >= 1 && port <= 65535)) {
+    if (
+      !ip ||
+      !isIP(ip) ||
+      internalAddress(ip) ||
+      !(port >= 1 && port <= 65535)
+    ) {
       return undefined;
     }
 

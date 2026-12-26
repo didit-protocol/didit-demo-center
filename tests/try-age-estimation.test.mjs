@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 await import("./helpers/register.mjs");
 
+const originalTrust = process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
+delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
 const originalAgeKey = process.env.DIDIT_AGE_API_KEY;
 const originalKey = process.env.API_KEY;
 const originalFetch = globalThis.fetch;
@@ -36,6 +38,8 @@ async function expectResponse(response, status, body) {
 
 test.after(() => {
   globalThis.fetch = originalFetch;
+  if (originalTrust === undefined) delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
+  else process.env.DIDIT_AGE_TRUST_CLOUDFRONT = originalTrust;
   if (originalAgeKey === undefined) delete process.env.DIDIT_AGE_API_KEY;
   else process.env.DIDIT_AGE_API_KEY = originalAgeKey;
   if (originalKey === undefined) delete process.env.API_KEY;
@@ -127,12 +131,7 @@ test("limits repeated requests from the same client", async () => {
   await expectResponse(await POST(request(undefined, { "x-forwarded-for": "9.9.9.9" })), 429, { code: "ERR_RATE_LIMITED" });
 });
 
-test("a trusted CloudFront viewer keeps one limit across ports and rotating proxies", async (t) => {
-  const previous = process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
-  t.after(() => {
-    if (previous === undefined) delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
-    else process.env.DIDIT_AGE_TRUST_CLOUDFRONT = previous;
-  });
+test("a trusted CloudFront viewer keeps one limit across ports and rotating proxies", async () => {
   process.env.DIDIT_AGE_TRUST_CLOUDFRONT = "true";
   process.env.DIDIT_AGE_API_KEY = "test-age-key";
   let calls = 0;
@@ -153,13 +152,8 @@ test("a trusted CloudFront viewer keeps one limit across ports and rotating prox
   assert.equal(calls, 11);
 });
 
-test("only trust a single viewer endpoint on configured origins", async (t) => {
+test("only trust a single viewer endpoint on configured origins", async () => {
   const { clientAddress } = await import("../app/api/demo/age/client-address.ts");
-  const previous = process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
-  t.after(() => {
-    if (previous === undefined) delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
-    else process.env.DIDIT_AGE_TRUST_CLOUDFRONT = previous;
-  });
   const address = (value) => clientAddress(request(undefined, { "cloudfront-viewer-address": value }));
   delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
   assert.equal(address("192.0.2.1:1234"), "8.8.8.8");
