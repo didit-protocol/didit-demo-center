@@ -1,0 +1,324 @@
+/* Wallet screening (/products/wallet-screening). Only this page's pieces; the frame (hero grid, headings, kicker, FAQ, closing card, step panels,
+   pricing, integration, related) is co.css, iv.css, shared/steps.css and the shared builders. Calm at rest; transform and opacity only. */
+.wsp{--ws-ease:cubic-bezier(.32,.72,0,1);--ws-out:cubic-bezier(.23,1,.32,1);--ws-glow:0 0 0 3px rgb(37 103 255/.14),0 0 18px rgb(37 103 255/.32);
+  --ws-sh:0 1px 2px rgb(10 42 102/.05),0 12px 32px -8px rgb(10 42 102/.14);--ws-soft:#f6f7f9;--ws-ln:rgb(10 42 102/.07)}
+.wsp :where(button,a):focus-visible{outline:none;box-shadow:var(--ws-glow)}
+:where(.wsp button){font:inherit;color:inherit;cursor:pointer}
+.wsp .ln-head span{color:#8a8f98}
+.wsp code{font-variant-numeric:tabular-nums}
+.ws-trustl{margin:14px 0 0;font-size:14px;line-height:20px;color:var(--subtle)}
+
+/* ── the severity pill (component math: --pill is the real radius, the dot is concentric with the round end, the text gets back what the curve cuts) ── */
+.ws-pill{--py:.35em;--px:.7em;--pill:calc(var(--py) + .5lh);--te:calc(var(--pill) * (1 - pi / 4));position:relative;flex:none;display:inline-block;
+  padding:var(--py) calc(var(--px) + var(--te)) var(--py) calc(var(--pill) + 3px + .45em);border-radius:var(--pill);font-size:13px;line-height:18px;font-weight:500;white-space:nowrap;
+  background:#eef0f4;color:#5b6475;--dot:#a2a2a8;transition:background-color .35s ease,color .35s ease}
+.ws-pill::before{content:"";position:absolute;left:calc(var(--pill) - 3px);top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--dot);transition:background-color .35s ease}
+.ws-pill.ok{background:#e7f7ec;color:#1b7a3a;--dot:#34c759}
+.ws-pill.rv{background:#fff1de;color:#9a5200;--dot:#ff9500}
+.ws-pill.hi{background:#ffebe9;color:#c4281c;--dot:#ff6b5e}
+.ws-pill.no{background:#ffebe9;color:#c4281c;--dot:#ff3b30}
+.ws-pill.pr{background:var(--accent-soft);color:#07479e;--dot:var(--accent)}
+
+/* ── the console's result card ── */
+.ws-card{display:grid;gap:14px;padding:16px 18px 18px;border-radius:22px;background:#fff;box-shadow:var(--ws-sh),0 0 0 1px rgb(10 42 102/.04);min-width:0;text-align:left}
+.ws-card p{margin:0}
+.ws-card code{font:inherit;background:none;padding:0}
+.ws-card-h{display:flex;align-items:center;gap:10px;min-width:0}
+.ws-av{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#f1f3f7;color:#5b6475;font-style:normal;font-size:12px;font-weight:500}
+.ws-av .i{width:18px;height:18px}
+.ws-tt{display:grid;min-width:0;margin-right:auto}
+.ws-tt b{font-size:14px;line-height:20px;font-weight:500;letter-spacing:-.01em;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-tt>span{font-size:12px;line-height:16px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-res .ws-tt>span{white-space:normal}
+.ws-sc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;line-height:18px;color:var(--subtle)}
+.ws-rs b{display:inline-block;min-width:2ch;text-align:end;font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+.ws-lab{font-size:13px;line-height:18px;font-weight:500;color:var(--heading)}
+/* the live score-to-severity map as one scale; the marker glides to the score */
+.ws-strip{position:relative;display:flex;gap:3px;height:6px}
+.ws-strip i{flex:var(--w) 1 0;border-radius:3px;background:#e3e6ec}
+.ws-strip i.ok{background:#bfe8cb}.ws-strip i.rv{background:#ffdcae}.ws-strip i.hi{background:#ffc4bd}.ws-strip i.no{background:#f09c94}
+.ws-strip b{position:absolute;inset:0;translate:calc(var(--v) * 1%) 0;transition:translate .6s var(--ws-ease);pointer-events:none}
+.ws-strip b::after{content:"";position:absolute;left:-7px;top:-4px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgb(10 42 102/.12),0 2px 6px rgb(10 42 102/.22)}
+.ws-flags{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ws-flags li{display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:var(--ws-soft);font-size:12px;line-height:16px;color:var(--subtle)}
+.ws-flags b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading);transition:color .3s ease}
+.ws-flags .hit b{color:#c4281c}
+
+/* ── 0 hero: a 560 px stage (360 when narrow) scaled to its column (ws.js sets --k; the box reserves its height, so nothing moves).
+   Form → the trace (one ribbon a source, as wide as its share, drawn from the wallet back to where the funds came from) → the score. ── */
+.wsh-wrap{display:grid;justify-items:center;min-width:0}
+.wsh{position:relative;width:100%;max-width:560px;aspect-ratio:560/var(--wsh-h,610)}
+.wsh.nar{max-width:360px;aspect-ratio:360/var(--wsh-hn,683)}
+.wsh-in{position:absolute;left:0;top:0;width:560px;display:grid;gap:12px;transform-origin:0 0;scale:var(--k,1)}
+.wsh.nar .wsh-in{width:360px}
+.iv-js .wsh:not(.rdy) .wsh-in{visibility:hidden}   /* no flash of the result before the script starts the play */
+.ws-form{display:grid;gap:10px;padding:14px 16px;border-radius:22px;background:#fff;box-shadow:var(--ws-sh),0 0 0 1px rgb(10 42 102/.04)}
+.ws-form p{margin:0}
+.ws-form-t{font-size:13px;line-height:18px;font-weight:500;color:var(--heading)}
+.ws-form-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:stretch}
+.ws-f{display:grid;gap:1px;min-width:0;padding:7px 12px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--field-line,#e5e5ea);font-size:14px;line-height:20px;transition:box-shadow .35s ease}
+.ws-f small{font-size:11px;line-height:14px;color:var(--subtle)}
+.ws-f b{font-weight:500;color:var(--heading)}
+.ws-f code{font:inherit;background:none;padding:0;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s var(--ws-out),translate .3s var(--ws-out)}
+.wsh.a1:not(.a2) .ws-f-ad{box-shadow:var(--ws-glow)}   /* the field is in focus while the address lands */
+.ws-btn{align-self:center;padding:9px 18px;border-radius:19px;background:var(--accent);color:#fff;font-size:14px;line-height:20px;font-weight:500;transition:scale .15s ease-out,background-color .2s ease}
+.ws-btn.press{scale:.97;background:var(--accent-hover,#1b4fe0)}
+.ws-ok{display:flex;align-items:start;gap:6px;font-size:12px;line-height:16px;color:#1b7a3a;transition:opacity .3s ease}
+.ws-ok svg{flex:none;width:14px;height:14px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wsh.run:not(.a1) .ws-f-ad code{opacity:0;translate:0 4px}
+.wsh.run:not(.a2) .ws-ok{opacity:0}
+.wsh.nar .ws-form-r{grid-template-columns:minmax(0,1fr) auto}.wsh.nar .ws-f-ch{grid-column:1/-1}
+/* the trace */
+.wsh-src{display:grid;gap:10px;padding:16px 0 4px}
+.wsh-src .ws-lab{margin:0 0 0 4px}
+.wsk{position:relative}
+.wsh:not(.nar) .wsk.n,.wsh.nar .wsk.w{display:none}
+.wsk>svg{position:absolute;left:0;top:0;overflow:visible}
+.wsk path{fill:none;stroke:#cdd5e3;stroke-dasharray:1;stroke-dashoffset:0;opacity:.9;transition:stroke-dashoffset .75s var(--ws-out),opacity .3s ease}
+.wsk path.rv{stroke:#ffbe6b}.wsk path.no{stroke:#ff7a70}
+.wsk path:not(.on){stroke-dashoffset:1}
+.wsk-bar{fill:var(--accent)}
+.wsk-l{position:absolute;left:0;top:0;height:100%;margin:0;padding:0;list-style:none}
+.wsk-l li{position:absolute;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:10px;height:32px;padding:0 10px 0 12px;border-radius:12px;
+  font-size:14px;line-height:20px;color:var(--heading);pointer-events:auto;cursor:default;transition:opacity .45s var(--ws-out),translate .6s var(--ws-out),background-color .25s ease}
+.wsk-l span{position:relative;white-space:nowrap;padding-left:14px}
+.wsk-l span::before{content:"";position:absolute;left:0;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#b4bccb}
+.wsk-l .rv span::before{background:#ff9500}.wsk-l .no span::before{background:#ff3b30}
+.wsk-l em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums}
+.wsk-l li:not(.on){opacity:0;translate:10px 0}
+.wsk-tile{position:absolute;top:50%;translate:0 -50%;display:flex;align-items:center;gap:10px;font-size:13px;line-height:18px}
+.wsk-tile .ws-av{background:#fff;box-shadow:var(--ws-sh),0 0 0 1px rgb(10 42 102/.04);width:40px;height:40px;border-radius:12px;color:var(--accent)}
+.wsk-tile span{display:grid}
+.wsk-tile b{font-weight:500;color:var(--heading)}
+.wsk-tile code{font:inherit;background:none;padding:0}
+.wsk-tile small{font-size:12px;line-height:16px;color:var(--subtle)}
+/* hover or tap a source: its ribbon stays, the others step back */
+.wsk.hot path:not(.hot){opacity:.25}
+.wsk.hot .wsk-l li:not(.hot){opacity:.45}
+.wsk-l li.hot{background:#fff;box-shadow:0 0 0 1px rgb(10 42 102/.05)}
+/* the score */
+.wsh-res{gap:14px;padding:16px 18px}
+.wsh-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wsh-n{display:flex;align-items:center;gap:10px}
+.wsh-n b{min-width:2ch;font-size:44px;line-height:44px;font-weight:500;letter-spacing:-.03em;color:var(--heading);font-variant-numeric:tabular-nums}
+.wsh-n span{display:grid;font-size:14px;line-height:18px;color:var(--heading)}
+.wsh-n small{font-size:12px;line-height:16px;color:var(--subtle)}
+.wsh-re{position:absolute;right:0;bottom:-40px;display:inline-flex;align-items:center;gap:6px;padding:6px 14px 6px 10px;border:0;border-radius:16px;background:rgb(255 255 255/.8);
+  box-shadow:0 0 0 1px rgb(10 42 102/.06);font-size:13px;line-height:20px;font-weight:500;color:var(--subtle);opacity:0;pointer-events:none;transition:opacity .4s ease,scale .15s ease-out,color .2s ease}
+.wsh-re svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.wsh-re:active{scale:.97}
+@media (hover:hover){.wsh-re:hover{color:var(--heading)}}
+.wsh.end .wsh-re{opacity:1;pointer-events:auto}
+.wsh-wrap{padding-bottom:44px}
+@media (pointer:coarse){.wsh-re{padding:12px 18px 12px 14px;border-radius:22px;bottom:-52px}.wsh-wrap{padding-bottom:56px}}
+@media (max-width:999px){.wsh-wrap{margin-top:8px}}
+@media (prefers-reduced-motion:reduce){.wsh *,.ws-try *{transition:none!important}}
+
+/* ── 1 how it works: the four pictures and "What you get back" under each line ── */
+.st-step>div:not(.st-pic)>p.ws-back{margin-top:12px;font-size:13px;line-height:18px;font-weight:500;color:var(--heading)}
+.ws-meta{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:6px 12px 0 44px;padding:0}
+.ws-meta li{padding:4px 10px;border-radius:11px;background:rgb(10 42 102/.05);font-size:13px;line-height:18px;color:var(--heading)}
+.ws-note{margin:0;max-width:66ch;font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+.st-pic :is(.hw-prov,.hw-send,.hw-score,.hw-rule){position:relative;display:grid;gap:10px;width:100%;padding:0 22px;min-width:0;justify-items:stretch}
+.hw-prov>span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--ws-soft)}
+.hw-prov b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading)}
+.hw-prov small{grid-column:1;font-size:12px;line-height:16px;color:var(--subtle)}
+.hw-sw{grid-column:2;grid-row:1/3;position:relative;width:36px;height:22px;border-radius:11px;background:#e3e6ec;transition:background-color .3s ease .5s}
+.hw-sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(16 24 40/.25);transition:translate .35s var(--ws-ease) .5s}
+.hw-prov .on .hw-sw{background:var(--accent)}.hw-prov .on .hw-sw::after{translate:14px 0}
+.iv-js .st-pic:not(.go) .hw-prov .on .hw-sw{background:#e3e6ec;transition:none}
+.iv-js .st-pic:not(.go) .hw-prov .on .hw-sw::after{translate:0 0;transition:none}
+.hw-send{justify-items:center!important}
+.hw-req{display:grid;gap:6px;width:100%;padding:14px 16px;border-radius:16px;background:var(--ws-soft);font-size:12px;line-height:16px}
+.hw-req>span{display:flex;justify-content:space-between;gap:14px}
+.hw-req i{font-style:normal;color:var(--subtle)}.hw-req b{font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+.hw-go{position:relative;width:6px;height:18px}
+.hw-go::after{content:"";position:absolute;left:0;top:0;width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:0}
+.st-pic.go .hw-go::after{animation:wsGo .7s var(--ws-ease) .15s both}
+@keyframes wsGo{0%{translate:0 -4px;opacity:0}25%{opacity:1}75%{opacity:1}100%{translate:0 14px;opacity:0}}
+.hw-send .ws-pill{transition:opacity .45s var(--ws-out) .7s,translate .6s var(--ws-ease) .7s}
+.iv-js .st-pic:not(.go) .hw-send .ws-pill{opacity:0;translate:0 -6px;transition:none}
+.hw-score{justify-items:center!important;gap:14px!important}
+.hw-n{display:flex;align-items:baseline;gap:8px}
+.hw-n b{font-size:56px;line-height:56px;font-weight:500;letter-spacing:-.03em;color:var(--heading);font-variant-numeric:tabular-nums}
+.hw-n small{font-size:14px;line-height:20px;color:var(--subtle)}
+.hw-score .ws-strip{width:100%}
+.iv-js .st-pic:not(.go) .hw-score .ws-strip b{translate:0 0;transition:none}
+.hw-score .ws-pill{transition:opacity .4s ease .5s}
+.iv-js .st-pic:not(.go) .hw-score .ws-pill{opacity:0;transition:none}
+.hw-rule{justify-items:center!important;gap:0!important}
+.hw-hit{display:flex;gap:10px;padding:8px 14px;border-radius:12px;background:var(--ws-soft);font-size:13px;line-height:18px}
+.hw-hit code{color:var(--subtle)}.hw-hit b{font-weight:500;color:#c4281c}
+.hw-ln{width:1px;height:20px;background:var(--ws-ln)}
+.hw-rl{display:flex;align-items:center;gap:10px;max-width:100%;padding:10px 12px 10px 14px;border-radius:16px;background:#fff;box-shadow:var(--ws-sh),0 0 0 1px rgb(10 42 102/.04);
+  transition:opacity .45s var(--ws-out) .45s,translate .6s var(--ws-ease) .45s}
+.hw-rl .i{flex:none;width:18px;height:18px;color:#5b6475}
+.hw-rl b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading)}
+.iv-js .st-pic:not(.go) .hw-rl{opacity:0;translate:0 -8px;transition:none}
+@container (max-width:300px){.hw-rl{flex-wrap:wrap;justify-content:center}}
+
+/* ── 2 try it: the controls, the result, what your team sees ── */
+.ws-try{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(20px,3vw,40px) clamp(24px,4vw,56px);align-items:start}
+.ws-ctl{display:grid;gap:10px;justify-items:start;min-width:0}
+.ws-l{margin:10px 0 0;font-size:13px;line-height:18px;font-weight:500;color:var(--heading)}
+.ws-seg{display:inline-flex;padding:4px;border-radius:22px;background:var(--ws-soft);--pill-bg:#fff;--pill-sh:0 1px 2px rgb(10 42 102/.1),0 0 0 1px rgb(10 42 102/.05)}
+.ws-seg button{padding:8px 16px;border:0;border-radius:18px;background:none;font-size:14px;line-height:20px;font-weight:500;color:var(--subtle);transition:color .3s ease}
+.ws-seg [aria-checked=true]{color:var(--heading)}
+.ws-nets{display:flex;flex-wrap:wrap;gap:6px;--pill-bg:var(--accent-soft);--pill-sh:none}
+.ws-nets button{padding:7px 14px;border:0;border-radius:17px;background:none;box-shadow:inset 0 0 0 1px var(--ws-ln);font-size:14px;line-height:20px;color:var(--heading);transition:color .3s ease,box-shadow .3s ease}
+.ws-nets [aria-checked=true]{color:#07479e;box-shadow:inset 0 0 0 1px transparent}
+@media (hover:hover){.ws-nets button:not([aria-checked=true]):hover{background:#fafbfc}.ws-seg button:hover{color:var(--heading)}}
+@media (pointer:coarse){.ws-nets button,.ws-seg button{min-height:44px}}
+.ws-go{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:6px 6px 6px 16px;border-radius:26px;background:#fff;box-shadow:0 0 0 1px var(--field-line,#e5e5ea)}
+.ws-go code{font:inherit;font-size:15px;line-height:22px;background:none;padding:0;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-go .ln-btn{min-height:40px}
+.ws-go .ln-btn:active{scale:.97}
+.ws-hint{margin:0;font-size:13px;line-height:18px;color:var(--subtle);text-wrap:pretty}
+.ws-out{position:relative;display:grid;padding:clamp(16px,3vw,36px);border-radius:28px;background:var(--ws-soft);min-width:0}
+.ws-out>.ws-card{grid-area:1/1;width:100%;max-width:420px;justify-self:center;align-self:start}
+.ws-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;font-size:13px;line-height:18px}
+.ws-foot>span:first-child{display:grid}
+.ws-foot b{font-weight:500;color:var(--heading)}
+.ws-foot small{font-size:12px;line-height:16px;color:var(--subtle)}
+.ws-pdf{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--accent)}
+.ws-pdf .i{width:16px;height:16px}
+.ws-side{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:12px clamp(24px,4vw,56px);margin-top:clamp(12px,2vw,24px)}
+.ws-side h3{margin:0;font-size:17px;line-height:24px;font-weight:500;color:var(--heading)}
+.ws-side h3:nth-of-type(2){grid-column:2;grid-row:1}
+.ws-sees{list-style:none;margin:0;padding:0;display:grid;gap:14px;align-content:start}
+.ws-sees li{display:flex;align-items:start;gap:14px;font-size:15px;line-height:22px;color:var(--subtle)}
+.ws-sees .i{flex:none;width:20px;height:20px;margin-block:1px;color:var(--heading)}
+.ws-sees b{display:block;font-weight:500;color:var(--heading)}
+.ws-map{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-self:start}
+.ws-map li{display:grid;gap:2px;padding:10px 12px;border-radius:14px;background:var(--ws-soft);font-size:13px;line-height:18px;color:var(--subtle);transition:background-color .35s ease,box-shadow .35s ease}
+.ws-map b{font-size:12px;line-height:16px;font-weight:500;letter-spacing:.02em;color:var(--heading)}
+.ws-map li::before{content:"";width:100%;height:4px;margin-bottom:6px;border-radius:2px;background:#e3e6ec}
+.ws-map .ok::before{background:#34c759}.ws-map .rv::before{background:#ff9500}.ws-map .hi::before{background:#ff6b5e}.ws-map .no::before{background:#c4281c}
+.ws-map li.cur{background:#fff;box-shadow:var(--ws-sh),0 0 0 1px rgb(10 42 102/.04)}
+@media (max-width:899px){.ws-try,.ws-side{grid-template-columns:minmax(0,1fr)}.ws-side h3:nth-of-type(2){grid-column:auto;grid-row:auto;margin-top:16px}}
+@media (max-width:560px){.ws-map{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ── academy header row ── */
+.ws-ac-top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+
+/* ── round 2: states ── */
+.hw-cn{grid-column:2;grid-row:1/3;font-style:normal;padding:5px 12px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--ws-ln);font-size:13px;line-height:18px;font-weight:500;color:var(--heading)}
+.ws-seg button:active,.ws-nets button:active{scale:.97}
+.ws-seg button,.ws-nets button{transition:color .3s ease,box-shadow .3s ease,background-color .2s ease,scale .15s ease-out}
+.ws-go{transition:box-shadow .3s ease}
+.ws-go:has(.ln-btn:hover){box-shadow:0 0 0 1px var(--accent-line,#c9d8ff)}
+.ws-drv li{transition:background-color .2s ease}
+.ws-drv li:first-child{border-radius:12px 12px 0 0}.ws-drv li:last-child{border-radius:0 0 12px 12px}.ws-drv li:only-child{border-radius:12px}
+@media (hover:hover){.ws-drv li:hover{background:#fafbfc}.ws-map li:hover{background:#fff;box-shadow:0 0 0 1px rgb(10 42 102/.05)}}
+.ws-sees li{padding:10px 12px;margin:-10px -12px;border-radius:16px;cursor:default;transition:background-color .25s ease}
+.ws-sees li.on{background:var(--ws-soft)}
+.ws-res [data-f]{border-radius:12px;transition:box-shadow .35s ease,background-color .35s ease}
+.ws-res [data-f].hl{background:var(--accent-soft);box-shadow:0 0 0 6px var(--accent-soft)}
+.ws-res .ws-drv.hl{box-shadow:inset 0 0 0 1px transparent,0 0 0 6px var(--accent-soft)}
+
+/* ── round 3 (18 Dec) ── */
+/* hero: the wallet and its bar appear once the address is valid, not before; the dot field steps back behind the trace so labels read clean */
+.wsk-tile,.wsk-bar{transition:opacity .4s var(--ws-out)}
+.wsh.run:not(.a2) .wsk-tile,.wsh.run:not(.a2) .wsk-bar{opacity:0}
+.wsk path{cursor:default}
+/* demo: what the team sees sits under the controls (no empty column), the severity scale runs full width under both */
+@media (min-width:900px){
+  .ws-try{grid-template-rows:auto auto 1fr}
+  .ws-side{display:contents}
+  .ws-ctl{grid-column:1;grid-row:1}
+  .ws-out{grid-column:2;grid-row:1/4}
+  .ws-side h3:first-of-type{grid-column:1;grid-row:2;margin-top:clamp(12px,2vw,24px)}
+  .ws-sees{grid-column:1;grid-row:3}
+  .ws-side h3:nth-of-type(2){grid-column:1/-1;grid-row:4;margin-top:clamp(12px,2vw,24px)}
+  .ws-map{grid-column:1/-1;grid-row:5}
+}
+/* phones: the scale is five rows, name left and range right, never an orphan tile */
+@media (max-width:599px){
+  .ws-map{grid-template-columns:minmax(0,1fr)}
+  .ws-map li{grid-template-columns:4px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 14px}
+  .ws-map li::before{width:4px;height:18px;margin:0}
+}
+
+/* ── round 4 (18 Dec): the try-it result. One card; each network is its own sample wallet; only what changed moves ── */
+.ws-ctl .ws-l:first-child{margin-top:0}
+.ws-ctl .ws-hint{max-width:46ch;min-height:2lh}
+.ws-evm{display:grid;grid-template-rows:0fr;opacity:0;min-height:0!important;margin-top:-10px!important;transition:grid-template-rows .35s var(--ws-out),opacity .3s ease,margin .35s var(--ws-out)}
+.ws-evm.on{grid-template-rows:1fr;opacity:1;margin-top:0!important}
+.ws-go code{transition:opacity .16s ease,translate .16s ease}
+.ws-go code.swap{opacity:0;translate:0 3px}
+.ws-go .ln-btn{transition:scale .15s ease-out,background-color .2s ease}
+.ws-go .ln-btn.press{scale:.97}
+.ws-out{gap:12px}
+.ws-smp{grid-area:2/1;justify-self:center;margin:0;font-size:12px;line-height:16px;color:var(--subtle)}
+.ws-card .ws-av--w{background:var(--accent-soft);color:var(--accent)}
+.ws-card[data-m=od] .ws-tx,.ws-card[data-m=tx] .ws-od{display:none}
+.ws-card[data-m=od] .ws-av--t,.ws-card[data-m=tx] .ws-av--w{display:none}
+.ws-card .ws-tt>span code{color:var(--heading)}
+.wst-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ws-res .wsh-n b{font-size:40px;line-height:40px}
+.ws-out>.ws-card>*{transition:opacity .25s ease}
+.ws-out.busy>.ws-card>:not(.ws-card-h){opacity:.45}
+.wst-src{display:grid;gap:8px}
+.wst-bar{display:flex;gap:2px;height:8px}
+.wst-bar i{flex:var(--s) 1 0;min-width:0;border-radius:4px;background:var(--c);transition:flex-grow .6s var(--ws-ease)}
+.wst-bar i[style*="--s:0"]{margin-left:-2px}
+:is(.wst-bar i,.wst-rows li){--c:#c3cbd9}
+:is(.wst-bar i,.wst-rows li).c2{--c:#d3d9e3}:is(.wst-bar i,.wst-rows li).c3{--c:#e2e6ed}
+:is(.wst-bar i,.wst-rows li).rv{--c:#ffbe6b}:is(.wst-bar i,.wst-rows li).no{--c:#ff7a70}
+.wst-rows{list-style:none;margin:0;padding:0;display:grid;transition:opacity .16s ease,translate .16s ease}
+.wst-rows.swap{opacity:0;translate:0 3px}
+.wst-rows li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;font-size:13px;line-height:18px;color:var(--heading)}
+.wst-rows li+li{border-top:1px solid var(--ws-ln)}
+.wst-rows span{position:relative;padding-left:16px}
+.wst-rows span::before{content:"";position:absolute;left:0;top:calc(50% - 4px);width:8px;height:8px;border-radius:2px;background:var(--c)}
+.wst-rows em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums}
+.ws-card>.ws-foot,.wst-rule{padding-top:12px;border-top:1px solid var(--ws-ln)}
+.wst-rule{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;line-height:18px;transition:opacity .16s ease,translate .16s ease}
+.wst-rule.swap{opacity:0;translate:0 3px}
+.wst-rule>span:first-child{display:grid;min-width:0}
+.wst-rule b{font-weight:500;color:var(--heading)}
+.wst-rule small{font-size:12px;line-height:16px;color:var(--subtle)}
+.ws-res [data-f]{border-radius:12px;transition:box-shadow .3s ease,background-color .3s ease}
+
+/* ── round 4 hero polish (18 Dec): three cards on one rhythm (form, trace, score), one field like the try-it, flags on hairlines ── */
+.ws-form{gap:12px;padding:16px}
+.ws-form-r{grid-template-columns:auto minmax(0,1fr) auto;gap:0;padding:4px;border-radius:26px;background:#fff;box-shadow:0 0 0 1px var(--field-line,#e5e5ea);transition:box-shadow .35s ease}
+.ws-f{box-shadow:none;padding:3px 14px;border-radius:0;align-content:center}
+.ws-f-ch{position:relative;padding-left:16px}
+.ws-f-ch::after{content:"";position:absolute;right:0;top:8px;bottom:8px;width:1px;background:var(--ws-ln)}
+.ws-f code.n,.wsh.nar .ws-f code.w{display:none}
+.wsh.nar .ws-f code.n{display:block}
+.wsh.nar .ws-form-r{grid-template-columns:auto minmax(0,1fr) auto}.wsh.nar .ws-f-ch{grid-column:auto}
+.wsh.nar .ws-f{padding-inline:12px}
+.ws-btn{align-self:stretch;display:grid;place-items:center;padding:0 20px;border-radius:20px}
+.wsh.a1:not(.a2) .ws-f-ad{box-shadow:none}
+.wsh.a1:not(.a2) .ws-form-r{box-shadow:0 0 0 1px rgb(37 103 255/.5),var(--ws-glow)}
+.wsh-src{padding:14px 16px 16px 4px;border-radius:22px;background:#fff;box-shadow:var(--ws-sh),0 0 0 1px rgb(10 42 102/.04);gap:12px}
+.wsh-src .ws-lab{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 0 12px}
+.wsh-src .ws-lab span{font-size:12px;line-height:16px;font-weight:400;color:var(--subtle)}
+.wsh.nar .wsh-src .ws-lab span{display:none}
+.wsk-tile .ws-av{background:var(--accent-soft);box-shadow:none;color:var(--accent)}
+.wsk-tile .ws-av .i{width:20px;height:20px}
+.ws-flags{gap:0;padding-top:12px;border-top:1px solid var(--ws-ln)}
+.ws-flags li{padding:0 12px;border-radius:0;background:none}
+.ws-flags li:first-child{padding-left:0}
+.ws-flags li+li{border-left:1px solid var(--ws-ln)}
+.wsh-res{padding:16px 18px 16px}
+/* the label arrives, then its ribbon pours into the wallet (source → wallet), then the score answers (ws.js lags it 380 ms) */
+.wsk path{transition:stroke-dashoffset .8s var(--ws-ease) .08s,opacity .3s ease}
+.wsk path:not(.on){transition:stroke-dashoffset .3s ease,opacity .3s ease}
+.wsk-l li{transition:opacity .4s var(--ws-out),translate .5s var(--ws-out),background-color .25s ease}
+.wsk-l li:not(.on){translate:-8px 0}
+.ws-evm>span{overflow:hidden;min-height:0}
+.wsk-tile b{white-space:nowrap}
+.ws-res{min-height:0}
+/* both footers share one cell, so the card keeps its height when the mode changes; the other one crossfades */
+.wst-foot{display:grid;padding-top:12px;border-top:1px solid var(--ws-ln)}
+.wst-foot>*{grid-area:1/1;padding-top:0!important;border-top:0!important;transition:opacity .3s ease,visibility .3s}
+.ws-card[data-m=od] .wst-foot>.ws-tx,.ws-card[data-m=tx] .wst-foot>.ws-od{display:flex!important;opacity:0;visibility:hidden}
+.ws-res .ws-tt>span{white-space:nowrap}
+.wst-rows span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* narrow stage: labels one step smaller so name and share stay clear of the ribbons; the wallet tile a step smaller too */
+.wsh.nar .wsk-l li{font-size:13px;padding-right:6px;gap:6px}
+.wsh.nar .wsk-tile .ws-av{width:34px;height:34px;border-radius:10px}
+.wsh.nar .wsk-tile .ws-av .i{width:18px;height:18px}
