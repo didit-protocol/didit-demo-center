@@ -220,13 +220,15 @@ test("wave 2 runs knip and unit tests concurrently, propagates failures and enfo
     case "$1" in
       check:unused-files)
         touch "$WAVE_TMP/knip.started"
-        for _ in $(seq 1 40); do [ -f "$WAVE_TMP/test.started" ] && break; sleep 0.05; done
+        i=0
+        while [ "$i" -lt 40 ]; do [ -f "$WAVE_TMP/test.started" ] && break; sleep 0.05; i=$((i + 1)); done
         [ -f "$WAVE_TMP/test.started" ] || { echo "test never overlapped"; exit 9; }
         echo "knip ok"
         ;;
       test)
         touch "$WAVE_TMP/test.started"
-        for _ in $(seq 1 40); do [ -f "$WAVE_TMP/knip.started" ] && break; sleep 0.05; done
+        i=0
+        while [ "$i" -lt 40 ]; do [ -f "$WAVE_TMP/knip.started" ] && break; sleep 0.05; i=$((i + 1)); done
         [ -f "$WAVE_TMP/knip.started" ] || { echo "knip never overlapped"; exit 9; }
         echo "tests ok"
         ;;
@@ -235,6 +237,7 @@ test("wave 2 runs knip and unit tests concurrently, propagates failures and enfo
     `,
   );
   assert.equal(overlap.code, 0, overlap.out);
+  assert.deepEqual(overlap.timeoutCalls, ["300 pnpm test"]);
   assert.match(overlap.out, /knip ok/);
   assert.match(overlap.out, /tests ok/);
 
@@ -249,6 +252,7 @@ test("wave 2 runs knip and unit tests concurrently, propagates failures and enfo
     `,
   );
   assert.equal(knipFail.code, 1);
+  assert.deepEqual(knipFail.timeoutCalls, ["300 pnpm test"]);
   assert.match(knipFail.out, /::error::Check unused files failed \(exit 1\)/);
   assert.match(knipFail.out, /unused file found/);
   assert.match(knipFail.out, /tests passed/);
@@ -264,22 +268,25 @@ test("wave 2 runs knip and unit tests concurrently, propagates failures and enfo
     `,
   );
   assert.equal(testFail.code, 4);
+  assert.deepEqual(testFail.timeoutCalls, ["300 pnpm test"]);
   assert.match(testFail.out, /::error::Run unit tests failed \(exit 4\)/);
   assert.match(testFail.out, /knip clean/);
   assert.match(testFail.out, /test assertion failed/);
 
-  // Shorten only the timeout duration from 300 to 0.2s to prove GNU timeout still kills a hung test run with exit 124.
+  // Keep the verbatim `timeout 300 pnpm test` command and enforce a 150ms deadline in the Node shim to prove exit 124 propagates.
   const timedOut = runWaveWithStub(
     t,
-    wave2.replace("timeout 300 pnpm test", "timeout 0.2 pnpm test"),
+    wave2,
     `
     case "$1" in
       check:unused-files) echo "knip clean"; exit 0 ;;
       test) echo "hanging test"; sleep 5 ;;
     esac
     `,
+    { timeoutOverrideMs: 150 },
   );
   assert.equal(timedOut.code, 124);
+  assert.deepEqual(timedOut.timeoutCalls, ["300 pnpm test"]);
   assert.match(timedOut.out, /::error::Run unit tests failed \(exit 124\)/);
   assert.match(timedOut.out, /hanging test/);
 });
