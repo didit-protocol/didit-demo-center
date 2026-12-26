@@ -267,6 +267,7 @@ function createFakeBrowser(t, { phone = false, hidden = false } = {}) {
   t.after(() => {
     for (const handle of activeIntervals) globalThis.clearInterval(handle);
     activeIntervals.clear();
+    t.mock.timers.reset();
     globalThis.window = originalWindow;
     globalThis.document = originalDocument;
     globalThis.requestAnimationFrame = originalRaf;
@@ -523,6 +524,48 @@ test("reactivating while the document is hidden waits until visibility is restor
   assert.equal(
     textOf(findElements(mounted.tree(), (el) => el.type === "time")[0]),
     "2 min",
+  );
+
+  // Folding while hidden and then restoring visibility keeps zero intervals.
+  mounted.act(() => env.setHidden(true));
+  assert.equal(env.activeCount, 0);
+  const foldButton = findElements(
+    mounted.tree(),
+    (el) => el.type === "button" && el.props?.["aria-label"] === "Fold the feed",
+  )[0];
+
+  mounted.act(() => foldButton.props.onClick());
+  mounted.act(() => env.setHidden(false));
+  assert.equal(env.activeCount, 0);
+  env.resetTicks();
+  env.advance(60_000);
+  assert.equal(env.ticks, 0);
+
+  mounted.unmount();
+  assert.equal(env.activeCount, 0);
+});
+
+test("shrinking to phone folds and stops the clock; widening back refreshes immediately", (t) => {
+  const env = createFakeBrowser(t);
+  const { fakeReact, render } = createHooksReact();
+  const { LiveFeed } = loadLiveFeedModule(fakeReact);
+
+  const event = sampleEvent(Date.now());
+  const mounted = render(LiveFeed, baseProps([event]));
+
+  assert.equal(env.activeCount, 1);
+
+  mounted.act(() => env.setPhone(true));
+  assert.equal(env.activeCount, 0);
+  env.resetTicks();
+  env.advance(3 * 60_000);
+  assert.equal(env.ticks, 0);
+
+  mounted.act(() => env.setPhone(false));
+  assert.equal(env.activeCount, 1);
+  assert.equal(
+    textOf(findElements(mounted.tree(), (el) => el.type === "time")[0]),
+    "3 min",
   );
 
   mounted.unmount();
