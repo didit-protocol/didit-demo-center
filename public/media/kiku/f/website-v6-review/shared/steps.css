@@ -1,0 +1,46 @@
+/* How it works: the four step panels, one standard on every product and solution page (Francesc, 17 Dec 2026).
+   From the ID verification and Face search pages, set by component math: card radius 22, padding 6, picture radius 16 (22 − 6).
+   Markup: <ol class="st-steps" data-steps><li class="st-step" data-rv style="--i:0"><div class="st-pic" data-pic="…" aria-hidden="true">…</div>
+           <div><h3>Title</h3><p>Line</p></div></li> × 4</ol>
+   Model: Reusable identity's panels (Francesc). Number 1–4 before the title (<h3><span class="st-n">1</span>Title</h3>), text indented to the title.
+   Stage: white, fixed 232 px tall, container units (cqw); first child <i class="ix-cloud" style="--h:…"></i> = the site's smoke in the step's own hue,
+   hidden at rest, faded in on card hover or focus (255, 215, 160, 290 on Reusable identity).
+   Pictures: steps.js adds .go when a card comes on screen (once), and again on hover or tap; style each
+   picture's motion from .st-pic.go; .done is added after --st-done (default 2.4 s). Reduced motion: .go.done at once.
+   Extra panels after the four (e.g. a session / API switch) sit below the list, outside it. */
+.st-steps{--st-out:cubic-bezier(.23,1,.32,1);list-style:none;margin:clamp(32px,4vw,48px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+@media (max-width:1099px){.st-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.st-steps{grid-template-columns:minmax(0,1fr)}}
+.st-step{min-width:0;display:grid;grid-template-rows:auto 1fr;gap:16px;padding:6px 6px 20px;border-radius:22px;background:#fff;
+  box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -36px rgb(16 24 40/.2);transition:translate .4s var(--st-out),box-shadow .4s var(--st-out)}
+@media (hover:hover) and (pointer:fine){.st-step:hover{translate:0 -2px;box-shadow:0 0 0 1px rgb(16 24 40/.06),0 28px 56px -32px rgb(16 24 40/.28)}}
+.st-step h3{display:flex;align-items:flex-start;gap:10px;margin:0 12px;font-size:16px;line-height:22px;font-weight:500;letter-spacing:-.01em;color:var(--heading);text-wrap:balance}
+.st-n{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgb(10 42 102/.06);font-size:12px;line-height:1;font-variant-numeric:tabular-nums;color:var(--heading)}
+.st-step>div:not(.st-pic)>p{margin:6px 12px 0 44px;font-size:14px;line-height:20px;color:var(--subtle);text-wrap:pretty}
+.st-step p code{padding:.1em .35em;border-radius:6px;background:rgb(10 42 102/.05);color:var(--heading);font-size:.94em}
+.st-pic{position:relative;isolation:isolate;height:232px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px rgb(16 24 40/.04);overflow:hidden;container-type:inline-size;display:grid;place-items:center}
+/* The hover colour: the site's colour cloud (recipe of .ix-cloud in industries-next/ind.css), carried here so it shows on EVERY page
+   with step panels, whether or not that page loads ind.css (Francesc, 18 Dec: "standardise the colour on hover everywhere").
+   Two blurred oklch washes in the step's hue (--h), drifting on their own slow paths; paused at rest, drifting while shown. */
+.st-pic>.ix-cloud{--c1:oklch(.88 .09 var(--h,255)/.72);--c2:oklch(.92 .07 calc(var(--h,255) + 30)/.62);--c3:oklch(.9 .08 calc(var(--h,255) - 26)/.5);
+  position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:clip;pointer-events:none;opacity:0;transition:opacity .7s cubic-bezier(.22,1,.36,1)}
+.st-pic>.ix-cloud::before,.st-pic>.ix-cloud::after{content:"";position:absolute;inset:-40%;pointer-events:none}
+.st-pic>.ix-cloud::before{filter:blur(22px);
+  background:radial-gradient(34% 42% at 70% 34%,var(--c1),color-mix(in oklch,var(--c1) 45%,transparent) 38%,transparent 72%),
+             radial-gradient(26% 22% at 52% 58%,var(--c3),transparent 70%),
+             radial-gradient(30% 38% at 30% 72%,var(--c2),color-mix(in oklch,var(--c2) 40%,transparent) 40%,transparent 74%);
+  animation:st-cloud-a 19s cubic-bezier(.45,.05,.55,.95) infinite alternate paused}
+.st-pic>.ix-cloud::after{filter:blur(30px);opacity:.85;
+  background:radial-gradient(28% 34% at 40% 30%,var(--c2),transparent 70%),
+             radial-gradient(36% 26% at 74% 70%,var(--c1),color-mix(in oklch,var(--c1) 35%,transparent) 42%,transparent 76%);
+  animation:st-cloud-c 27s cubic-bezier(.45,.05,.55,.95) infinite alternate paused}
+@keyframes st-cloud-a{0%{transform:translate(0,0) rotate(0deg) scale(1)}30%{transform:translate(-8%,5%) rotate(11deg) scale(1.07)}65%{transform:translate(4%,9%) rotate(4deg) scale(.97)}100%{transform:translate(8%,-6%) rotate(-9deg) scale(1.04)}}
+@keyframes st-cloud-c{0%{transform:translate(0,0) rotate(0deg) scale(1.02)}35%{transform:translate(9%,-6%) rotate(-12deg) scale(.95)}70%{transform:translate(-5%,-9%) rotate(-4deg) scale(1.08)}100%{transform:translate(-9%,6%) rotate(8deg) scale(1)}}
+.st-step:focus-within .st-pic>.ix-cloud{opacity:1}
+.st-step:focus-within .st-pic>.ix-cloud::before,.st-step:focus-within .st-pic>.ix-cloud::after{animation-play-state:running}
+@media (hover:hover) and (pointer:fine){.st-step:hover .st-pic>.ix-cloud{opacity:1}
+  .st-step:hover .st-pic>.ix-cloud::before,.st-step:hover .st-pic>.ix-cloud::after{animation-play-state:running}}
+@media (hover:none){.st-step:active .st-pic>.ix-cloud{opacity:1}}
+@media (prefers-reduced-motion:reduce){.st-pic>.ix-cloud::before,.st-pic>.ix-cloud::after{animation:none}}
+.st-pic p{margin:0}
+.ag-sec>.st-steps{margin-top:0}   /* .ag-sec already spaces its children: no doubled gap under the heading */
