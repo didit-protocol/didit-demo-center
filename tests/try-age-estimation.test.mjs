@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 await import("./helpers/register.mjs");
 
+const originalTrust = process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
+delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
 const originalAgeKey = process.env.DIDIT_AGE_API_KEY;
 const originalKey = process.env.API_KEY;
 const originalFetch = globalThis.fetch;
@@ -36,6 +38,8 @@ async function expectResponse(response, status, body) {
 
 test.after(() => {
   globalThis.fetch = originalFetch;
+  if (originalTrust === undefined) delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
+  else process.env.DIDIT_AGE_TRUST_CLOUDFRONT = originalTrust;
   if (originalAgeKey === undefined) delete process.env.DIDIT_AGE_API_KEY;
   else process.env.DIDIT_AGE_API_KEY = originalAgeKey;
   if (originalKey === undefined) delete process.env.API_KEY;
@@ -125,4 +129,38 @@ test("limits repeated requests from the same client", async () => {
     await expectResponse(await POST(request(undefined, { "x-forwarded-for": "9.9.9.9" })), 200, { age: 25 });
   }
   await expectResponse(await POST(request(undefined, { "x-forwarded-for": "9.9.9.9" })), 429, { code: "ERR_RATE_LIMITED" });
+});
+
+test("a trusted CloudFront viewer keeps one limit across ports and rotating proxies", async () => {
+  process.env.DIDIT_AGE_TRUST_CLOUDFRONT = "true";
+  process.env.DIDIT_AGE_API_KEY = "test-age-key";
+  let calls = 0;
+  upstream = async () => {
+    calls++;
+    return Response.json({ age_estimation: { status: "Approved", score: 99, age_estimation: 25 } });
+  };
+  const attempt = (viewer, i) => POST(request(undefined, {
+    "cloudfront-viewer-address": `${viewer}:${40000 + i}`,
+    "x-forwarded-for": `192.0.2.${i}, ${viewer}, 203.0.113.${i}, 10.0.0.1`,
+    "x-real-ip": `192.0.2.${i}`,
+  }));
+  for (let i = 1; i <= 10; i++) {
+    await expectResponse(await attempt("198.51.100.1", i), 200, { age: 25 });
+  }
+  await expectResponse(await attempt("198.51.100.1", 11), 429, { code: "ERR_RATE_LIMITED" });
+  await expectResponse(await attempt("198.51.100.2", 1), 200, { age: 25 });
+  assert.equal(calls, 11);
+});
+
+test("only trust a single viewer endpoint on configured origins", async () => {
+  const { clientAddress } = await import("../app/api/demo/age/client-address.ts");
+  const address = (value) => clientAddress(request(undefined, { "cloudfront-viewer-address": value }));
+  delete process.env.DIDIT_AGE_TRUST_CLOUDFRONT;
+  assert.equal(address("192.0.2.1:1234"), "8.8.8.8");
+  process.env.DIDIT_AGE_TRUST_CLOUDFRONT = "true";
+  assert.equal(address("[2001:db8::1]:443"), "2001:db8::1");
+  assert.equal(address("2001:db8::1:443"), "2001:db8::1");
+  for (const value of ["", "192.0.2.1", "10.0.0.1:443", "192.0.2.1:70000", "192.0.2.1:443, 192.0.2.2:443"]) {
+    assert.equal(address(value), "unknown");
+  }
 });
