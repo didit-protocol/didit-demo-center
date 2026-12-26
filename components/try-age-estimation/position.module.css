@@ -1,0 +1,42 @@
+.stage {
+  position: relative;
+  width: min(346px, 73vw, 39svh);
+  aspect-ratio: 560/735;
+  margin-bottom: clamp(22px, 3.8vh, 44px);
+}
+.stage canvas {
+  max-width: none;
+}
+.face {
+  position: absolute;
+  width: 75%;
+  aspect-ratio: 108.606/153.187;
+  left: 12.5%;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e4ecfc;
+  isolation: isolate;
+}
+.face video,
+.face canvas {
+  position: absolute;
+  width: 172%;
+  height: auto;
+  max-width: none;
+  left: 50%;
+  top: -17%;
+  transform: translateX(-50%);
+  object-fit: cover;
+}
+.face .camera {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1;
+  top: 0;
+  transform: translateX(-50%) scaleX(-1);
+}
+.face [hidden] {
+  display: none;
+}
