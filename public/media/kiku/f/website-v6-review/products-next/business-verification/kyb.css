@@ -1,0 +1,317 @@
+/* Business verification (KYB) product page (products-next/business-verification). Own rules only: the shared bits of the sample (kb-),
+   the hero (kh-), the tier cards (kt-), the step pictures (hw-), the returned parts (kg-). Shared sections keep their own files.
+   Round 2 (17 Dec): the console's own header, labels and status dots; hover shows the ownership chain; press states; one curve family. */
+.kyb{--out:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.65,0,.35,1);--pop:cubic-bezier(.32,.72,0,1);--ok:#1b7a3a;--ok-soft:#e7f7ec;--ok-dot:#34c759;--tint:rgb(10 42 102/.05);
+  --lit:rgb(37 103 255/.06);--glow:0 0 22px rgb(37 103 255/.16);--ring:0 0 0 1px rgb(16 24 40/.06);--row:48px;--gap:6px;--line:rgb(16 24 40/.16)}
+.kyb-hero .co-hgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+@media (max-width:999px){.kyb-hero .co-hgrid{grid-template-columns:minmax(0,1fr)}}
+.kyb-trustl{margin:14px 0 0;font-size:14px;line-height:20px;color:var(--muted,#6b7280)}
+.kyb-ac-top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px}
+.kyb-ac-top+.ac-grid{margin-top:0}
+.kyb #faq{background:rgb(245 245 247)}
+.kyb code{font:500 .86em/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+.kyb-note{max-width:76ch;margin:28px 0 0;font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+.kyb-note+.iv-links{margin-top:16px}
+@media (max-width:760px){.kyb .iv-facts{grid-template-columns:minmax(0,1fr)}}
+
+/* ═════ shared bits of the sample ═════ */
+/* a party's tile: initials for a person (no faces, as the console), the building for a company; the console's status dot on its corner */
+.kb-av{position:relative;flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#eef2fb;color:#2c4dae;font-size:12px;line-height:1;font-weight:500;font-style:normal;letter-spacing:.02em}
+.kb-av--co{background:#f1f2f5;color:#3c4257}
+.kb-av .i{width:18px;height:18px}
+.kb-sd{position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;background:#2567ff;box-shadow:0 0 0 2px #fff;transition:background-color .4s var(--out)}
+.kb-sd--rev{background:#ff9500}.kb-sd--ok{background:var(--ok-dot)}
+/* the session header, as the console draws it */
+.kb-head{display:flex;align-items:center;gap:12px}
+.kb-head p{margin:0;display:grid;min-width:0;flex:1}
+.kb-head b{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:15px;line-height:22px;font-weight:500;color:var(--heading);letter-spacing:-.005em}
+.kb-head p>span{font-size:12.5px;line-height:18px;color:var(--subtle);font-variant-numeric:tabular-nums}
+.kb-no{padding:0 6px;border-radius:6px;background:var(--tint);font-size:11.5px;line-height:18px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--subtle)}
+/* a small status with the console's dot */
+.kb-dot{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.kb-dot::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok-dot)}
+.kb-dot--off::before{background:#c7c7cc}
+/* the tick slot: grey while pending, drawn green when the check resolves */
+.kb-tk{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#eef0f4;transition:background-color .35s var(--out)}
+.kb-tk svg{width:12px;height:12px;fill:none;stroke:var(--ok);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .45s var(--out) .1s}
+.on>.kb-tk{background:var(--ok-soft)}.on>.kb-tk svg{stroke-dashoffset:0}
+/* two statuses in one place: one leaves as the other arrives (a short blur joins them) */
+.kb-ch{display:grid;flex:none;margin-left:auto}
+.kb-ch>*{grid-area:1/1;justify-self:end;transition:opacity .35s var(--out),scale .35s var(--out),filter .35s var(--out)}
+.kb-ch>:last-child{opacity:0;scale:.94;filter:blur(3px)}
+.ok>.kb-ch>:first-child{opacity:0;scale:.94;filter:blur(3px)}.ok>.kb-ch>:last-child{opacity:1;scale:1;filter:none}
+/* the ownership rows: a level-two row hangs from the company above it */
+.kb-tree{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap)}
+.kb-tree li{--x:-15px;--up:0;position:relative;display:flex;align-items:center;gap:10px;height:var(--row);min-width:0;isolation:isolate}
+.kb-tree li[data-lv="2"]{--x:15px;padding-left:30px}
+.kb-tree li[data-lv="1"]+li[data-lv="1"],.kb-tree li[data-lv="2"]+li[data-lv="2"]{--up:1}
+.kb-tree li::before{content:"";position:absolute;left:var(--x);bottom:50%;width:11px;height:calc(50% + 14px + var(--up) * (100% + var(--gap)));box-sizing:border-box;
+  border:solid var(--line);border-width:0 0 1.5px 1.5px;border-bottom-left-radius:8px;pointer-events:none;transition:border-color .25s ease}
+.kb-tree p{margin:0;display:grid;min-width:0}
+.kb-tree b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb-tree p span{font-size:12.5px;line-height:18px;color:var(--subtle);white-space:nowrap;font-variant-numeric:tabular-nums}
+.kb-tree em{font-style:normal}
+
+/* ═════ the hero ═════ */
+.kh-wrap{position:relative;min-width:0;width:100%;max-width:520px;margin-inline:auto;container-type:inline-size}
+.kh{display:grid;gap:12px;font-size:14px;line-height:20px}
+/* the search field: a pill by component math (icon and tick concentric in the round ends) */
+.kh-q{--py:10px;--px:16px;display:flex;align-items:center;gap:10px;margin:0;padding:var(--py) var(--px);border-radius:22px;background:#fff;box-shadow:var(--ring),0 12px 28px -18px rgb(16 24 40/.3);
+  font-size:15px;line-height:24px;color:var(--heading);opacity:0;translate:0 8px;scale:.98;transition:opacity .5s var(--out),translate .7s var(--out),scale .7s var(--out),box-shadow .5s var(--out)}
+.kh-q>.i{flex:none;width:20px;height:20px;margin-inline-start:calc(var(--py) - var(--px) + 2px);color:var(--subtle)}
+.kh-ty{flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.kh-ty::after{content:"";display:inline-block;width:1.5px;height:1.1em;margin-left:1px;vertical-align:-.18em;background:var(--accent);opacity:0}
+.kh.s-type .kh-ty::after{opacity:1}
+.kh-cc{flex:none;padding:0 7px;border-radius:7px;background:var(--tint);font-size:12px;line-height:20px;font-weight:500;color:var(--subtle);letter-spacing:.03em}
+.kh-q>.kb-tk{width:24px;height:24px;margin-inline-end:calc(var(--py) - var(--px))}
+.kh-q>.kb-tk svg{width:14px;height:14px}
+/* while the registry is asked, the field holds a soft glow (focus is a glow, never a ring) */
+.kh.s-type .kh-q,.kh.s-search .kh-q{box-shadow:0 0 0 1px rgb(37 103 255/.18),0 0 24px rgb(37 103 255/.22),0 12px 28px -18px rgb(16 24 40/.3)}
+.kh.s-search .kh-q>.kb-tk{animation:kh-wait 1.1s var(--io) 1}
+@keyframes kh-wait{50%{background:#dfe6f7}}
+.kh.s-found .kh-q>.kb-tk{background:var(--ok-soft)}.kh.s-found .kh-q>.kb-tk svg{stroke-dashoffset:0}
+/* the company: one card, one entrance; its record, the tier switch, the ownership */
+.kh-card{position:relative;padding:8px;border-radius:22px;background:#fff;box-shadow:var(--ring),0 24px 48px -26px rgb(16 24 40/.32);opacity:0;translate:0 14px;scale:.98;transform-origin:50% 0;
+  transition:opacity .5s var(--out),translate .9s var(--out),scale .9s var(--out)}
+.kh-card::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 1px rgb(52 199 89/.35),0 0 44px rgb(52 199 89/.22);opacity:0;pointer-events:none}
+.kh.s-yes .kh-card::after{animation:kh-okay 1.6s var(--out) 1}
+@keyframes kh-okay{30%{opacity:1}100%{opacity:0}}
+.kh-card .kb-head{padding:8px}
+.kh-st{display:grid;flex:none}.kh-st>*{grid-area:1/1;justify-self:end;transition:opacity .35s var(--out),scale .35s var(--out),filter .35s var(--out)}
+.kh-st>:last-child{opacity:0;scale:.94;filter:blur(3px)}
+/* the card grows with what it learns: it opens as a header, each field adds its own row, the switch and the people come in with the first tier */
+.kh-card dl{margin:0;padding:0 8px;display:grid;transition:padding .5s var(--out)}
+.kh-card dl:has(.on){padding:4px 8px 12px}
+.kh-card dl div{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:0fr;column-gap:16px;padding:0;transition:grid-template-rows .5s var(--out),padding .5s var(--out)}
+.kh-card dl div.on{grid-template-rows:1fr;padding:4px 0}
+.kh-card dt,.kh-card dd{min-height:0;overflow:hidden}
+.kh-card dt{color:var(--subtle);opacity:0;transition:opacity .4s var(--out)}
+.kh-card dl div.on dt{opacity:1}
+.kh-gr{display:grid;grid-template-rows:0fr;transition:grid-template-rows .6s var(--out)}
+.kh-gr>div{min-height:0;overflow:hidden;margin-inline:-8px;padding-inline:8px}
+.kh:not([data-tier="0"]) .kh-gr{grid-template-rows:1fr}
+.kh-seg{opacity:0;translate:0 -6px;filter:blur(3px);transition:opacity .45s var(--out) .1s,translate .6s var(--out) .1s,filter .45s var(--out) .1s}
+.kh:not([data-tier="0"]) .kh-seg{opacity:1;translate:none;filter:none}
+.kh-card dd{margin:0;color:var(--heading);text-align:right;text-wrap:balance;font-variant-numeric:tabular-nums;opacity:0;translate:-8px 0;filter:blur(3px);transition:opacity .45s var(--out),translate .6s var(--out),filter .45s var(--out)}
+.kh-card dl div.on dd{opacity:1;translate:none;filter:none}
+/* the tier switch: one thumb that glides (inner radius = 14 − 3) */
+.kh-seg{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;border-radius:14px;background:var(--tint);isolation:isolate}
+.kh-thumb{position:absolute;z-index:-1;left:3px;top:3px;bottom:3px;width:calc((100% - 6px) / 3);border-radius:11px;background:#fff;box-shadow:0 1px 2px rgb(16 24 40/.1),0 4px 10px -4px rgb(16 24 40/.18);
+  opacity:0;transform:translateX(calc(var(--n,0) * 100%));transition:transform .4s var(--pop),opacity .3s var(--out)}
+.kh-seg button{height:28px;padding:0;border:0;border-radius:11px;background:none;font:inherit;font-size:13px;line-height:18px;font-weight:500;color:var(--subtle);cursor:pointer;transition:color .2s ease,scale .15s var(--out)}
+.kh-seg button[aria-pressed="true"]{color:var(--heading)}
+.kh-seg button:active{scale:.97}
+.kh-seg button:focus-visible{outline:0;box-shadow:0 0 0 1px rgb(37 103 255/.4),0 0 10px .5px rgb(37 103 255/.35)}
+@media (hover:hover) and (pointer:fine){.kh-seg button:hover{color:var(--heading)}}
+@media (pointer:coarse){.kh-seg button{height:38px}}
+.kh[data-tier="1"] .kh-thumb{opacity:1}.kh[data-tier="2"] .kh-thumb{--n:1;opacity:1}.kh[data-tier="3"] .kh-thumb{--n:2;opacity:1}
+/* what the tier returned, in the console's words; the count changes in place */
+.kh-sum{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0;padding:14px 8px 0;opacity:0;transition:opacity .4s var(--out)}
+.kh-sum b{font-size:13px;line-height:18px;font-weight:500;color:var(--heading)}
+.kh-sum span{font-size:12.5px;line-height:18px;color:var(--subtle);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kh-sum span.swap{animation:kh-swap .45s var(--out)}
+@keyframes kh-swap{from{opacity:0;translate:0 4px;filter:blur(3px)}}
+.kh:not([data-tier="0"]) .kh-sum{opacity:1}
+.kh .kb-tree{padding:6px 8px 4px;gap:0}
+.kh .kb-tree li[data-lv="1"]::before{display:none}
+.kh .kb-tree li{height:0;pointer-events:none;opacity:0;translate:0 -6px;filter:blur(3px);transition:opacity .3s var(--out),translate .3s var(--out),filter .3s var(--out),height .35s var(--out),margin .35s var(--out)}
+.kh .kb-tree li::before{clip-path:inset(0 0 100% 0);transition:clip-path .5s var(--io) .1s,border-color .25s ease}
+.kh .kb-tree em{opacity:0;transition:opacity .4s var(--out)}
+.kh .kb-ch>*{opacity:0;scale:.94;filter:blur(3px)}
+.kh .sent>.kb-ch>:first-child{opacity:1;scale:1;filter:none}
+.kh .ok>.kb-ch>:first-child{opacity:0;scale:.94;filter:blur(3px)}.kh .ok>.kb-ch>:last-child{opacity:1;scale:1;filter:none}
+.kh .ok>.kb-av{animation:kb-pulse .9s var(--out) 1}
+@keyframes kb-pulse{0%{box-shadow:0 0 0 0 rgb(52 199 89/0)}35%{box-shadow:0 0 0 3px rgb(52 199 89/.16),0 0 16px rgb(52 199 89/.45)}100%{box-shadow:0 0 0 0 rgb(52 199 89/0)}}
+.kh:is([data-tier="1"],[data-tier="2"],[data-tier="3"]) li[data-t="1"],.kh:is([data-tier="2"],[data-tier="3"]) li[data-t="2"],.kh[data-tier="3"] li[data-t="3"]{height:var(--row);pointer-events:auto;opacity:1;translate:none;filter:none;transition-duration:.5s,.7s,.5s,.55s,.55s}
+.kh:is([data-tier="2"],[data-tier="3"]) li[data-t="2"],.kh[data-tier="3"] li[data-t="3"]{margin-top:var(--gap)}
+.kh[data-tier="3"] li[data-t="3"]::before{clip-path:inset(0)}
+.kh:is([data-tier="2"],[data-tier="3"]) em[data-t="2"]{opacity:1}
+.kh[data-tier="3"] li[data-k="sam"]{transition-delay:.18s}.kh[data-tier="3"] li[data-k="jo"]{transition-delay:.3s}
+.kh[data-tier="3"] li[data-k="jo"]::before{transition-delay:.25s,0s}
+/* touched: a row lifts on its own ground; a beneficial owner lights the chain it was resolved through */
+.kh .kb-tree li::after{content:"";position:absolute;z-index:-1;inset:-3px -8px;border-radius:14px;background:#f6f7f9;opacity:0;transition:opacity .2s ease}
+@media (hover:hover) and (pointer:fine){
+  .kh-wrap.done .kb-tree li:hover::after{opacity:1}
+  .kh-wrap.done .kb-tree li[data-lv="2"]:hover::before{border-color:var(--accent)}
+  .kh-wrap.done .kb-tree:has(li[data-k="jo"]:hover) li[data-k="sam"]::before{border-left-color:var(--accent)}
+  .kh-wrap.done .kb-tree:has(li[data-lv="2"]:hover) li[data-k="parent"]::after{opacity:1;background:var(--lit)}
+  .kh-wrap.done .kb-tree:has(li[data-lv="2"]:hover) li[data-k="parent"] .kb-av{color:#2c4dae;background:#e3eafc}
+}
+.kh .kb-av{transition:background-color .25s ease,color .25s ease}
+/* states (kyb.js sets them in order) */
+.kh.s-q .kh-q{opacity:1;translate:none;scale:1}
+.kh.s-card .kh-card{opacity:1;translate:none;scale:1}
+.kh.s-yes .kh-st>:first-child{opacity:0;scale:.94;filter:blur(3px)}.kh.s-yes .kh-st>:last-child{opacity:1;scale:1;filter:none}
+.kh.s-yes .kh-card .kb-sd{background:var(--ok-dot)}
+.kh.s-still,.kh.s-still *,.kh.s-still *::before,.kh.s-still *::after{transition:none!important;animation:none!important}
+@container (max-width:400px){
+  .kh-card .kb-no{display:none}
+  .kh-card{padding:6px;border-radius:20px}
+  .kh-card .kb-head{gap:10px;padding:8px 6px}
+  .kh-card dl{padding-inline:6px}.kh-card dl:has(.on){padding:4px 6px 12px}.kh-card dl div{column-gap:12px}
+  .kh-sum{padding:14px 6px 0}
+  .kh .kb-tree{padding:6px 4px 4px}
+  .kh .kb-tree li{gap:8px}.kh .kb-tree li[data-lv="2"]{padding-left:26px;--x:13px}
+  .kh .kb-tree .kb-av{width:28px;height:28px;border-radius:9px;font-size:11px}
+  .kh .ix-st{gap:6px;padding:0 8px 0 7px}
+  .kh .kb-tree b{font-size:13.5px}.kh .kb-tree p span{font-size:12px}
+}
+/* replay: a pill by component math (icon concentric in the round end, the text gets back what the curve cuts) */
+.kh-re{--py:.5em;--px:1em;--pill:calc(var(--py) + .5lh);display:flex;align-items:center;gap:max(var(--py),calc(var(--px) - (1lh - 1cap) / 2));margin:8px 0 0 auto;padding:var(--py) var(--px);
+  border:0;border-radius:var(--pill);background:rgb(255 255 255/.85);box-shadow:0 0 0 1px rgb(16 24 40/.07);font:inherit;font-size:14px;line-height:20px;color:var(--subtle);cursor:pointer;
+  opacity:0;pointer-events:none;transition:opacity .4s var(--out),color .2s ease,scale .15s var(--out)}
+.kh-re svg{width:1lh;height:1lh;padding:2px;box-sizing:border-box;margin-inline-start:calc(var(--py) - var(--px));fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:rotate .5s var(--out)}
+.kh-re span{margin-inline-end:calc(var(--pill) * (1 - pi / 4) - (1lh - 1cap) / 2 + 3px)}
+.kh-wrap.done .kh-re{opacity:1;pointer-events:auto}
+@media (hover:hover) and (pointer:fine){.kh-re:hover{color:var(--heading)}.kh-re:hover svg{rotate:-40deg}}
+.kh-re:active{scale:.97}
+.kh-re:focus-visible{outline:0;box-shadow:0 0 0 1px rgb(37 103 255/.4),0 0 10px .5px rgb(37 103 255/.35)}
+@media (pointer:coarse){.kh-re{min-height:44px}}
+
+/* ═════ the three tiers: the same company, more of its ownership in each card; what a tier adds stands out, what it inherits steps back ═════ */
+.kt{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:899px){.kt{grid-template-columns:minmax(0,1fr)}}
+.kt-c{padding:24px 24px 18px;border-radius:22px;background:var(--surface-2,#fbfbfd);box-shadow:inset 0 0 0 1px rgb(16 24 40/.04);transition:background-color .3s ease,box-shadow .3s ease}
+.kt-c h3{display:flex;align-items:center;gap:10px;margin:0;font-size:19px;line-height:26px;font-weight:500;letter-spacing:-.01em;color:var(--heading)}
+.kt-c h3 small{margin-left:auto;font-size:14px;line-height:20px;font-weight:400;letter-spacing:0;color:var(--subtle);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kt-c>p{margin:10px 0 0;font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+.kt-c>.kt-inc{display:grid;gap:2px;margin-top:16px}
+.kt-inc b{font-size:15px;line-height:22px;font-weight:500;color:var(--heading)}
+.kt-inc span{font-size:13.5px;line-height:20px;color:var(--faint,#8e8e93)}
+.kt-pic{margin-top:18px;padding-top:12px;border-top:1px solid rgb(16 24 40/.07)}
+.kt-co{display:flex;align-items:center;gap:10px;height:var(--row);margin:0 0 var(--gap)}
+.kt-co b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading)}
+.kt-co span{margin-left:auto;font-size:12.5px;color:var(--subtle)}
+.kt-pic .kb-tree{padding-left:30px}
+.kt-pic .kb-av:not(.kb-av--co){background:#e9eefb}
+.kt-pic .is-old>*,.kt-pic .is-old::before{opacity:.5;transition:opacity .3s ease}
+.kt-pic .is-new .kb-av{transition:box-shadow .3s ease}
+@media (hover:hover) and (pointer:fine){
+  .kt-c:hover{background:#fff;box-shadow:inset 0 0 0 1px rgb(16 24 40/.05),0 18px 36px -28px rgb(16 24 40/.35)}
+  .kt-c:hover .is-new .kb-av{box-shadow:0 0 0 3px rgb(37 103 255/.1),0 0 14px rgb(37 103 255/.3)}
+  .kt-c:hover .is-old>*,.kt-c:hover .is-old::before{opacity:.38}
+}
+
+/* ═════ the path: each picture is one console object that fills its panel; one beat of motion each (round 3) ═════ */
+.kyb .st-pic .ix-st{font-size:12px}
+.hw{display:grid;width:calc(100% - 32px);text-align:left;font-size:14px;line-height:20px}
+.hw-card{border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.06),0 12px 24px -18px rgb(16 24 40/.3)}
+.hw-li{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 8px 8px 10px;border-radius:8px}
+.hw-li .kb-av,.hw-tr .kb-av{width:28px;height:28px;border-radius:9px;font-size:11px}.hw .kb-av .i{width:16px;height:16px}
+.hw-id{display:grid;min-width:0;flex:1}
+.hw-id b,.hw-tr b{font-weight:500;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hw-id small{font-size:12.5px;line-height:18px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.hw .kb-dot{flex:none;font-size:12.5px;color:var(--subtle)}
+.hw-in{transform-origin:50% 0;transition:opacity .5s var(--out) var(--d,.9s),translate .7s var(--out) var(--d,.9s),scale .7s var(--out) var(--d,.9s),filter .5s var(--out) var(--d,.9s)}
+.st-pic:not(.go) .hw-in{opacity:0;translate:0 -8px;scale:.97;filter:blur(3px);transition:none}
+/* 1 · two ways in, one session: the workflow is pressed, its wire lights, the session arrives */
+.hw-srcs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.hw-chip{display:grid;place-items:center;height:36px;border-radius:18px;background:#f4f5f8;font-size:13.5px;white-space:nowrap}
+.hw-chip b{font-weight:500;color:var(--heading)}.hw-chip code{font-size:11.5px;color:var(--subtle)}
+.hw-src{background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.07),0 8px 18px -10px rgb(16 24 40/.3)}
+.st-pic.go .hw-src{animation:hw-press .7s var(--out) .3s both}
+.hw-wire{display:block;width:100%;height:28px;overflow:visible;fill:none}
+.hw-wire path{vector-effect:non-scaling-stroke;stroke:#e1e4ea;stroke-width:1.5;stroke-linecap:round}
+.hw-wire .hw-w1{stroke:var(--accent,#2567ff);clip-path:inset(0 0 100% 0);transition:clip-path .6s var(--io) .55s}
+.st-pic.go .hw-w1{clip-path:inset(-2px)}.st-pic:not(.go) .hw-w1{transition:none}
+.hw-new .hw-li{padding:10px 10px 10px 14px;border-radius:14px;--d:1.05s}
+/* 2 · the name is typed, the registry answers with its companies, the active one is taken */
+.hw-reg{gap:10px}
+.hw-q{display:flex;align-items:center;gap:8px;height:38px;padding:0 8px 0 12px;border-radius:19px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.08),0 8px 18px -12px rgb(16 24 40/.3)}
+.hw-q .i{flex:none;width:18px;height:18px;color:var(--subtle)}.hw-q b{flex:1;min-width:0;font-weight:400;color:var(--heading)}
+.hw-q>span{padding:0 6px;border-radius:6px;background:var(--tint);font-size:11.5px;line-height:22px;font-weight:500;color:var(--subtle)}
+.hw-ty{clip-path:inset(0)}
+.st-pic[data-pic="reg"].go .hw-ty{animation:hw-type .9s steps(15,end) .2s both}
+@keyframes hw-type{from{clip-path:inset(0 100% 0 0)}}
+.st-pic[data-pic="reg"].go .hw-q{animation:hw-ask 1.5s var(--io) .2s both}
+@keyframes hw-ask{30%,70%{box-shadow:0 0 0 1px rgb(37 103 255/.2),0 0 18px rgb(37 103 255/.3)}}
+.hw-list{display:grid;gap:2px;padding:6px;--d:1.6s}
+.hw-off b{color:var(--subtle);font-weight:400}.hw-off .kb-av{opacity:.6}
+.hw-pick{transition:background-color .45s var(--out) 2.4s}
+.st-pic.go .hw-pick{background:#eef3ff}.st-pic:not(.go) .hw-pick{transition:none}
+.st-pic[data-pic="reg"]{--st-done:3200ms}
+.st-pic[data-pic="scr"],.st-pic[data-pic="rev"]{--st-done:4600ms}
+/* 3 · the company and each person: the linked KYC, then the screening */
+.hw-tb{display:grid;padding:8px 12px 6px}
+.hw-th{display:flex;justify-content:flex-end;gap:12px;padding-bottom:6px;font-size:11.5px;line-height:16px;font-weight:500;color:var(--faint,#8e8e93);letter-spacing:.02em}
+.hw-th i,.hw-na{width:26px;text-align:center;font-style:normal}.hw-na{color:var(--faint,#8e8e93)}
+.hw-tr{display:flex;align-items:center;gap:12px;padding:5px 0;border-top:1px solid rgb(16 24 40/.06)}
+.hw-tr b{flex:1;min-width:0;margin-left:-2px}
+.hw-tr .kb-tk{margin-inline:4px}
+.st-pic.go .hw-tr .kb-tk{background:var(--ok-soft);transition-delay:calc(.4s + var(--i) * .7s)}
+.st-pic.go .hw-tr .kb-tk svg{stroke-dashoffset:0;transition-delay:calc(.5s + var(--i) * .7s)}
+.st-pic.go .hw-tr .kb-tk+.kb-tk{transition-delay:calc(.7s + var(--i) * .7s)}
+.st-pic.go .hw-tr .kb-tk+.kb-tk svg{transition-delay:calc(.8s + var(--i) * .7s)}
+.st-pic:not(.go) .hw-tr .kb-tk,.st-pic:not(.go) .hw-tr .kb-tk svg{transition:none}
+/* 4 · the file, every part in: the pointer arrives, Approve is pressed, the status follows */
+.hw-file{display:grid;padding:6px}.hw-rev .hw-li{padding-left:10px}
+.hw-ck{display:grid;padding:2px 10px 6px}
+.hw-ck>span{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;line-height:26px;color:var(--subtle)}
+.hw-ck>span+span{border-top:1px solid rgb(16 24 40/.06)}
+.hw-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.hw-acts>span{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;height:32px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px rgb(16 24 40/.1);font-size:13px;line-height:18px;font-weight:500;color:var(--heading)}
+.hw-acts .hw-yes{background:var(--accent,#2567ff);box-shadow:none;color:#fff}
+.hw-acts kbd{display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--tint);font:500 10.5px/1 inherit;font-family:inherit;color:var(--subtle)}
+.hw-yes kbd{background:rgb(255 255 255/.22);color:#fff}
+.hw-cur{position:absolute;left:calc(50% + 18px);top:18px;width:20px;height:20px;pointer-events:none;opacity:0}
+.hw-cur svg{display:block;width:100%;height:100%;fill:#1d2230;stroke:#fff;stroke-width:1.5;stroke-linejoin:round;filter:drop-shadow(0 2px 3px rgb(16 24 40/.3))}
+.st-pic.go .hw-cur{animation:hw-cur 2.6s var(--io) .4s both}
+@keyframes hw-cur{0%{opacity:0;translate:-90px 40px}12%{opacity:1}46%{translate:0 0;scale:1}52%{scale:.88}60%{scale:1;opacity:1;translate:0 0}86%{opacity:1}100%{opacity:0;translate:14px 18px}}
+.st-pic.go .hw-yes{animation:hw-press .6s var(--out) 1.55s both}
+@keyframes hw-press{0%,100%{scale:1}35%{scale:.96;box-shadow:0 0 0 1px rgb(37 103 255/.25),0 0 16px 2px rgb(37 103 255/.45)}}
+.st-pic[data-pic="rev"] .kb-ch>*{transition-delay:1.95s}
+.st-pic[data-pic="rev"].go .kb-ch>:first-child{opacity:0;scale:.94;filter:blur(3px)}.st-pic[data-pic="rev"].go .kb-ch>:last-child{opacity:1;scale:1;filter:none}
+.st-pic[data-pic="rev"]:not(.go) .kb-ch>*{transition:none}
+@media (max-width:350px){.hw{width:calc(100% - 24px);font-size:13px}.hw-chip code{font-size:10px}.hw-chip{font-size:12.5px}.hw-li{gap:8px}}
+
+/* ═════ what you get: the six live parts; the business session beside them, as the console draws it; the picked part lights its place ═════ */
+.kg{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media (max-width:899px){.kg{grid-template-columns:minmax(0,1fr)}}
+.kg-f{position:relative;list-style:none;margin:0;padding:0;display:grid;gap:4px;isolation:isolate}
+.kg-thumb{position:absolute;z-index:-1;left:0;right:0;top:0;height:var(--h,0);border-radius:16px;background:var(--tint);transform:translateY(var(--y,0));
+  transition:transform .4s var(--pop),height .4s var(--pop)}
+.kg-f button{--size:20px;display:flex;align-items:start;gap:14px;width:100%;padding:14px 16px;border:0;border-radius:16px;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer;transition:scale .15s var(--out)}
+.kg-f button:active{scale:.99}
+.kg-f button .i{flex:none;width:var(--size);height:var(--size);margin-block:calc((24px - var(--size)) / 2);color:var(--subtle);transition:color .25s ease}
+.kg-f button[aria-pressed="true"] .i{color:var(--accent)}
+.kg-f button>span{display:grid;gap:4px;min-width:0}
+.kg-f b{font-size:16px;line-height:24px;font-weight:500;color:var(--heading)}
+.kg-f span span{font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+.kg-f button:focus-visible{outline:0;box-shadow:0 0 0 1px rgb(37 103 255/.4),0 0 10px .5px rgb(37 103 255/.35)}
+.kg-fig{margin:0;min-width:0}
+.kg-c{padding:8px;border-radius:22px;background:#fff;font-size:14px;line-height:20px;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -30px rgb(16 24 40/.3)}
+.kg-c .kb-head{padding:10px 12px 12px}
+.kg-c section,.kg-hook{padding:10px 12px;border-radius:14px;transition:background-color .4s var(--out),box-shadow .4s var(--out)}
+.kg-c h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:14px;line-height:24px;font-weight:500;letter-spacing:0;color:var(--heading)}
+.kg-c h3 .i{flex:none;width:18px;height:18px;color:var(--subtle)}
+.kg-c h3 small{font-size:12.5px;font-weight:400;color:var(--subtle);white-space:nowrap}
+.kg-c h3 .ix-st{margin-left:auto}
+.kg-c .ix-st{transition:box-shadow .4s var(--out)}
+.kg-c dl{margin:0;display:grid;padding-left:26px}
+.kg-c dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:3px 0}
+.kg-c dt{color:var(--subtle)}.kg-c dd{margin:0;color:var(--heading);text-align:right;overflow-wrap:anywhere}
+.kg-ppl{list-style:none;margin:0;padding:0 0 0 26px;display:grid;gap:8px}
+.kg-ppl li{display:flex;align-items:center;gap:10px;min-width:0}
+.kg-ppl .kb-av{width:28px;height:28px;border-radius:9px;font-size:11px}.kg-ppl .kb-av .i{width:16px;height:16px}
+.kg-ppl li>span:not(.kb-dot){display:grid;min-width:0;flex:1}
+.kg-ppl b{font-weight:500;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kg-ppl small{font-size:12.5px;line-height:18px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kg-ppl .kb-dot{flex:none;font-size:12.5px;color:var(--subtle)}
+.kg-hook{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;margin:0;color:var(--subtle)}
+.kg-hook>code{color:var(--heading)}
+.kg-c .lit{background:var(--lit);box-shadow:var(--glow)}
+.kg-c.is-status .ix-st{box-shadow:0 0 18px 2px rgb(37 103 255/.28)}
+@media (hover:hover) and (pointer:fine){.kg-c [data-f]{cursor:default}}
+@media (max-width:420px){.kg-c dl,.kg-ppl{padding-left:0}.kg-c h3 small{display:none}}
+.kg-fig figcaption{margin-top:14px;font-size:14px;line-height:20px;color:var(--faint);text-align:center;text-wrap:balance}
+
+/* reduced motion: no travel, no pulses; states still change (opacity only) */
+@media (prefers-reduced-motion:reduce){.kh *,.kh *::before,.kh *::after,.kyb .st-pic *,.kg-thumb,.kt-c,.kt-c *{transition:none!important;animation:none!important}}
+/* round 3 polish */
+.kyb .kg-c h3{font-size:15px;line-height:24px}
+.kyb .kg-c .kb-head b{font-size:16px;line-height:22px}
+.kg-hook>span{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 14px}.kg-hook code{white-space:nowrap}
+@media (max-width:480px){.kg-c .kb-head .kb-no{display:none}.kb-meta-n{display:none}.kg-hook>span{justify-content:flex-start}}
+@container (max-width:400px){.kh-card .kb-meta-n{display:none}}
+/* tier cards share their rows: titles, texts, what each adds and the trees start on the same lines */
+@media (min-width:900px){.kt{grid-template-rows:auto auto auto 1fr;align-items:stretch}.kt-c{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;align-content:start}.kt-c>.kt-pic{align-self:start}}
