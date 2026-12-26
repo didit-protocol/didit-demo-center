@@ -30,8 +30,14 @@ const succeeds = (...gitArgs) => {
   }
 };
 
-/** Every path in the list: the values of all its arrays. */
-const entries = (list) => new Set(Object.values(list).filter(Array.isArray).flat());
+function entries(list, field) {
+  const values = list?.[field];
+  if (!Array.isArray(values) || !values.every((value) => typeof value === "string")) {
+    console.error(`${FILE}: ${field} must be an array of strings.`);
+    process.exit(1);
+  }
+  return new Set(values);
+}
 
 const base = option("--base") ?? git("merge-base", "HEAD", "origin/main").trim();
 if (!succeeds("cat-file", "-e", `${base}^{commit}`)) {
@@ -43,9 +49,18 @@ if (!succeeds("cat-file", "-e", `${base}:${FILE}`)) {
   process.exit(0);
 }
 
-const before = entries(JSON.parse(git("show", `${base}:${FILE}`)));
-const now = entries(JSON.parse(readFileSync(path.join(root, FILE), "utf8")));
-const removed = [...before].filter((entry) => !now.has(entry));
+const before = JSON.parse(git("show", `${base}:${FILE}`));
+const now = JSON.parse(readFileSync(path.join(root, FILE), "utf8"));
+const removed = [];
+let total = 0;
+for (const field of ["paths", "legacyDemoIds"]) {
+  const previous = entries(before, field);
+  const current = entries(now, field);
+  total += previous.size;
+  for (const entry of previous) {
+    if (!current.has(entry)) removed.push(entry);
+  }
+}
 
 if (removed.length > 0) {
   console.error(`${removed.length} published path(s) left ${FILE}:`);
@@ -53,4 +68,4 @@ if (removed.length > 0) {
   console.error("Put them back. A published URL is permanent: keep the page, or redirect it to its closest equivalent.");
   process.exit(1);
 }
-console.log(`All ${before.size} published paths from ${base.slice(0, 12)} are still listed.`);
+console.log(`All ${total} published paths from ${base.slice(0, 12)} are still listed.`);

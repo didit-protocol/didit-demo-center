@@ -77,7 +77,9 @@ test("requires arrays of strings in both lists", (t) => {
   for (const field of ["paths", "legacyDemoIds"]) {
     const { root, base } = repo(t, { ...LIST, [field]: null });
     write(root, LIST);
-    assert.match(check(root, base).out, new RegExp(field));
+    const invalidBase = check(root, base);
+    assert.equal(invalidBase.code, 1);
+    assert.match(invalidBase.out, new RegExp(field));
     const valid = repo(t, LIST);
     write(valid.root, { ...LIST, [field]: [...LIST[field], null] });
     const { code, out } = check(valid.root, valid.base);
