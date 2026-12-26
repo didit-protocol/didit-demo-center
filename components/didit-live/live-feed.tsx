@@ -27,14 +27,46 @@ export interface ProductTile {
 
 const SHOWN = 3;
 
-function useNow(interval = 15_000) {
+export function useNow(active: boolean, interval = 15_000) {
   const [now, setNow] = React.useState(() => Date.now());
 
   React.useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), interval);
+    if (!active) return;
 
-    return () => window.clearInterval(timer);
-  }, [interval]);
+    let timer: number | null = null;
+    const isHidden = () =>
+      typeof document.visibilityState === "string"
+        ? document.visibilityState === "hidden"
+        : Boolean(document.hidden);
+    const clear = () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+    const start = () => {
+      if (timer !== null) return;
+      timer = window.setInterval(() => setNow(Date.now()), interval);
+    };
+    const sync = () => {
+      if (isHidden()) {
+        clear();
+
+        return;
+      }
+
+      setNow(Date.now());
+      start();
+    };
+
+    sync();
+    document.addEventListener("visibilitychange", sync);
+
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      clear();
+    };
+  }, [active, interval]);
 
   return now;
 }
@@ -83,13 +115,13 @@ export function LiveFeed({
   quiet?: boolean;
   onConsole(): void;
 }) {
-  const now = useNow();
   const hasGuide = Boolean(guide);
   const phone = useIsPhone(hasGuide ? "(max-width: 1099px)" : PHONE_QUERY);
   const [mounted, setMounted] = React.useState(false);
   const [open, setOpen] = React.useState<boolean | null>(null);
   const [code, setCode] = React.useState(false);
   const expanded = open ?? !phone;
+  const now = useNow(mounted && expanded && events.length > 0);
   const opener = React.useRef<HTMLButtonElement>(null);
   const close = React.useRef<HTMLButtonElement>(null);
 
