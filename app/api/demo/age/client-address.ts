@@ -96,3 +96,48 @@ export function publicClientAddress(request: Request): string | undefined {
 export function clientAddress(request: Request): string {
   return publicClientAddress(request) ?? "unknown";
 }
+
+const MAX_DESCRIBED = 10;
+
+/** One spelling per address, so IPv6 variants and IPv4-mapped addresses compare equal. */
+function comparable(ip: string): string | undefined {
+  return ipv6Bytes(isIP(ip) === 4 ? `::ffff:${ip}` : ip)?.join(".");
+}
+
+/** The address in a CloudFront-Viewer-Address value (`ip:port`), or undefined when malformed. */
+function viewerIp(value: string): string | undefined {
+  const match = /^(?:\[([^\]]+)\]|(.+)):([1-9]\d{0,4})$/.exec(value);
+
+  if (!match || Number(match[3]) > 65535) return undefined;
+  if (match[1]) return isIP(match[1]) === 6 ? match[1] : undefined;
+
+  return isIP(match[2]!) ? match[2] : undefined;
+}
+
+/**
+ * Temporary (DID-15225): describes the address headers this host delivers, to learn which one a
+ * visitor cannot set. Only fixed words and counts leave this function, never an address, a part of
+ * one or a hash. Of a long chain the last ten entries are described: the host appends on the right.
+ * `same` lists the described entries equal to the viewer, counted from 1 at the left of the header.
+ */
+export function addressShape(request: Request): string {
+  const header = request.headers.get("x-forwarded-for")?.trim();
+  const hops = header ? header.split(",").map((hop) => hop.trim()) : [];
+  const skipped = Math.max(0, hops.length - MAX_DESCRIBED);
+  const described = hops.slice(skipped);
+  const viewer = request.headers.get("cloudfront-viewer-address");
+  const ip = viewer === null ? undefined : viewerIp(viewer);
+  const target = ip && comparable(ip);
+
+  const kinds = described.map((hop) => {
+    if (!isIP(hop)) return "unreadable";
+
+    return internalAddress(hop) ? "internal" : "public";
+  });
+  const same = described.flatMap((hop, i) =>
+    target && isIP(hop) && comparable(hop) === target ? [skipped + i + 1] : [],
+  );
+  const state = viewer === null ? "missing" : ip ? "present" : "malformed";
+
+  return `entries=${hops.length}; xff=${kinds.join(",") || "none"}; viewer=${state}; same=${same.join(",") || "none"}`;
+}

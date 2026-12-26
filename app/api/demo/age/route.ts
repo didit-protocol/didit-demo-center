@@ -1,4 +1,4 @@
-import { clientAddress } from "./client-address";
+import { addressShape, clientAddress } from "./client-address";
 
 import { ageDemoKey, diditUrls } from "@/lib/didit/config";
 import { callDidit, serverEnv } from "@/lib/didit/server";
@@ -13,6 +13,15 @@ function json(status: number, body: Record<string, unknown>) {
     status,
     headers: { "Cache-Control": "no-store" },
   });
+}
+
+/** Wrong or missing input, refused before any check is started. */
+function refused(request: Request, status: number, code: string) {
+  const response = json(status, { code });
+
+  response.headers.set("x-address-shape", addressShape(request));
+
+  return response;
 }
 
 function throttled(request: Request) {
@@ -62,16 +71,16 @@ export async function POST(request: Request) {
     request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
     "image/jpeg"
   )
-    return json(415, { code: "ERR_MEDIA_TYPE" });
+    return refused(request, 415, "ERR_MEDIA_TYPE");
   const length = request.headers.get("content-length");
 
   if (length && Number(length) > MAX_BYTES)
-    return json(413, { code: "ERR_TOO_LARGE" });
+    return refused(request, 413, "ERR_TOO_LARGE");
   if (throttled(request)) return json(429, { code: "ERR_RATE_LIMITED" });
 
   const reader = request.body?.getReader();
 
-  if (!reader) return json(422, { code: "ERR_SELFIE" });
+  if (!reader) return refused(request, 422, "ERR_SELFIE");
   const chunks: ArrayBuffer[] = [];
   let size = 0;
 
@@ -84,18 +93,18 @@ export async function POST(request: Request) {
       if (size > MAX_BYTES) {
         await reader.cancel();
 
-        return json(413, { code: "ERR_TOO_LARGE" });
+        return refused(request, 413, "ERR_TOO_LARGE");
       }
       chunks.push(new Uint8Array(value).buffer);
     }
   } catch {
-    return json(422, { code: "ERR_SELFIE" });
+    return refused(request, 422, "ERR_SELFIE");
   }
   const image = new Blob(chunks, { type: "image/jpeg" });
   const signature = new Uint8Array(await image.slice(0, 3).arrayBuffer());
 
   if (signature[0] !== 0xff || signature[1] !== 0xd8 || signature[2] !== 0xff)
-    return json(422, { code: "ERR_SELFIE" });
+    return refused(request, 422, "ERR_SELFIE");
 
   const form = new FormData();
 
