@@ -1,7 +1,13 @@
 import { NextRequest } from "next/server";
 
-import { bankAnswer, fromThisSite, SITE_ORIGIN, visitorOf } from "@/lib/bank/route";
+import {
+  bankAnswer,
+  fromThisSite,
+  SITE_ORIGIN,
+  visitorOf,
+} from "@/lib/bank/route";
 import { bankWorkflowId, createBankSession } from "@/lib/bank/server";
+import { startLimit } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +41,14 @@ export async function POST(request: NextRequest) {
   }
 
   return bankAnswer(
-    await createBankSession(SITE_ORIGIN, workflowId, visitor.id),
+    await createBankSession(
+      SITE_ORIGIN,
+      workflowId,
+      visitor.id,
+      undefined,
+      undefined,
+      startLimit(request),
+    ),
     visitor,
   );
 }

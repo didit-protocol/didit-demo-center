@@ -1,8 +1,14 @@
 import { NextRequest } from "next/server";
 
 import { parseLinkRequest } from "@/lib/bank/config";
-import { bankAnswer, fromThisSite, SITE_ORIGIN, visitorOf } from "@/lib/bank/route";
+import {
+  bankAnswer,
+  fromThisSite,
+  SITE_ORIGIN,
+  visitorOf,
+} from "@/lib/bank/route";
 import { createBankLink } from "@/lib/bank/server";
+import { tooManyStarts } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +40,10 @@ export async function POST(request: NextRequest) {
       body: { error: "The demo is not configured here." },
     });
   }
+
+  const limited = tooManyStarts(request);
+
+  if (limited) return limited;
 
   return bankAnswer(
     await createBankLink(parsed.value, SITE_ORIGIN, visitor.id),

@@ -12,6 +12,7 @@
  * with a recording fetch.
  */
 
+import type { Admit } from "../visitor-limit";
 import type { LiveDemo } from "./define";
 
 import { createHash, createHmac } from "node:crypto";
@@ -63,6 +64,8 @@ export function vendorFor(
 export interface Answer {
   status: number;
   body: Record<string, unknown>;
+  /** Extra response headers, such as `Retry-After`. */
+  headers?: Record<string, string>;
 }
 
 const PORTRAIT = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -74,6 +77,7 @@ export async function startSession(
   vendorData: string,
   input: { portrait?: unknown },
   env?: DiditEnv,
+  admit?: Admit,
 ): Promise<Answer> {
   if (!demo.workflow)
     return {
@@ -97,6 +101,10 @@ export async function startSession(
       };
     portrait = input.portrait.slice(input.portrait.indexOf(",") + 1);
   }
+
+  const refused = admit?.();
+
+  if (refused) return refused;
 
   const result = await didit.sessions.create(
     {

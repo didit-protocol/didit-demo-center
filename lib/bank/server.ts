@@ -10,6 +10,8 @@
  * No `@/` imports: `npm test` loads it straight from Node.
  */
 
+import type { Admit } from "../visitor-limit.ts";
+
 import { createHash, randomUUID } from "node:crypto";
 
 import { diditUrls } from "../didit/config.ts";
@@ -28,6 +30,8 @@ import { vendorPrefix } from "./visitor.ts";
 export interface Answer {
   status: number;
   body: Record<string, unknown>;
+  /** Extra response headers, such as `Retry-After`. */
+  headers?: Record<string, string>;
 }
 
 type Json = Record<string, unknown>;
@@ -438,6 +442,7 @@ export async function createBankSession(
   visitor: string,
   env: DiditEnv = serverEnv(),
   newId: () => string = randomUUID,
+  admit?: Admit,
 ): Promise<Answer> {
   // The page promises Test Bank: a live application never opens a workflow.
   const sandbox = await isSandboxApplication(env);
@@ -454,6 +459,10 @@ export async function createBankSession(
       "Workflow Bank Verification is only available on a sandbox application.",
     );
   }
+
+  const refused = admit?.();
+
+  if (refused) return refused;
 
   const created = await callDidit<Json>(
     "POST",

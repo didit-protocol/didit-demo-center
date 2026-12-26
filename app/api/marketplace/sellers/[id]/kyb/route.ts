@@ -7,6 +7,7 @@ import {
   readState,
   respond,
 } from "@/lib/marketplace/route";
+import { startLimit } from "@/lib/visitor-limit";
 import { siteConfig } from "@/config/site";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest, context: Params) {
       origin: request.headers.get("origin"),
       fallbackOrigin: siteConfig.url,
       language: readLanguage(request),
+      admit: startLimit(request),
     }),
   );
 }

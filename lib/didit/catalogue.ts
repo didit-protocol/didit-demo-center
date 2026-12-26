@@ -20,6 +20,8 @@
  * No `@/` imports: `npm test` loads it straight from Node.
  */
 
+import type { Admit } from "../visitor-limit.ts";
+
 import { randomUUID } from "node:crypto";
 
 import { diditUrls } from "./config.ts";
@@ -35,6 +37,8 @@ import {
 export interface Answer {
   status: number;
   body: Record<string, unknown>;
+  /** Extra response headers, such as `Retry-After`. */
+  headers?: Record<string, string>;
 }
 
 /** The dedicated CAPTCHA liveness workflow. */
@@ -109,6 +113,7 @@ export async function createCatalogueSession(
   body: unknown,
   env?: DiditEnv,
   newId: () => string = randomUUID,
+  admit?: Admit,
 ): Promise<Answer> {
   const input = (body && typeof body === "object" ? body : {}) as Record<
     string,
@@ -122,6 +127,10 @@ export async function createCatalogueSession(
       body: { error: "Callback URL and workflow ID are required" },
     };
   }
+
+  const refused = admit?.();
+
+  if (refused) return refused;
 
   const result = await callDidit<Record<string, unknown>>(
     "POST",
@@ -160,6 +169,7 @@ export async function createCaptchaSession(
   body: unknown,
   env?: DiditEnv,
   newId: () => string = randomUUID,
+  admit?: Admit,
 ): Promise<Answer> {
   const input = (body && typeof body === "object" ? body : {}) as Record<
     string,
@@ -168,6 +178,10 @@ export async function createCaptchaSession(
   const email = typeof input.email === "string" ? input.email.trim() : "";
 
   if (!email) return { status: 400, body: { error: "Email is required" } };
+
+  const refused = admit?.();
+
+  if (refused) return refused;
 
   const result = await callDidit<{ session_id?: string; url?: string }>(
     "POST",

@@ -5,6 +5,7 @@ import { diditErrorMessage } from "@/lib/igaming/records";
 import { gateway, noPlayer, noStore, readPlayer } from "@/lib/igaming/server";
 import { diditUrls } from "@/lib/didit/config";
 import { didit as diditClient } from "@/lib/didit/server";
+import { tooManyStarts } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,10 @@ export async function POST(request: NextRequest) {
   if (!EMAIL.test(email) || email.length > 120) {
     return noStore({ error: "Enter a valid email address." }, { status: 400 });
   }
+
+  const limited = tooManyStarts(request);
+
+  if (limited) return limited;
 
   const result = gateway(
     await diditClient.sessions.create({

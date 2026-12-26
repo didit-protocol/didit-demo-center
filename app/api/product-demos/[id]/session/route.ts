@@ -10,6 +10,7 @@ import {
   startSession,
   vendorFor,
 } from "@/lib/product-demos/server";
+import { startLimit } from "@/lib/visitor-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +22,10 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string }> };
 
-function reply(body: unknown, status = 200) {
+function reply(body: unknown, status = 200, headers?: Record<string, string>) {
   return NextResponse.json(body, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: { "Cache-Control": "no-store", ...headers },
   });
 }
 
@@ -58,8 +59,14 @@ export async function POST(request: NextRequest, context: Params) {
     portrait?: unknown;
   };
   const who = await visitor(request);
-  const answer = await startSession(demo, who.vendorData, body);
-  const response = reply(answer.body, answer.status);
+  const answer = await startSession(
+    demo,
+    who.vendorData,
+    body,
+    undefined,
+    startLimit(request),
+  );
+  const response = reply(answer.body, answer.status, answer.headers);
 
   if (who.cookie)
     response.cookies.set(VISITOR_COOKIE, who.cookie, {
