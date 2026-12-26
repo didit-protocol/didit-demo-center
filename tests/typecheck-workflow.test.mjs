@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,10 +12,59 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WORKFLOW = readFileSync(path.join(ROOT, ".github/workflows/typecheck.yml"), "utf8");
 
+// Cross-platform timeout shim so Wave 2 tests never depend on GNU `timeout` (absent on stock macOS).
+const TIMEOUT_SHIM_CJS = `
+const { spawn } = require("node:child_process");
+const { appendFileSync } = require("node:fs");
+
+const [durationArg, cmd, ...args] = process.argv.slice(2);
+const durationSec = Number(durationArg);
+if (!Number.isFinite(durationSec) || durationSec <= 0 || !cmd) {
+  process.stderr.write("invalid timeout arguments\\n");
+  process.exit(125);
+}
+if (process.env.WAVE_TIMEOUT_LOG) {
+  appendFileSync(process.env.WAVE_TIMEOUT_LOG, [durationArg, cmd, ...args].join(" ") + "\\n");
+}
+
+const overrideMs = Number(process.env.WAVE_TIMEOUT_OVERRIDE_MS);
+const limitMs = Number.isFinite(overrideMs) && overrideMs > 0 ? overrideMs : durationSec * 1000;
+
+const child = spawn(cmd, args, { stdio: "inherit", detached: true });
+let timedOut = false;
+
+function killGroup(signal) {
+  if (!child.pid) return;
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    try {
+      child.kill(signal);
+    } catch {}
+  }
+}
+
+const timer = setTimeout(() => {
+  timedOut = true;
+  killGroup("SIGTERM");
+  setTimeout(() => killGroup("SIGKILL"), 250).unref();
+}, limitMs);
+timer.unref();
+
+child.on("exit", (code, signal) => {
+  clearTimeout(timer);
+  if (timedOut) process.exit(124);
+  if (signal) process.exit(128);
+  process.exit(code ?? 1);
+});
+`;
+
 function extractStepScript(workflowText, stepName) {
   const escaped = stepName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = workflowText.match(
-    new RegExp(`- name: ${escaped}\\n(?:[ ]+\\w+:[^\\n]*\\n)*?[ ]+run: \\|\\n((?:[ ]{10,}[^\\n]*\\n|\\n)+)`),
+    new RegExp(
+      `- name: ${escaped}\\n(?:[ ]+(?:[\\w-]+:[^\\n]*|#[^\\n]*)\\n)*?[ ]+run: \\|\\n((?:[ ]{10,}[^\\n]*\\n|\\n)+)`,
+    ),
   );
   assert.ok(match, `missing step "${stepName}" with block run script`);
   return match[1]
@@ -24,22 +73,47 @@ function extractStepScript(workflowText, stepName) {
     .join("\n");
 }
 
-function runWaveWithStub(t, script, pnpmStubBody) {
+function runWaveWithStub(t, script, pnpmStubBody, options = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), "typecheck-wave-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const binDir = path.join(dir, "bin");
   const pnpmPath = path.join(binDir, "pnpm");
-  spawnSync("mkdir", ["-p", binDir]);
+  const timeoutShimScript = path.join(dir, "timeout-shim.cjs");
+  const timeoutPath = path.join(binDir, "timeout");
+  const timeoutLogPath = path.join(dir, "timeout.log");
+
+  mkdirSync(binDir, { recursive: true });
   writeFileSync(pnpmPath, `#!/usr/bin/env bash\nset -euo pipefail\n${pnpmStubBody}\n`);
   chmodSync(pnpmPath, 0o755);
 
+  writeFileSync(timeoutShimScript, TIMEOUT_SHIM_CJS);
+  writeFileSync(timeoutPath, `#!/usr/bin/env bash\nexec "$WAVE_NODE" "$WAVE_TMP/timeout-shim.cjs" "$@"\n`);
+  chmodSync(timeoutPath, 0o755);
+
+  const env = {
+    ...process.env,
+    PATH: `${binDir}:${process.env.PATH}`,
+    WAVE_TMP: dir,
+    WAVE_NODE: process.execPath,
+    WAVE_TIMEOUT_LOG: timeoutLogPath,
+  };
+  if (options.timeoutOverrideMs != null) {
+    env.WAVE_TIMEOUT_OVERRIDE_MS = String(options.timeoutOverrideMs);
+  }
+
   const result = spawnSync("bash", ["-euo", "pipefail", "-c", script], {
     cwd: dir,
-    env: { ...process.env, PATH: `${binDir}:${process.env.PATH}`, WAVE_TMP: dir },
+    env,
     encoding: "utf8",
     timeout: 15_000,
   });
-  return { code: result.status, out: result.stdout + result.stderr };
+
+  let timeoutCalls = [];
+  try {
+    timeoutCalls = readFileSync(timeoutLogPath, "utf8").trim().split("\n").filter(Boolean);
+  } catch {}
+
+  return { code: result.status, out: result.stdout + result.stderr, timeoutCalls };
 }
 
 test("typecheck workflow keeps job identity, setup, permissions and all four checks", () => {
@@ -69,13 +143,15 @@ test("wave 1 runs typecheck and lint concurrently and propagates every failure",
     case "$1" in
       typecheck)
         touch "$WAVE_TMP/tc.started"
-        for _ in $(seq 1 40); do [ -f "$WAVE_TMP/lint.started" ] && break; sleep 0.05; done
+        i=0
+        while [ "$i" -lt 40 ]; do [ -f "$WAVE_TMP/lint.started" ] && break; sleep 0.05; i=$((i + 1)); done
         [ -f "$WAVE_TMP/lint.started" ] || { echo "lint never overlapped"; exit 9; }
         echo "typecheck ok"
         ;;
       lint:check)
         touch "$WAVE_TMP/lint.started"
-        for _ in $(seq 1 40); do [ -f "$WAVE_TMP/tc.started" ] && break; sleep 0.05; done
+        i=0
+        while [ "$i" -lt 40 ]; do [ -f "$WAVE_TMP/tc.started" ] && break; sleep 0.05; i=$((i + 1)); done
         [ -f "$WAVE_TMP/tc.started" ] || { echo "typecheck never overlapped"; exit 9; }
         echo "lint ok"
         ;;
