@@ -43,14 +43,72 @@ jobs:
       - name: Generate Next.js types
         run: pnpm exec next typegen
 
-      - name: Type check
-        run: pnpm typecheck
+      - name: Type check and lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          log_dir="$(mktemp -d)"
+          trap 'rm -rf "$log_dir"' EXIT
 
-      - name: Lint
-        run: pnpm lint:check
+          report() {
+            local label="$1" rc="$2" file="$3"
+            if [ "$rc" -eq 0 ]; then
+              echo "::group::$label"
+              cat "$file"
+              echo "::endgroup::"
+            else
+              echo "::error::$label failed (exit $rc)"
+              cat "$file"
+            fi
+          }
 
-      - name: Check unused files
-        run: pnpm check:unused-files
+          pnpm typecheck >"$log_dir/typecheck.log" 2>&1 &
+          typecheck_pid=$!
+          pnpm lint:check >"$log_dir/lint.log" 2>&1 &
+          lint_pid=$!
 
-      - name: Run unit tests
-        run: timeout 300 pnpm test
+          typecheck_rc=0
+          wait "$typecheck_pid" || typecheck_rc=$?
+          lint_rc=0
+          wait "$lint_pid" || lint_rc=$?
+
+          report "Type check" "$typecheck_rc" "$log_dir/typecheck.log"
+          report "Lint" "$lint_rc" "$log_dir/lint.log"
+
+          if [ "$typecheck_rc" -ne 0 ]; then exit "$typecheck_rc"; fi
+          if [ "$lint_rc" -ne 0 ]; then exit "$lint_rc"; fi
+
+      - name: Check unused files and run unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          log_dir="$(mktemp -d)"
+          trap 'rm -rf "$log_dir"' EXIT
+
+          report() {
+            local label="$1" rc="$2" file="$3"
+            if [ "$rc" -eq 0 ]; then
+              echo "::group::$label"
+              cat "$file"
+              echo "::endgroup::"
+            else
+              echo "::error::$label failed (exit $rc)"
+              cat "$file"
+            fi
+          }
+
+          pnpm check:unused-files >"$log_dir/unused-files.log" 2>&1 &
+          unused_pid=$!
+          timeout 300 pnpm test >"$log_dir/test.log" 2>&1 &
+          test_pid=$!
+
+          unused_rc=0
+          wait "$unused_pid" || unused_rc=$?
+          test_rc=0
+          wait "$test_pid" || test_rc=$?
+
+          report "Check unused files" "$unused_rc" "$log_dir/unused-files.log"
+          report "Run unit tests" "$test_rc" "$log_dir/test.log"
+
+          if [ "$unused_rc" -ne 0 ]; then exit "$unused_rc"; fi
+          if [ "$test_rc" -ne 0 ]; then exit "$test_rc"; fi
