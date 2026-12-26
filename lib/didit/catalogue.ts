@@ -22,6 +22,14 @@
 
 import { randomUUID } from "node:crypto";
 
+import {
+  ACCS_ESTIMATION_WORKFLOW_ID,
+  ACCS_VERIFICATION_WORKFLOW_ID,
+} from "../accs-workflows.ts";
+import { DEMOS } from "../demos.ts";
+import { IBETA_WORKFLOW_ID } from "../ibeta-workflow.ts";
+import { overDailyBudget } from "../multi-factor-budget.ts";
+
 import { diditUrls } from "./config.ts";
 import {
   apiPath,
@@ -39,6 +47,27 @@ export interface Answer {
 
 /** The dedicated CAPTCHA liveness workflow. */
 export const CAPTCHA_WORKFLOW_ID = "82f7360c-276e-4525-b7b3-59d8051e973c";
+
+/** Every workflow a page of this site starts through `/api/verification`. */
+const CATALOGUE_WORKFLOWS: readonly (string | null)[] = [
+  ...DEMOS.map((demo) => demo.workflowId),
+  ACCS_ESTIMATION_WORKFLOW_ID,
+  ACCS_VERIFICATION_WORKFLOW_ID,
+  IBETA_WORKFLOW_ID,
+];
+
+/**
+ * The site's own id of the workflow the browser asked for, or null when no page
+ * starts it. The API also takes other spellings of a UUID and the id of one
+ * version of a workflow; passed on as sent, those would start a workflow without
+ * the limit that guards its id.
+ */
+function catalogueWorkflow(value: unknown): string | null {
+  if (!isUuid(value)) return null;
+  const id = value.toLowerCase();
+
+  return CATALOGUE_WORKFLOWS.includes(id) ? id : null;
+}
 
 /**
  * A page of this site to return to: the path and query the browser asked for,
@@ -100,7 +129,7 @@ export function apiErrorMessage(result: unknown): string | null {
 
 /**
  * `POST /api/verification`: a new hosted session for one catalogue demo. The
- * browser picks the workflow, the page to return to and an optional portrait;
+ * browser picks one of the site's own workflows, the page to return to and an optional portrait;
  * the session's `vendor_data` is the server's own. The API's refusal is passed
  * on so the catalogue can say why (unpublished workflow, no balance, bad
  * portrait).
@@ -123,11 +152,21 @@ export async function createCatalogueSession(
     };
   }
 
+  const workflowId = catalogueWorkflow(input.workflow_id);
+
+  if (!workflowId) {
+    return { status: 400, body: { error: "Invalid workflow_id." } };
+  }
+
+  const refused = await overDailyBudget(workflowId, env);
+
+  if (refused) return { status: refused.status, body: { ...refused.body } };
+
   const result = await callDidit<Record<string, unknown>>(
     "POST",
     "/v3/session/",
     {
-      workflow_id: input.workflow_id,
+      workflow_id: workflowId,
       vendor_data: `demo-center-${newId()}`,
       callback,
       callback_method: "both",
