@@ -1,0 +1,291 @@
+.tm [data-payment-flow] {
+  --bar: 50%;
+  --cycle: 16s;
+  --run: paused;
+  --mint: #09885d;
+}
+.tm [data-payment-flow]::before {
+  inset: 4% 0;
+  filter: none;
+  background: radial-gradient(closest-side, #cdf4e5, transparent);
+}
+.tm [data-payment-flow] .tm-gate {
+  filter: none;
+  z-index: 0;
+  top: 4px;
+}
+.tm [data-payment-flow] .tm-gate p {
+  height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 1px #132f2410,
+    0 3px 6px #132f2408,
+    0 10px 24px -8px #0e70452e;
+}
+.tm [data-payment-flow] .tm-gate i {
+  top: 41px;
+  left: -1px;
+  width: 2px;
+  background: linear-gradient(#a6d9c8, #51c39c 45%, #a6d9c8 86%, transparent);
+  box-shadow: 0 0 18px #42c49855;
+}
+.tm [data-payment-flow] .tm-gate i::before,
+.tm [data-payment-flow] .tm-gate i::after {
+  display: none;
+}
+.tm [data-payment-flow] .tm-toks {
+  z-index: 1;
+}
+.tx-track,
+.tx-payment {
+  position: absolute;
+  top: calc(27% + var(--lane) * 27%);
+}
+.tx-track {
+  width: 100%;
+  z-index: 1;
+}
+.tx-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, #75a59866 0 4px, transparent 4px 10px);
+  mask-image: linear-gradient(90deg, transparent, #000 22% 78%, transparent);
+}
+.tx-track::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  background: var(--mint);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px white,
+    0 0 0 5px #198a6726,
+    0 2px 12px #10966b4d;
+}
+.tx-payment {
+  left: 50%;
+  width: max-content;
+  white-space: nowrap;
+  --travel: calc(50cqw + 100px);
+  --hold: #9a5200;
+  --tone: #fff5e3;
+  --dot: #ff9500;
+}
+.tx-payment[data-result="no"] {
+  --hold: #bd3024;
+  --tone: #fff0ee;
+  --dot: #ff3b30;
+}
+.tx-amount {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px 8px 8px;
+  background: white;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px #132f2410,
+    0 2px 4px #10283808,
+    0 10px 22px -9px #163c3433;
+}
+.tx-amount b {
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  color: var(--heading);
+}
+.tx-amount i {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #465366;
+  background: #f2f4f7;
+}
+.tx-amount svg {
+  grid-area: 1/1;
+  width: 19px;
+  height: 19px;
+}
+.tx-amount svg:first-child * {
+  stroke-width: 1.75;
+}
+.tx-amount svg:last-child {
+  width: 100%;
+  height: 100%;
+  padding: 5px;
+  border-radius: 50%;
+  background: #dbf8e9;
+  color: var(--mint);
+}
+.tx-payment > span {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 4px 10px;
+  color: var(--hold);
+  background: var(--tone);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  box-shadow:
+    0 0 0 1px white,
+    0 4px 12px #162c2410;
+}
+.tx-payment > span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+/* Each lane uses the same 16s clock. Stop for 1.92s at the gate,
+   check for 480ms, then reveal exactly one outcome. */
+.tx-payment,
+.tx-payment > span,
+.tx-amount i::after,
+.tx-amount svg:last-child {
+  animation: var(--motion) var(--cycle) linear calc(-1 * var(--cycle) * var(--phase)) infinite both;
+  animation-play-state: var(--run);
+}
+.tx-payment {
+  --motion: tx-travel;
+  --exit-opacity: 1;
+}
+.tx-payment:not([data-result="ok"]) {
+  --exit-opacity: 0;
+}
+.tx-payment:not([data-result="ok"]) svg:last-child {
+  display: none;
+}
+.tx-amount i::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid transparent;
+  border-top-color: var(--mint);
+  border-right-color: var(--mint);
+  border-radius: 50%;
+  opacity: 0;
+  --motion: tx-checking;
+}
+.tx-amount svg:last-child,
+.tx-payment > span {
+  --motion: tx-result;
+}
+@keyframes tx-travel {
+  0% {
+    transform: translate3d(calc(-50% - var(--travel)), -50%, 0);
+  }
+  17%,
+  27.5% {
+    transform: translate3d(-50%, -50%, 0);
+    opacity: 1;
+  }
+  29% {
+    transform: translate3d(-50%, -50%, 0);
+    opacity: var(--exit-opacity);
+  }
+  46%,
+  100% {
+    transform: translate3d(calc(-50% + var(--travel)), -50%, 0);
+    opacity: var(--exit-opacity);
+  }
+}
+@keyframes tx-checking {
+  0%,
+  17% {
+    opacity: 0;
+    transform: rotate(0turn);
+  }
+  17.5%,
+  19.5% {
+    opacity: 1;
+  }
+  20%,
+  100% {
+    opacity: 0;
+    transform: rotate(1turn);
+  }
+}
+@keyframes tx-result {
+  0%,
+  20% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  21%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@container (max-width:480px) {
+  .tx-payment {
+    --travel: calc(50cqw + 84px);
+  }
+  .tx-amount {
+    gap: 6px;
+    padding: 6px 12px 6px 6px;
+  }
+  .tx-amount b {
+    font-size: 14px;
+  }
+  .tx-amount i {
+    width: 28px;
+    height: 28px;
+  }
+  .tx-payment > span {
+    font-size: 12px;
+    padding: 3px 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tm [data-payment-flow].is-playing {
+    --run: running;
+  }
+}
+
+/* The website disables keyframes entirely for reduced motion. Compose the
+   still explicitly, with one payment per lane and no clipped edge cards. */
+@media (prefers-reduced-motion: reduce) {
+  .tx-payment,
+  .tx-payment > span,
+  .tx-amount i::after,
+  .tx-amount svg:last-child {
+    animation: none;
+  }
+  .tx-payment {
+    display: none;
+  }
+  .tx-payment:nth-child(4),
+  .tx-payment:nth-child(2),
+  .tx-payment:nth-child(3) {
+    display: block;
+    transform: translate(-50%, -50%);
+  }
+  .tx-payment:nth-child(3) {
+    left: 72%;
+  }
+  .tx-payment:not(:nth-child(3)) svg:last-child,
+  .tx-payment:nth-child(3) svg:first-child {
+    display: none;
+  }
+}
