@@ -15,6 +15,7 @@ import {
 } from "../accs-workflows";
 import { pick } from "../didit/config";
 import { alder, auroraPlay, kestrel } from "../didit/demos";
+import { MULTI_FACTOR_WORKFLOW_ID } from "../multi-factor-workflow";
 
 import {
   EXAMPLE_WORKFLOW_ID,
@@ -484,10 +485,7 @@ export const multiFactor = defineProductDemo({
   lede: "Combine a selfie with a one-time code sent to your phone, then review both checks in a single session.",
   icon: "phone-verification",
   glyph: "auth",
-  workflow: pick(
-    "dbdb51a9-3763-4dcf-a32d-8fe5f40a699d",
-    "e4cecdd1-fb1d-4992-8fba-4175aaa2ba76",
-  ),
+  workflow: MULTI_FACTOR_WORKFLOW_ID,
   time: { short: "1 min", long: "About a minute" },
   check: "Multi-factor",
   steps: [

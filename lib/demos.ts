@@ -4,6 +4,7 @@ import {
   ACCS_WORKFLOW_NOTE,
 } from "./accs-workflows";
 import { docs } from "./docs";
+import { MULTI_FACTOR_WORKFLOW_ID } from "./multi-factor-workflow";
 
 /**
  * The demo catalogue.
@@ -495,10 +496,7 @@ export const DEMOS: Demo[] = [
     chips: ["Liveness", "Phone Verification", "OTP"],
     price: "$0.10 liveness + $0.04 phone + carrier fee",
     cta: "Launch session",
-    workflowId: pick(
-      "dbdb51a9-3763-4dcf-a32d-8fe5f40a699d",
-      "e4cecdd1-fb1d-4992-8fba-4175aaa2ba76",
-    ),
+    workflowId: MULTI_FACTOR_WORKFLOW_ID,
     stats: [
       { value: "2-Factor", label: "Authentication" },
       { value: "SMS/Voice", label: "OTP delivery" },
