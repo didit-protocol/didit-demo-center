@@ -7,7 +7,7 @@ await import("./helpers/register.mjs");
 
 process.env.NEXT_PUBLIC_IS_STAGING = "true";
 process.env.API_KEY = "test-api-key";
-delete process.env.MULTI_FACTOR_DAILY_STARTS;
+process.env.MULTI_FACTOR_DAILY_STARTS = "20";
 
 const { dailyStarts, overDailyBudget } = await import("../lib/multi-factor-budget.ts");
 const { MULTI_FACTOR_WORKFLOW_ID: WORKFLOW } = await import("../lib/multi-factor-workflow.ts");
@@ -52,7 +52,7 @@ function fakeDidit(started, list) {
 
 function withSetting(t, value) {
   process.env.MULTI_FACTOR_DAILY_STARTS = value;
-  t.after(() => delete process.env.MULTI_FACTOR_DAILY_STARTS);
+  t.after(() => (process.env.MULTI_FACTOR_DAILY_STARTS = "20"));
 }
 
 const demo = getProductDemo("multi-factor");
@@ -99,6 +99,28 @@ test("0 closes the demo without a call to Didit", async (t) => {
 
   assert.equal((await viaProductDemo(api.env)).status, 429);
   assert.equal(api.calls.length, 0);
+});
+
+test("without the setting it only counts: nobody is refused, and the log says what would have been", async (t) => {
+  withSetting(t, "");
+  const { mock: log } = t.mock.method(console, "warn", () => {});
+  const unreadable = () => Response.json({ detail: "x" }, { status: 403 });
+
+  assert.equal((await viaProductDemo(fakeDidit(19).env)).status, 200);
+  assert.equal(log.callCount(), 0);
+  assert.equal((await viaProductDemo(fakeDidit(20).env)).status, 200);
+  assert.equal((await viaCatalogue(fakeDidit(20).env)).status, 200);
+  assert.equal((await viaProductDemo(fakeDidit(0, unreadable).env)).status, 200);
+  assert.equal((await viaCatalogue(fakeDidit(0).env, SESSION)).status, 200);
+  assert.deepEqual(
+    log.calls.map((call) => call.arguments[0]),
+    [
+      "multi_factor_limit used_up refused=no",
+      "multi_factor_limit used_up refused=no",
+      "multi_factor_limit unreadable status=403 refused=no",
+      `catalogue_workflow_not_listed id=${SESSION}`,
+    ],
+  );
 });
 
 test("a setting that is not a whole number is the default", () => {

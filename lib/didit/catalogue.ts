@@ -28,7 +28,7 @@ import {
 } from "../accs-workflows.ts";
 import { DEMOS } from "../demos.ts";
 import { IBETA_WORKFLOW_ID } from "../ibeta-workflow.ts";
-import { overDailyBudget } from "../multi-factor-budget.ts";
+import { limitIsOn, overDailyBudget } from "../multi-factor-budget.ts";
 
 import { diditUrls } from "./config.ts";
 import {
@@ -152,13 +152,18 @@ export async function createCatalogueSession(
     };
   }
 
-  const workflowId = catalogueWorkflow(input.workflow_id);
+  const listed = catalogueWorkflow(input.workflow_id);
 
-  if (!workflowId) {
-    return { status: 400, body: { error: "Invalid workflow_id." } };
+  if (!listed) {
+    // Refused only with the limit it protects; until then the log shows what it would refuse.
+    const id = isUuid(input.workflow_id) ? input.workflow_id : "not_a_uuid";
+
+    console.warn(`catalogue_workflow_not_listed id=${id}`);
+    if (limitIsOn())
+      return { status: 400, body: { error: "Invalid workflow_id." } };
   }
 
-  const refused = await overDailyBudget(workflowId, env);
+  const refused = await overDailyBudget(listed, env);
 
   if (refused) return { status: refused.status, body: { ...refused.body } };
 
@@ -166,7 +171,7 @@ export async function createCatalogueSession(
     "POST",
     "/v3/session/",
     {
-      workflow_id: workflowId,
+      workflow_id: listed ?? input.workflow_id,
       vendor_data: `demo-center-${newId()}`,
       callback,
       callback_method: "both",
