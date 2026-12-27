@@ -1,0 +1,77 @@
+/* Shared base for the home page variants. Values are the live site's own tokens (site-dump.json), so a variant can move
+   to the site without translation. Didit Grotesk only. Bright grounds. No horizontal scroll at any width. */
+@font-face{font-family:"Didit Grotesk";src:url(/media/kiku/fonts/DiditGrotesk-Web.woff2) format("woff2");font-weight:300 800;font-display:swap}
+:root{
+  --accent:#2567ff;--accent-hover:#1b4fe0;--accent-soft:#eaf1ff;--accent-line:#c9d8ff;--accent-text:#07479e;
+  --bg:#f5f5f7;--surface:#fff;--surface-2:#fbfbfd;--surface-3:#f5f5f7;--plate:#f4f7ff;
+  --heading:#1a1a1a;--text:#333;--subtle:#6b6b6b;--faint:#757575;
+  --line:#ededed;--line-strong:#e1e1e1;--field-line:#e5e5ea;
+  --success:#1b7a3a;--success-bg:#e7f7ec;--success-dot:#34c759;--review:#9a5200;--review-bg:#fff1de;--danger:#c4281c;--danger-bg:#ffebe9;
+  --auth:#de4b80;--auth-soft:#fcebf1;--auth-ink:#a8264f;
+  --identity:#2567ff;--identity-soft:#eef3ff;--identity-ink:#1747c9;
+  --tx:#0e9f8e;--tx-soft:#e6f5f3;--tx-ink:#09665b;
+  --business:#e0791a;--business-soft:#fdf1e6;--business-ink:#9a4706;
+  --ai:#8b3dff;--ai-soft:#f3ebff;--ai-ink:#6600bd;
+  --r-sm:10px;--r-md:14px;--r-lg:16px;--r-xl:20px;--r-2xl:24px;--r-3xl:28px;--r-pill:9999px;
+  --shadow-card:0 1px 3px #00000008;--shadow-pop:0 16px 48px #0000001f,0 0 0 1px #0000000d;
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);--ease-drawer:cubic-bezier(.32,.72,0,1);
+  --wrap:1200px;--gutter:clamp(16px,4vw,40px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:auto}
+body{margin:0;background:var(--surface);color:var(--text);font:400 16px/26px "Didit Grotesk",-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
+img,video,canvas,svg{display:block;max-width:100%}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+.wrap{width:100%;max-width:calc(var(--wrap) + 2*var(--gutter));margin-inline:auto;padding-inline:var(--gutter)}
+/* Type: the site's sizes at desktop, fluid below. Tracking is tighter as type grows; body stays at 0. */
+.t-display{font-size:clamp(40px,7.2vw,96px);line-height:1.02;font-weight:500;letter-spacing:-.03em;color:var(--heading);text-wrap:balance}
+.t-h1{font-size:clamp(36px,5.6vw,80px);line-height:1.05;font-weight:500;letter-spacing:-.02em;color:var(--heading);text-wrap:balance}
+.t-h2{font-size:clamp(28px,3.4vw,44px);line-height:1.14;font-weight:500;letter-spacing:-.02em;color:var(--heading);text-wrap:balance}
+.t-h3{font-size:20px;line-height:26px;font-weight:500;letter-spacing:-.015em;color:var(--heading)}
+.t-lede{font-size:clamp(17px,1.4vw,19px);line-height:1.58;color:var(--subtle);text-wrap:pretty}
+.t-body{font-size:16px;line-height:26px;color:var(--text);text-wrap:pretty}
+.t-small{font-size:14px;line-height:21px;color:var(--subtle)}
+.t-num{font-variant-numeric:tabular-nums}
+/* Buttons: the site's 44px pills. One primary per view. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:var(--r-pill);border:1px solid transparent;font-size:16px;font-weight:500;cursor:pointer;white-space:nowrap;transition:scale .16s var(--ease-out),background-color .16s ease,border-color .16s ease}
+.btn:active{scale:.97}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-secondary{background:var(--surface);border-color:var(--field-line);color:var(--heading)}
+.btn-text{padding:0 4px;color:var(--accent)}
+@media (hover:hover) and (pointer:fine){.btn-primary:hover{background:var(--accent-hover)}.btn-secondary:hover{border-color:#c7c7cc}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+:where(:focus-visible){border-radius:6px}   /* zero specificity: a control keeps its own radius under the ring (a pill stays a pill); bare links get 6 px (Francesc, 14 Dec: "no button squared") */
+/* Reveal: kit.js adds .in once the element is in view. Stagger with style="--i:2". Never from scale 0. */
+[data-reveal]{opacity:0;translate:0 14px;transition:opacity .6s var(--ease-out),translate .6s var(--ease-out);transition-delay:calc(var(--i,0)*60ms)}
+[data-reveal].in{opacity:1;translate:0 0}
+@media (prefers-reduced-motion:reduce){[data-reveal]{translate:none;transition:opacity .2s ease}}
+/* Proposal chrome (not part of the design): the page header and the bar above each variant. */
+.pv-head{padding:40px 0 8px}
+.pv-head h1{font-size:32px;line-height:38px;font-weight:500;letter-spacing:-.02em;color:var(--heading)}
+.pv-head p{max-width:760px;margin-top:8px;color:var(--subtle)}
+.pv-head nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pv-head nav a{height:32px;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--field-line);display:inline-flex;align-items:center;font-size:14px;color:var(--heading)}
+.pv-notes{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:6px;max-width:760px;color:var(--text);font-size:15px;line-height:23px}
+.pv-notes li{padding-left:16px;position:relative}.pv-notes li::before{content:"";position:absolute;left:0;top:10px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.pv-now{margin:20px 0 0}.pv-now summary{cursor:pointer;font-size:14px;color:var(--accent)}.pv-now img{margin-top:12px;width:100%;border-radius:var(--r-lg);border:1px solid var(--line)}
+.pv-bar{position:sticky;top:0;z-index:50;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:10px var(--gutter);background:rgb(255 255 255/.86);backdrop-filter:blur(14px) saturate(160%);border-block:1px solid var(--line);margin-top:56px}
+.pv-bar b{font-size:15px;font-weight:600;color:var(--heading)}.pv-bar span{font-size:14px;color:var(--subtle)}
+.variant{position:relative}
+/* Disclosure ("more"): the one way detail is tucked away on these pages. The text is in the HTML from the start (SEO);
+   it is only collapsed. Markup:
+   <div class="more"><button class="more-btn" aria-expanded="false"><i></i>Label</button><div class="more-panel"><div>…</div></div></div>
+   kit.js toggles aria-expanded; add data-group="name" on several .more to keep one open at a time. */
+.more-btn{display:inline-flex;align-items:center;gap:10px;padding:6px 0;border:0;background:none;cursor:pointer;font-size:16px;line-height:24px;font-weight:500;color:var(--heading);text-align:left}
+.more-btn i{position:relative;flex:none;width:28px;height:28px;border-radius:50%;background:var(--surface-3);transition:background-color .16s ease,rotate .3s var(--ease-out),scale .16s var(--ease-out)}
+.more-btn i::before,.more-btn i::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:1.5px;border-radius:1px;background:currentColor;translate:-50% -50%}
+.more-btn i::after{rotate:90deg}
+.more-btn[aria-expanded="true"] i{rotate:45deg}
+.more-btn:active i{scale:.92}
+@media (hover:hover) and (pointer:fine){.more-btn:hover i{background:var(--line-strong)}}
+.more-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .36s var(--ease-out)}
+.more-panel>div{min-height:0;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .24s ease-out,visibility 0s linear .36s}
+.more-btn[aria-expanded="true"]+.more-panel{grid-template-rows:1fr}
+.more-btn[aria-expanded="true"]+.more-panel>div{opacity:1;visibility:visible;transition:opacity .3s ease-out .06s,visibility 0s}
+@media (prefers-reduced-motion:reduce){.more-panel,.more-panel>div,.more-btn i{transition:none}}

@@ -1,0 +1,156 @@
+.identity-art-scene {
+  --ix: 0;
+  --iy: 0;
+  position: relative;
+  width: 88%;
+  left: 8%;
+  aspect-ratio: 1.76;
+  isolation: isolate;
+  pointer-events: none;
+}
+.identity-art-card-position {
+  position: absolute;
+  left: 8%;
+  top: 16%;
+  width: 66%;
+  aspect-ratio: 780 / 493;
+  perspective: 900px;
+  animation: identity-art-card-travel 15s ease-in-out infinite;
+}
+.identity-art-card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--iy) * -13deg)) rotateY(calc(var(--ix) * 13deg));
+}
+.identity-art-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 3.7% / 5.9%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  box-shadow: 0 1px 3px #142b5938, 0 12px 25px #34477b30;
+}
+.identity-art-face img, .identity-art-mini img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.identity-art-back { transform: rotateY(180deg); }
+.identity-art-holo {
+  position: absolute;
+  inset: 0;
+  mask: url("/media/kiku/assets/bento/id-front-holo.webp") center / 100% 100% no-repeat;
+  -webkit-mask: url("/media/kiku/assets/bento/id-front-holo.webp") center / 100% 100% no-repeat;
+  background: linear-gradient(115deg,#ff4f9a,#ffc94a,#3fe0a0,#3fb4ff,#9a5cff,#ff4f9a);
+  background-size: 320% 100%;
+  background-position: calc(50% + var(--ix) * 40%) 50%;
+  opacity: .38;
+  mix-blend-mode: soft-light;
+}
+.identity-art-phone-position {
+  position: absolute;
+  top: 50%;
+  left: 41%;
+  width: 24%;
+  aspect-ratio: 1312 / 2708;
+  transform: translate(-50%, -50%);
+  animation: identity-art-phone-travel 15s ease-in-out infinite;
+  z-index: 2;
+}
+.identity-art-phone {
+  position: absolute;
+  inset: 0;
+  border-radius: 17% / 8%;
+  box-shadow: 0 12px 24px #17234542;
+  transform: translate(calc(var(--ix) * 5px), calc(var(--iy) * 4px)) rotate(calc(var(--ix) * .6deg));
+}
+.identity-art-bezel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+}
+.identity-art-screen {
+  position: absolute;
+  inset: 2.8% 3.54%;
+  border-radius: 14.7% / 6.8%;
+  overflow: hidden;
+  background: #fff url("/media/kiku/f/website-v6-review/landing-next/media/status-bar.svg") top / 100% auto no-repeat;
+}
+.identity-art-camera, .identity-art-selfie {
+  position: absolute;
+  top: 7%;
+  left: 0;
+  width: 100%;
+  height: 86%;
+  background: radial-gradient(ellipse at 40% 40%,#c2d5ff,#7e91bc 65%,#354764);
+}
+.identity-art-mini {
+  position: absolute;
+  left: -28%;
+  top: 32%;
+  width: 156%;
+  aspect-ratio: 780 / 493;
+  border-radius: 4%;
+  overflow: hidden;
+  transform: translate(calc(var(--ix) * -4px), calc(var(--iy) * -3px));
+  box-shadow: 0 2px 6px #0005;
+}
+.identity-art-frame {
+  position: absolute;
+  inset: 27% 7% 29%;
+  border: 1px solid #fff9;
+  border-radius: 7%;
+}
+.identity-art-prompt, .identity-art-address {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 500 clamp(3px, 1.45cqw, 9px)/1.2 system-ui, sans-serif;
+}
+.identity-art-prompt { top: 12%; color: white; }
+.identity-art-address {
+  top: auto;
+  bottom: 3%;
+  left: 12%;
+  right: 12%;
+  padding: 2% 0;
+  color: #fff;
+  background: #454750;
+  border-radius: 20px;
+}
+.identity-art-selfie {
+  object-fit: cover;
+  opacity: 0;
+  animation: identity-art-selfie 15s ease-in-out infinite;
+}
+@keyframes identity-art-phone-travel {
+  0%, 37%, 100% { left: 41%; }
+  46%, 92% { left: 68%; }
+}
+@keyframes identity-art-card-travel {
+  0%, 37%, 100% { left: 8%; filter: none; }
+  46%, 92% { left: 1%; filter: saturate(.9); }
+}
+@keyframes identity-art-selfie {
+  0%, 39%, 97%, 100% { opacity: 0; }
+  46%, 91% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .identity-art-card-position, .identity-art-phone-position, .identity-art-selfie {
+    animation: none;
+  }
+}
+.identity-art-card {
+  animation: identity-art-card-turn 15s ease-in-out infinite;
+}
+@keyframes identity-art-card-turn {
+  0%, 17%, 35%, 100% { rotate: y 0deg; }
+  23%, 30% { rotate: y 180deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .identity-art-card { animation: none; }
+}
