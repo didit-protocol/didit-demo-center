@@ -1,0 +1,260 @@
+/* Bot protection (/products/bot-protection). Only this page's pieces; the frame (hero grid, headings, kicker, steps, pricing,
+   integration, FAQ, related, closing card) is the shared CSS. Calm at rest, richer when touched; transform and opacity only.
+   No red anywhere: a blocked attempt is neutral ink, a challenged one is Didit blue, a person is green. */
+.bpp{--bp-ease:cubic-bezier(.32,.72,0,1);--bp-out:cubic-bezier(.23,1,.32,1);--bp-glow:0 0 0 3px rgb(37 103 255/.14),0 0 18px rgb(37 103 255/.32);
+  --ok:#34c759;--ok-t:#1b7a3a;--ring:inset 0 0 0 1px rgb(16 24 40/.12);--sh:0 1px 2px rgb(10 42 102/.05),0 12px 32px -8px rgb(10 42 102/.12);
+  --sh2:0 1px 2px rgb(10 42 102/.06),0 22px 48px -14px rgb(10 42 102/.22)}
+.bpp :where(button,a,input):focus-visible{outline:none;box-shadow:var(--bp-glow)}
+:where(.bpp button){font:inherit;color:inherit;cursor:pointer}
+.bpp .ln-head span{color:#8a8f98}
+.bpp code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.bpp .ln-lede code{padding:.1em .35em;border-radius:6px;background:rgb(10 42 102/.05);color:var(--heading);font-size:.86em}
+.bp-new{margin-left:6px;color:var(--accent);font-weight:500}
+.bp-trustl{margin:14px 0 0;font-size:14px;line-height:20px;color:var(--subtle)}
+.bp-ac-top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px}
+.bp-ac-top+.ac-grid{margin-top:0}
+.bp-cap{margin:0;max-width:74ch;font-size:14px;line-height:20px;color:var(--subtle);text-wrap:pretty}
+.bp-after{display:grid;gap:20px}
+.bp-tk{flex:none;width:16px;height:16px;fill:none;stroke:var(--ok-t);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── the console card kit, as the bento draws it (the pill's dot concentric in its round end; component math) ── */
+.bpp .bn-pill{--py:4px;--pill:calc(var(--py) + .5lh);position:relative;display:inline-flex;align-items:center;flex:none;font-size:12px;line-height:16px;font-weight:500;
+  padding:var(--py) calc(var(--py) + .5lh * (1 - pi / 4) + 2px) var(--py) calc(var(--pill) + 3px + 7px);border-radius:var(--pill);white-space:nowrap;
+  background:#f1f2f5;color:#5b6475;--dot:#a2a2a8;transition:background-color .3s ease,color .3s ease}
+.bpp .bn-pill::before{content:"";position:absolute;left:calc(var(--pill) - 3px);top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--dot);transition:background-color .3s ease}
+.bpp .bn-pill.ok{background:#e7f7ec;color:var(--ok-t);--dot:var(--ok)}
+.bpp .bn-pill.ch{background:var(--accent-soft);color:var(--accent);--dot:var(--accent)}
+.bpp .bn-pill.bl{background:#e9ebf0;color:var(--heading);--dot:var(--heading)}
+.bpp .bn-ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.bpp .cz-h{display:flex;align-items:center;gap:12px}
+.bpp .cz-av{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-style:normal}
+.bpp .cz-tt{display:grid;min-width:0;margin-right:auto}
+.bpp .cz-tt b{font-size:15px;line-height:20px;font-weight:500;color:var(--heading);letter-spacing:-.01em}
+.bpp .cz-tt .vz-s{font-size:12px;line-height:16px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-card{display:grid;gap:16px;padding:clamp(18px,3vw,26px);border-radius:28px;background:#fff;box-shadow:var(--sh2)}
+.bp-card p{margin:0}
+
+/* ── 0 hero: attempts at the door (the console's "Only allow humans" switch). A person passes behind it and is signed in. A bot tries the
+      door and stops against it: its face turns into a chip, the door says why, then it is set aside on the stopped stack. Visitors send their
+      own with the two buttons under it. A 600 × 536 stage scaled to its column (bp.js sets --k; the box reserves its height, nothing moves).
+      No JS: the last frame as the markup places it, no buttons. No red: blocked is ink. ── */
+.bph-wrap{display:grid;justify-items:center;min-width:0;overflow:clip;overflow-clip-margin:60px}
+.bph{width:100%;max-width:600px;display:grid;gap:20px;--cx:40px;--cw:520px}
+.bph-st{position:relative;width:100%;aspect-ratio:600/536}
+.bph-in{position:absolute;left:0;top:0;width:600px;height:536px;transform-origin:0 0;scale:var(--k,1)}
+.bph-in p{margin:0}
+.bph-lb{position:absolute;left:var(--cx);width:var(--cw);display:flex;justify-content:space-between;padding-inline:6px;font-size:13px;line-height:20px;color:var(--subtle)}
+.bph-lb.top{top:0}.bph-lb.low{top:292px}
+.bph-lb b{font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+.bph-c{position:absolute;z-index:1;left:var(--cx);top:0;width:var(--cw);height:64px;display:flex;align-items:center;gap:12px;padding:0 16px 0 12px;border-radius:20px;
+  background:#fff;box-shadow:var(--sh);transform-origin:50% 0;translate:0 var(--y,96px);scale:var(--s,1);opacity:var(--o,0);
+  transition:translate var(--d,.55s) var(--e,cubic-bezier(.19,1,.22,1)),scale .5s var(--bp-out),opacity .35s ease,background-color .35s ease,box-shadow .35s ease}
+.bph-c>*{transition:opacity .3s ease}
+.bph-c.bk>*{opacity:0}
+.bph-t{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-style:normal;
+  transition:background-color .35s ease,color .35s ease,opacity .3s ease}
+.bph-t .bn-ico{grid-area:1/1;width:20px;height:20px;transition:opacity .25s ease,scale .4s var(--bp-out),filter .25s ease}
+.bph-t .bn-ico+.bn-ico,.bph-c.bot .bph-t .bn-ico:first-child{opacity:0;scale:.6;filter:blur(3px)}
+.bph-c.bot .bph-t .bn-ico+.bn-ico{opacity:1;scale:1;filter:none}
+.bph-c.bot .bph-t{background:#2a3140;color:#fff}   /* the bot shows itself: an ink chip where a person's face was */
+.bph-tx{display:grid;min-width:0;margin-right:auto}
+.bph-tx b{font-size:15px;line-height:20px;font-weight:500;letter-spacing:-.01em;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bph-sub{display:grid;min-width:0}
+.bph-sub small{grid-area:1/1;font-size:13px;line-height:18px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s ease,translate .4s var(--bp-out),filter .3s ease}
+.bph-c .bph-why{opacity:0;translate:0 4px;filter:blur(2px)}
+.bph-c.v .bph-why{opacity:1;translate:0;filter:none}
+.bph-c.v small:has(+.bph-why){opacity:0;translate:0 -4px;filter:blur(2px)}
+.bph-c .bn-pill{opacity:0;scale:.94;transition:opacity .3s ease,scale .4s var(--bp-out)}
+.bph-c.v .bn-pill{opacity:1;scale:1}
+.bph-c.out{background:#f6f7f9;box-shadow:0 0 0 1px rgb(16 24 40/.06)}
+.bph-c.out b{color:#3a4252}
+/* the door */
+.bph-door{position:absolute;z-index:3;left:0;top:204px;width:600px;height:64px;display:flex;align-items:center;gap:16px;padding:0 20px;border-radius:22px;background:#fff;box-shadow:var(--sh2)}
+.bph-door::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 1px rgb(37 103 255/.22),0 0 28px 2px rgb(37 103 255/.3);opacity:0;transition:opacity .4s ease,box-shadow .3s ease;pointer-events:none}
+.bph-door.chk::after{opacity:1;transition-duration:.2s}
+.bph-door.bl::after{opacity:1;box-shadow:0 0 0 1.5px rgb(16 24 40/.55),0 14px 32px -10px rgb(16 24 40/.3);transition-duration:.15s}
+.bph-dt{display:grid;min-width:0;margin-right:auto}
+.bph-dt>span{grid-area:1/1;display:grid;gap:1px;min-width:0;transition:opacity .25s ease,translate .4s var(--bp-out),filter .25s ease}
+.bph-dt>.bph-no,.bph-door.bl .bph-on{opacity:0;filter:blur(2px)}
+.bph-dt>.bph-no{translate:0 6px}.bph-door.bl .bph-on{translate:0 -6px}
+.bph-door.bl .bph-no{opacity:1;translate:0;filter:none}
+.bph-dt b{display:flex;align-items:center;gap:8px;font-size:15px;line-height:20px;font-weight:500;letter-spacing:-.01em;color:var(--heading);white-space:nowrap}
+.bph-on b i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.bph-no b i{display:grid;margin-inline:-3px -1px}.bph-no b .bn-ico{width:16px;height:16px}
+.bph-dt small{font-size:13px;line-height:18px;color:var(--subtle);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bph-dt [data-n]{display:inline-block}
+.bph-dt [data-n].tick{animation:bph-tick .35s var(--bp-out)}
+@keyframes bph-tick{from{translate:0 5px;opacity:0}}
+.bph-sw{flex:none;width:40px;height:24px;border-radius:12px;background:var(--accent);position:relative}
+.bph-sw::after{content:"";position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(16 24 40/.25)}
+.bph.rs *{transition:none!important}
+/* the two buttons: pills by component math (icon concentric in its round end, the text gets back what the curve cuts) */
+.bph-ctl{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}
+.bph:not(.js) .bph-ctl{display:none}
+.bph-ctl>span{font-size:14px;line-height:20px;color:var(--subtle);margin-right:2px}
+.bph-ctl button{--py:.5em;--px:1em;--pill:calc(var(--py) + .5lh);display:inline-flex;align-items:center;gap:max(var(--py),var(--px) - (1lh - 1cap) / 2);
+  padding:var(--py) var(--px);border:0;border-radius:var(--pill);background:#fff;font-size:14px;line-height:20px;font-weight:500;color:var(--heading);
+  box-shadow:0 0 0 1px rgb(16 24 40/.1),0 1px 2px rgb(16 24 40/.06);transition:box-shadow .15s ease,background-color .15s ease,scale .15s cubic-bezier(.25,.46,.45,.94)}
+.bph-ctl button .bn-ico{width:1lh;height:1lh;margin-inline-start:calc(var(--py) - var(--px));stroke-width:1.6}
+.bph-ctl button>:last-child{margin-inline-end:calc(var(--pill) * (1 - pi / 4))}
+.bph-ctl button:active{scale:.97}
+@media (hover:hover) and (pointer:fine){.bph-ctl button:hover{background:#f7f8fa;box-shadow:0 0 0 1px rgb(16 24 40/.16),0 2px 6px rgb(16 24 40/.08)}}
+@media (pointer:coarse){.bph-ctl button{--py:.75em}}
+.bph-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+/* narrow stage */
+.bph.nar{--cx:12px;--cw:376px}
+.bph.nar .bph-st{aspect-ratio:400/536}
+.bph.nar .bph-in{width:400px}
+.bph.nar .bph-door{width:400px;padding:0 16px}
+.bph.nar .bph-c{gap:10px;padding:0 12px 0 10px}
+.bph.nar .bph-tx b{font-size:14px}
+@media (prefers-reduced-motion:reduce){.bph *{transition-duration:.01s!important;animation:none!important}}
+
+/* ── 1 step by step: the shared step panels. Each picture is one console object that is there at rest; only the part that explains
+      the step moves when the card is seen (and again on hover or tap): the press and its signals, the checks, the mode thumb, the record. ── */
+.bpp .st-pic{--st-done:2400}
+.hp-card{display:grid;gap:10px;width:min(244px,86%);padding:14px;border-radius:16px;background:#fff;box-shadow:var(--sh)}
+.hp-card>b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading)}
+.hp-fl{display:flex;align-items:center;height:36px;padding:0 10px;border-radius:10px;box-shadow:var(--ring);font-size:12px;line-height:16px;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp-btn{display:grid;place-items:center;height:34px;border-radius:17px;background:var(--accent);color:#fff;font-size:13px;line-height:18px;font-weight:500}
+.st-pic[data-pic="open"]{align-content:center;gap:12px}
+.hp-sigs{display:flex;gap:8px}
+.hp-sigs span{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 8px;border-radius:14px;background:var(--accent-soft);color:var(--accent);font-size:12px;line-height:18px;font-weight:500;
+  transition:opacity .4s ease calc(.55s + var(--n) * .12s),translate .6s var(--bp-out) calc(.55s + var(--n) * .12s)}
+.hp-sigs .bn-ico,.hp-fp .bn-ico{width:16px;height:16px}
+.bpp.rv-js .st-pic:not(.go) .hp-sigs span{opacity:0;translate:0 -8px;transition:none}
+.st-pic.go .hp-btn{animation:hp-press .5s cubic-bezier(.25,.46,.45,.94) .15s}
+@keyframes hp-press{35%{scale:.96;filter:brightness(.94)}}
+/* 2: the six protections check the attempt, top to bottom; the one that matched stays lit */
+.hp-fp{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--subtle)}
+.hp-chk{list-style:none;margin:0;padding:0;display:grid}
+.hp-chk li{display:flex;align-items:center;justify-content:space-between;gap:10px;height:24px;margin-inline:-6px;padding-inline:6px;border-radius:8px;font-size:12.5px;line-height:16px;color:var(--heading);white-space:nowrap}
+.hp-chk li>:last-child{transition:opacity .3s ease calc(.2s + var(--n) * .11s),scale .4s var(--bp-out) calc(.2s + var(--n) * .11s)}
+.hp-chk .bp-tk{width:14px;height:14px;stroke:#a2a8b4}
+.hp-chk em{font-style:normal;font-size:12px;font-weight:500;color:var(--accent)}
+.hp-chk .hit{background:var(--accent-soft);transition:background-color .5s ease .95s}
+.bpp.rv-js .st-pic:not(.go) .hp-chk li>:last-child{opacity:0;scale:.8;transition:none}
+.bpp.rv-js .st-pic:not(.go) .hp-chk .hit{background:none;transition:none}
+/* 3: the console's mode control; the thumb steps Log, Challenge, Block and the line under it says what each does */
+.hp-seg{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px;border-radius:11px;background:#f1f2f5}
+.hp-seg::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:calc((100% - 6px) / 4);border-radius:8px;background:#fff;box-shadow:0 1px 2px rgb(16 24 40/.14);translate:300% 0}
+.st-pic[data-pic="mode"] .hp-card{width:min(268px,92%)}
+.hp-seg span{position:relative;padding:4px 0;font-size:11px;line-height:16px;text-align:center;color:var(--subtle)}
+.hp-seg span:last-child{color:var(--heading);font-weight:500}
+.hp-say{display:grid;min-height:32px}
+.hp-say small{grid-area:1/1;font-size:12px;line-height:16px;color:var(--subtle);text-wrap:pretty;opacity:0}
+.hp-say small:last-child{opacity:1}
+.hp-pn{display:flex;align-items:center;gap:10px}
+.hp-pn i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#f1f2f5;color:#5b6475}
+.hp-pn i .bn-ico{width:16px;height:16px}
+.hp-pn b{font-size:13.5px;line-height:18px;font-weight:500;color:var(--heading)}
+.st-pic.go:not(.done) .hp-seg::before{animation:hp-thumb 2.2s cubic-bezier(.645,.045,.355,1) both}
+.st-pic.go:not(.done) .hp-seg span:nth-child(2),.st-pic.go:not(.done) .hp-say small:nth-child(1){animation:hp-m1 2.2s ease both}
+.st-pic.go:not(.done) .hp-seg span:nth-child(3),.st-pic.go:not(.done) .hp-say small:nth-child(2){animation:hp-m2 2.2s ease both}
+.st-pic.go:not(.done) .hp-seg span:nth-child(4),.st-pic.go:not(.done) .hp-say small:nth-child(3){animation:hp-m3 2.2s ease both}
+@keyframes hp-thumb{0%,24%{translate:100% 0}38%,62%{translate:200% 0}76%,100%{translate:300% 0}}
+@keyframes hp-m1{0%,24%{color:var(--heading);opacity:1}34%,100%{color:var(--subtle);opacity:var(--off,1)}}
+@keyframes hp-m2{0%,28%{color:var(--subtle);opacity:var(--off,1)}38%,62%{color:var(--heading);opacity:1}72%,100%{color:var(--subtle);opacity:var(--off,1)}}
+@keyframes hp-m3{0%,66%{color:var(--subtle);opacity:var(--off,1)}76%,100%{color:var(--heading);opacity:1}}
+.hp-say small{--off:0}
+/* 4: the attempt as the console records it */
+.hp-ev{justify-items:start}
+.hp-ev>b{text-wrap:balance}
+.hp-evd{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;width:100%;padding:10px 0;border-block:1px solid rgb(16 24 40/.08)}
+.hp-evd span{display:grid;min-width:0;font-size:12.5px;line-height:16px;font-weight:500;color:var(--heading)}
+.hp-evd small{font-size:11.5px;line-height:15px;font-weight:400;color:var(--subtle);text-wrap:pretty}
+.hp-evd em{font-style:normal;font-size:12px;font-weight:500;color:var(--heading)}
+.hp-rec,.bp-rec{display:flex;align-items:center;gap:6px;font-size:13px;line-height:20px;font-weight:500;color:var(--ok-t)}
+.hp-ev :is(.bn-pill,.hp-evd,.hp-rec){transition:opacity .4s ease var(--d,0s),translate .6s var(--bp-out) var(--d,0s)}
+.hp-ev .bn-pill{--d:.15s}.hp-ev .hp-evd{--d:.5s}.hp-ev .hp-rec{--d:1.05s}
+.bpp.rv-js .st-pic:not(.go) .hp-ev :is(.bn-pill,.hp-evd,.hp-rec){opacity:0;translate:0 6px;transition:none}
+
+/* ── 2 see it in action: the protections (a mode each) beside the sign-in feed ── */
+.bp-lab{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(24px,4vw,56px);align-items:start}
+.bp-pro{padding:8px;border-radius:28px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -30px rgb(16 24 40/.3)}
+.bp-pro-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 16px 12px;cursor:pointer}
+.bp-pro-h>span{display:grid;gap:2px}
+.bp-pro-h b{font-size:17px;line-height:24px;font-weight:500;color:var(--heading)}
+.bp-pro-h small,.bp-pn small{font-size:13px;line-height:18px;color:var(--subtle);text-wrap:pretty}
+.bp-pro-h input,.bp-seg input{position:absolute;opacity:0;pointer-events:none}
+.bp-sw{width:36px;height:22px;border-radius:11px;background:#e3e6ec;position:relative;transition:background-color .25s var(--bp-out)}
+.bp-sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(16 24 40/.25);transition:translate .25s var(--bp-out)}
+.bp-pro-h input:checked+.bp-sw{background:var(--accent)}.bp-pro-h input:checked+.bp-sw::after{translate:14px 0}
+.bp-pro-h input:focus-visible+.bp-sw{box-shadow:var(--bp-glow)}
+.bp-pol{list-style:none;margin:0;padding:0;display:grid;transition:opacity .3s ease}
+.bp-pol li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:start;gap:10px 12px;padding:12px 16px;border-radius:20px;transition:background-color .3s ease}
+.bp-pol li.hl{background:var(--surface-2)}
+.bp-pi{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#f1f2f5;color:#5b6475;font-style:normal;transition:background-color .3s ease,color .3s ease}
+.bp-pol li.hl .bp-pi{background:var(--accent-soft);color:var(--accent)}
+.bp-pn{display:grid;gap:1px}
+.bp-pn b{font-size:15px;line-height:22px;font-weight:500;color:var(--heading)}
+.bp-ctl{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.bp-md{flex:1 1 200px;min-width:0;font-size:13px;line-height:18px;color:var(--subtle);text-wrap:pretty}
+.bp-md.sw{animation:bp-md .35s var(--bp-out)}
+@keyframes bp-md{from{opacity:0;translate:0 4px;filter:blur(2px)}}
+/* the console's segmented control: one thumb that slides to the chosen mode (a transition, so a second click mid-way just redirects it) */
+.bp-seg{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:0 0 288px;max-width:100%;padding:3px;border-radius:12px;background:#f1f2f5}
+.bp-seg::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:calc((100% - 6px) / 4);border-radius:9px;background:#fff;box-shadow:0 1px 2px rgb(16 24 40/.14);
+  translate:calc(var(--at,0) * 100%) 0;transition:translate .32s var(--bp-ease)}
+.bp-seg:has(label:nth-child(2) :checked){--at:1}.bp-seg:has(label:nth-child(3) :checked){--at:2}.bp-seg:has(label:nth-child(4) :checked){--at:3}
+.bp-seg label{position:relative;cursor:pointer}
+.bp-seg span{display:block;padding:5px 0;border-radius:9px;text-align:center;font-size:13px;line-height:18px;color:var(--subtle);transition:color .2s ease,background-color .15s ease,scale .15s cubic-bezier(.25,.46,.45,.94)}
+.bp-seg label:active span{scale:.96}
+.bp-seg input:checked+span{color:var(--heading);font-weight:500}
+.bp-seg input:focus-visible+span{box-shadow:var(--bp-glow)}
+@media (hover:hover) and (pointer:fine){.bp-seg label:hover span{color:var(--heading)}.bp-pro:not(.off) .bp-seg label:hover input:not(:checked)+span{background:rgb(255 255 255/.6)}}
+@media (pointer:coarse){.bp-seg span{padding-block:9px}}
+.bp-pro.off .bp-pol{opacity:.4}.bp-pro.off .bp-seg label{cursor:default}.bp-pro.off .bp-seg::before{box-shadow:none;background:rgb(255 255 255/.7)}
+.bp-feed{margin:0;display:grid;gap:14px}
+.bp-feed figcaption,.bp-rp-c figcaption{font-size:13px;line-height:18px;color:var(--subtle);text-wrap:pretty}
+.bp-today{font-size:12px;line-height:16px;color:var(--subtle)}
+.bp-ev{list-style:none;margin:0;padding:0;display:grid}
+.bp-ev li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:12px;margin-inline:-8px;padding:9px 8px;border-radius:12px;transition:background-color .35s ease,box-shadow .35s ease,opacity .3s ease}
+.bp-ev li+li{box-shadow:0 -1px 0 var(--hl)}
+.bp-ev .bn-pill{justify-self:start}
+.bp-ev-t{display:grid;min-width:0}
+.bp-ev-t b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-ev-t small{font-size:12px;line-height:16px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-ev time{font-size:12px;line-height:16px;color:var(--faint);font-variant-numeric:tabular-nums}
+.bp-ev li.hl,.bp-ev li.hl+li{box-shadow:none}
+.bp-ev li.hl{background:var(--accent-soft);box-shadow:0 0 20px 4px var(--accent-soft)}
+.bp-ev li.off>:not(.bn-pill){opacity:.45}
+.bp-ev .bn-pill.pop{animation:bp-pop .3s var(--bp-out)}
+@keyframes bp-pop{from{scale:.94;opacity:.4}}
+.bp-say{min-height:40px;font-size:14px;line-height:20px;color:var(--subtle);text-wrap:pretty}
+.bp-mir{display:none!important}
+.bp-pol .bn-pill.pop{animation:bp-pop .3s var(--bp-out)}
+@media (max-width:899px){.bp-lab{grid-template-columns:minmax(0,1fr)}.bp-mir{display:inline-flex!important;align-self:center;grid-column:3;grid-row:1}
+  .bp-pol li{row-gap:6px}.bp-pn{display:contents}.bp-pn b{grid-column:2;grid-row:1;align-self:center}.bp-pn small{grid-column:2/-1}.bp-ctl{margin-top:4px}}
+@media (max-width:479px){.bp-pn small,.bp-ctl{grid-column:1/-1}.bp-seg{flex-basis:100%}}
+@media (max-width:359px){.bp-seg span{font-size:12px}}
+@media (max-width:479px){.bp-ev li{grid-template-columns:minmax(0,1fr) auto}.bp-ev .bn-pill{grid-column:2;grid-row:1;justify-self:end}.bp-ev time{display:none}}
+
+/* ── 3 what you see: the five live fields; a field lights its part of the attempt card with a soft glow ── */
+.bp-rp{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(24px,4vw,64px);align-items:start}
+.bp-rp-f{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.bp-rp-f button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;width:100%;min-height:44px;padding:14px 18px;border:0;border-radius:20px;background:none;text-align:left;transition:background-color .3s ease,scale .16s var(--bp-out)}
+.bp-rp-f button:active{scale:.99}
+.bp-rp-f .i{width:20px;height:20px;margin-block:2px;color:var(--heading)}
+.bp-rp-f b{display:block;font-size:17px;line-height:24px;font-weight:500;color:var(--heading)}
+.bp-rp-f button>span>span{display:block;font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+.bp-rp-f button.on{background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05)}
+@media (hover:hover) and (pointer:fine){.bp-rp-f button:hover{background:#fff}}
+.bp-rp-c{position:sticky;top:96px;margin:0;display:grid;gap:14px}
+.bp-ban{font-size:14px;line-height:20px;color:var(--heading);text-wrap:pretty}
+.bp-dl{margin:0;display:grid;gap:2px}
+.bp-dl div{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-inline:-8px;padding:6px 8px;border-radius:10px;font-size:14px;line-height:20px;transition:box-shadow .35s ease,background-color .35s ease}
+.bp-dl dt{color:var(--subtle)}.bp-dl dd{margin:0;color:var(--heading);font-weight:500;text-align:end}
+.bp-dl code{font-size:13px;font-weight:400}
+.bp-dl div.hl{background:var(--accent-soft);box-shadow:0 0 20px 4px var(--accent-soft)}
+.bp-tag{display:inline-block;padding:2px 9px;border-radius:10px;background:#e9ebf0;font-size:12px;line-height:16px;font-weight:500;color:var(--heading)}
+.bp-score{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 14px;border-radius:12px;background:rgb(10 42 102/.04);font-size:13px;line-height:20px}
+.bp-score code{color:var(--heading);overflow-wrap:anywhere}.bp-score b{font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+@media (max-width:899px){.bp-rp{grid-template-columns:minmax(0,1fr)}.bp-rp-c{position:static;order:-1}}
+
+/* ── arrivals: each [data-rv] rises once as it comes on screen (bp.js); reduced motion: there at once ── */
+.bpp.rv-js [data-rv]{opacity:0;translate:0 14px;transition:opacity .7s var(--bp-out) calc(var(--i,0) * 90ms),translate .9s var(--bp-out) calc(var(--i,0) * 90ms)}
+.bpp.rv-js [data-rv].in{opacity:1;translate:0 0}
+@media (prefers-reduced-motion:reduce){.bpp *{animation:none!important}}
+/* the pricing module greens its total name when every switch is on (a complete check elsewhere); here the second switch is a price tier, so it stays ink */
+.bpp .pm-bd.is-full .pm-name{color:var(--heading)}

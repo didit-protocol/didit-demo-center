@@ -1,0 +1,193 @@
+/* Device and IP analysis (/products/device-ip-analysis). Only this page's pieces; the frame (hero grid, headings, kicker, steps, pricing,
+   integration, FAQ, related, closing card) is the shared CSS. Calm at rest, richer when touched; transform and opacity only. */
+.dpp{--dp-ease:cubic-bezier(.32,.72,0,1);--dp-out:cubic-bezier(.23,1,.32,1);--dp-glow:0 0 0 3px rgb(37 103 255/.14),0 0 18px rgb(37 103 255/.32);
+  --ok:#34c759;--ok-t:#1b7a3a;--wr:#f5a524;--wr-t:#8a5300;--no-t:#b42318;--ring:inset 0 0 0 1px rgb(16 24 40/.12);--sh:0 1px 2px rgb(10 42 102/.05),0 12px 32px -8px rgb(10 42 102/.12);
+  --sh2:0 1px 2px rgb(10 42 102/.06),0 22px 48px -14px rgb(10 42 102/.22)}
+.dpp :where(button,a,input):focus-visible{outline:none;box-shadow:var(--dp-glow)}
+:where(.dpp button){font:inherit;color:inherit;cursor:pointer}
+.dpp .ln-head span{color:#8a8f98}
+.dpp code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.dp-trustl{margin:14px 0 0;font-size:14px;line-height:20px;color:var(--subtle)}
+.dp-ac-top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px}
+.dp-ac-top+.ac-grid{margin-top:0}
+
+/* ── the console card kit, as the bento draws it (the pill's dot concentric in its round end; component math) ── */
+.dpp .bn-pill{--py:4px;--pill:calc(var(--py) + .5lh);position:relative;display:inline-flex;align-items:center;flex:none;font-size:12px;line-height:16px;font-weight:500;
+  padding:var(--py) calc(var(--py) + .5lh * (1 - pi / 4) + 2px) var(--py) calc(var(--pill) + 3px + 7px);border-radius:var(--pill);white-space:nowrap;
+  background:#f1f2f5;color:#5b6475;--dot:#a2a2a8}
+.dpp .bn-pill::before{content:"";position:absolute;left:calc(var(--pill) - 3px);top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--dot)}
+.dpp .bn-pill.ok{background:#e7f7ec;color:var(--ok-t);--dot:var(--ok)}
+.dpp .bn-pill.wr{background:#fff4de;color:var(--wr-t);--dot:var(--wr)}
+.dpp .bn-pill.no{background:#fdecea;color:var(--no-t);--dot:#f04438}
+.dpp .bn-ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.dpp .cz-h{display:flex;align-items:center;gap:12px}
+.dpp .cz-av{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-style:normal}
+.dpp .cz-tt{display:grid;min-width:0;margin-right:auto}
+.dpp .cz-tt b{font-size:15px;line-height:20px;font-weight:500;color:var(--heading);letter-spacing:-.01em}
+.dpp .cz-tt .vz-s{font-size:12px;line-height:16px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.dp-card{display:grid;gap:16px;padding:20px 22px;border-radius:24px;background:#fff;box-shadow:var(--sh)}
+.dp-warn{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dp-warn li{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:20px;color:var(--heading)}
+.dp-wi{flex:none;width:16px;height:16px;margin-block:2px;fill:none;stroke:var(--wr-t);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.dpp .fl{color:var(--wr-t)}
+.dpp .fl::before{content:"";display:inline-block;width:6px;height:6px;margin-right:7px;border-radius:50%;background:var(--wr);vertical-align:.14em}
+
+/* two values in one place (.dp-sw): a at rest, b when its risk is on. Only what changed moves; the old one leaves up, the new one rises. */
+.dp-sw{display:grid;min-width:0}
+.dp-sw>*{grid-area:1/1;min-width:0;transition:opacity .22s ease,translate .32s var(--dp-out)}
+.dp-sw>.b{opacity:0;translate:0 6px}
+.dp-sw.on>.a{opacity:0;translate:0 -6px}
+.dp-sw.on>.b{opacity:1;translate:0 0}
+.dp-tk{flex:none;width:16px;height:16px;margin-block:2px;fill:none;stroke:var(--ok-t);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dp-ln>*{display:flex;align-items:flex-start;gap:10px}
+.dp-st{justify-items:end}
+
+/* ── 0 hero. The three risk chips are real buttons above the stage (never scaled: thumb-sized on a phone).
+      The stage is 600 × 470, scaled to its column (dp.js sets --k; the box reserves its height, so nothing moves); narrow columns get 400 × 448. ── */
+.dph-wrap{display:grid;justify-items:center;align-content:start;gap:16px;min-width:0}
+.dph-ctl{display:grid;gap:10px;width:100%;max-width:600px}
+.dph-ctl p{margin:0;font-size:14px;line-height:20px;color:var(--subtle)}
+.dph-ctl div{display:flex;flex-wrap:wrap;gap:8px}
+.dph{position:relative;width:100%;max-width:600px;aspect-ratio:600/470}
+.dph-in{position:absolute;left:0;top:0;width:600px;height:470px;transform-origin:0 0;scale:var(--k,1)}
+.dph .dph-ph{--pw:196px;--k:.4482;position:absolute;left:0;top:33px;transition:filter .6s ease}
+.dph-card{position:absolute;left:208px;top:50%;translate:0 -50%;width:392px;padding-inline:20px;gap:14px;box-shadow:var(--sh2)}
+.dph-g{display:grid;gap:4px}
+.dph-gl{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;line-height:16px;font-weight:500;color:var(--subtle);transition:opacity .4s ease,translate .7s var(--dp-out)}
+.dph-gl .i{width:16px;height:16px}
+.dph-g ul{list-style:none;margin:0 -8px;padding:0;display:grid}
+.dph-g li{position:relative;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;--d:calc(.25s + var(--n) * .38s);transition:background-color .25s ease,box-shadow .5s ease}
+.dph-g li>span:first-child{flex:none;white-space:nowrap;font-size:14px;line-height:20px;color:var(--body,#4b5565)}
+.dph-g li code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px;color:var(--faint);opacity:0;transition:opacity .2s ease}
+.dph-g li>.dp-sw{flex:none;margin-left:auto;justify-items:end;transition:opacity .45s ease var(--d),translate .6s var(--dp-out) var(--d)}
+.dph-g li b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dph-g li::after{content:"";position:absolute;right:8px;top:calc(50% - 6px);width:calc(96px + var(--n) * 28px);height:12px;border-radius:6px;background:#eef0f4;opacity:0;transition:opacity .3s ease var(--d)}
+@media (hover:hover) and (pointer:fine){.dph-g li:hover{background:var(--surface-2)}.dph-g li:hover code{opacity:1}}
+.dph-g li.hit{background:#fff8ea;box-shadow:0 0 18px 2px rgb(245 165 36/.22)}
+.dph-card .dp-warn{padding-top:14px;box-shadow:0 -1px 0 rgb(10 42 102/.07)}
+.dph-card .dp-warn li{display:block;white-space:nowrap;font-size:13px;letter-spacing:-.005em;--w:calc(.35s + var(--n) * .26s)}
+.dph-card .dp-warn li>*{transition:opacity .4s ease var(--w),translate .55s var(--dp-out) var(--w)}
+.dph-card .dp-st{transition:opacity .4s ease .2s,scale .5s var(--dp-out) .2s}
+.dph.rs *{transition:none!important}
+.dph.run.s1:not(.s4) .dph-ph{filter:drop-shadow(0 18px 28px rgb(10 42 102/.14)) drop-shadow(0 0 20px rgb(37 103 255/.34))}
+.dph.run:not(.s2) .dph-g1 .dph-gl,.dph.run:not(.s3) .dph-g2 .dph-gl{opacity:0;translate:var(--from,-56px 0);transition:none}
+.dph.run:not(.s2) .dph-g1 li>.dp-sw,.dph.run:not(.s3) .dph-g2 li>.dp-sw{opacity:0;translate:0 6px;transition:none}
+.dph.run:not(.s2) .dph-g1 li::after,.dph.run:not(.s3) .dph-g2 li::after{opacity:1;transition:none}
+.dph.run:not(.s2) .dph-g1 li>span:first-child,.dph.run:not(.s3) .dph-g2 li>span:first-child{opacity:.45}
+.dph-g li>span:first-child{transition:opacity .4s ease}
+.dph-card .dp-warn li{position:relative}
+.dph-card .dp-warn li::after{content:"";position:absolute;left:0;top:4px;width:calc(150px + var(--n) * 34px);height:12px;border-radius:6px;background:#eef0f4;opacity:0;transition:opacity .3s ease var(--w)}
+.dph.run:not(.s4) .dph-card .dp-warn li>*{opacity:0;translate:0 6px;transition:none}
+.dph.run:not(.s4) .dph-card .dp-warn li::after{opacity:1;transition:none}
+.dph.run:not(.s4) .dph-card .dp-st{opacity:0;scale:.95;transition:none}
+.dph.nar{max-width:400px;aspect-ratio:400/548}
+.dph.nar .dph-in{width:400px;height:548px}
+.dph.nar .dph-ph{--pw:190px;--k:.4345;left:105px;top:0}
+.dph.nar .dph-card{left:0;top:auto;bottom:0;translate:none;width:400px;padding:16px 18px}
+.dph.nar .dph-g li code{display:none}
+.dph.nar{--from:0 -40px}
+.dph.nar .dph-card .dp-warn li{font-size:12.5px}
+.dph.nar .dph-card .dp-ln>*{gap:8px}
+/* a toggle chip: its dot is concentric in the round end, the text gets back what the curve cuts (component math) */
+.dp-chip{--py:8px;--pill:calc(var(--py) + .5lh);position:relative;font-size:14px;line-height:20px;font-weight:500;color:var(--heading);white-space:nowrap;
+  padding:var(--py) calc(1em + var(--pill) * (1 - pi / 4)) var(--py) calc(var(--pill) + 4px + 8px);border:0;border-radius:var(--pill);background:#fff;
+  box-shadow:0 0 0 1px rgb(10 42 102/.08),0 1px 2px rgb(10 42 102/.06);transition:background-color .2s ease,box-shadow .2s ease,scale .15s ease-out}
+.dp-chip::before{content:"";position:absolute;left:calc(var(--pill) - 4px);top:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:#c9ced8;transition:background-color .2s ease,scale .3s var(--dp-out)}
+.dp-chip[aria-pressed=true]{background:#fff4de;box-shadow:0 0 0 1px rgb(245 165 36/.35),0 1px 2px rgb(138 83 0/.08);color:var(--wr-t)}
+.dp-chip[aria-pressed=true]::before{background:var(--wr);scale:1.15}
+.dp-chip:active,.dp-chip.pr{scale:.97}
+@media (hover:hover) and (pointer:fine){.dp-chip:hover{background:var(--surface-2)}.dp-chip[aria-pressed=true]:hover{background:#ffeecb}}
+@media (pointer:coarse){.dp-chip{--py:12px}}
+/* the report's own field name shows on the row you point at */
+/* the run (dp.js adds .run, then .s1 … .s4); without .run (no script, reduced motion) the finished, Approved frame shows */
+/* narrow stage */
+@media (prefers-reduced-motion:reduce){.dp-sw>*,.dp-chip,.dp-chip::before{transition-duration:.01s}.dp-sw>*{translate:none!important}}
+
+/* ── 1 how it works: the shared step panels; each picture's own motion from .st-pic.go ── */
+.dpp .st-pic{--st-done:2600}
+.hw-b{display:grid;gap:12px;width:min(244px,86%)}
+.hw-b ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hw-t{justify-self:start;display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:11px;background:#fff;box-shadow:var(--ring);font-size:13px;line-height:20px;font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+.hw-b .kv,.hw-rules li{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;line-height:20px}
+.hw-b .kv span{color:var(--subtle)}.hw-b .kv b{font-weight:500;color:var(--heading);white-space:nowrap}
+.hw-fp{display:flex;align-items:center;gap:8px;margin-top:4px;padding:7px 10px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-size:13px;line-height:18px}
+.hw-fp b{font-weight:500;font-variant-numeric:tabular-nums}
+.st-pic .hw-ph{--pw:108px;--k:.247;position:absolute;left:7cqw;top:30px;filter:drop-shadow(0 10px 18px rgb(10 42 102/.12))}
+.st-pic .hw-b1{justify-self:end;width:calc(100% - 108px - 14cqw - 14px);margin-right:7cqw;min-width:0}
+.hw-b1 .hw-fp{justify-content:center;min-width:0}.hw-b1 .hw-fp b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.hw-b .hw-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hw-chips li{--py:5px;--pill:calc(var(--py) + .5lh);position:relative;padding:var(--py) calc(var(--py) + var(--pill) * (1 - pi / 4) + 3px) var(--py) calc(var(--pill) + 3px + 6px);border-radius:var(--pill);
+  background:rgb(10 42 102/.05);font-size:12px;line-height:16px;font-weight:500;color:var(--subtle)}
+.hw-chips li::before{content:"";position:absolute;left:calc(var(--pill) - 3px);top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#c9ced8}
+.hw-chips li.hit{background:#fff4de;color:var(--wr-t)}.hw-chips li.hit::before{background:var(--wr)}
+.hw-b .hw-ses{gap:4px;margin-inline:-8px}
+.hw-ses li{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:12px;font-size:13px;line-height:18px;color:var(--heading)}
+.hw-ses i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-style:normal;font-size:11px;font-weight:500}
+.hw-ses span{display:grid;margin-right:auto}
+.hw-ses small{font-size:11px;line-height:14px;color:var(--subtle)}
+.hw-ses em{font-style:normal;font-size:12px;font-weight:500;color:var(--wr-t)}
+.hw-ses .me{background:var(--surface-2)}
+.hw-b .hw-rules{gap:10px}
+.hw-rules span:first-child{color:var(--heading)}
+.st-pic .hw-t,.st-pic .hw-b li{transition:opacity .4s ease var(--d,0s),translate .6s var(--dp-out) var(--d,0s),background-color .4s ease var(--d2,0s),color .4s ease var(--d2,0s)}
+.st-pic .hw-t{--d:.1s}.st-pic .hw-b li{--d:calc(.5s + var(--n) * .24s - var(--n) * var(--n) * .012s);--d2:calc(var(--d) + .5s)}
+.st-pic .hw-chips li::before{transition:background-color .4s ease var(--d2)}
+.st-pic .hw-ses em{transition:opacity .4s ease calc(var(--d) + .45s)}
+.dpp.rv-js .st-pic:not(.go) :is(.hw-t,.hw-b li){opacity:0;translate:0 8px;transition:none}
+.dpp.rv-js .st-pic:not(.go) .hw-chips li.hit{background:rgb(10 42 102/.05);color:var(--subtle)}
+.dpp.rv-js .st-pic:not(.go) .hw-chips li.hit::before{background:#c9ced8;transition:none}
+.dpp.rv-js .st-pic:not(.go) .hw-ses em{opacity:0;transition:none}
+.dp-after{display:grid;gap:20px}
+.dp-cap{margin:0;max-width:70ch;font-size:14px;line-height:20px;color:var(--subtle);text-wrap:pretty}
+.dp-note{display:flex;align-items:flex-start;gap:12px;margin:0;max-width:72ch;font-size:15px;line-height:22px;color:var(--heading);text-wrap:pretty}
+.dp-note .i{flex:none;width:20px;height:20px;margin-block:1px;color:var(--accent)}
+.dp-after .iv-links{margin-top:4px}
+
+/* ── 2 what you get: the seven live items; an item lights its part of the console card with a soft glow ── */
+.dp-rp{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(24px,4vw,64px);align-items:start}
+.dp-rp-f{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.dp-rp-f button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;width:100%;min-height:44px;padding:14px 18px;border:0;border-radius:20px;background:none;text-align:left;transition:background-color .3s ease,scale .16s var(--dp-out)}
+.dp-rp-f button:active{scale:.99}
+.dp-rp-f .i{width:20px;height:20px;margin-block:2px;color:var(--heading)}
+.dp-rp-f b{display:block;font-size:17px;line-height:24px;font-weight:500;color:var(--heading)}
+.dp-rp-f button>span>span{display:block;font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+.dp-rp-f button.on{background:var(--surface-2)}
+@media (hover:hover) and (pointer:fine){.dp-rp-f button:hover{background:var(--surface-2)}}
+.dp-rp-c{position:sticky;top:96px;margin:0;display:grid;gap:14px}
+.dp-rp-c .dp-card{padding:clamp(20px,3vw,28px);border-radius:28px;box-shadow:var(--sh2)}
+.dp-rp-c figcaption{font-size:13px;line-height:18px;color:var(--subtle);text-wrap:pretty}
+.dp-rp-c [data-f]{margin-inline:-8px;padding:6px 8px;border-radius:10px;transition:box-shadow .35s ease,background-color .35s ease}
+.dp-rp-c [data-f].hl{background:var(--accent-soft);box-shadow:0 0 20px 4px var(--accent-soft)}
+@media (hover:hover) and (pointer:fine){.dp-rp-c [data-f]:hover:not(.hl){background:var(--surface-2)}}
+.dp-rp-c [data-f]{cursor:pointer}
+.dp-dl{margin:0;display:grid;gap:2px}
+.dp-dl div{display:flex;justify-content:space-between;gap:16px;font-size:14px;line-height:20px}
+.dp-dl dt{flex:none;color:var(--subtle)}
+.dp-dl dd{margin:0;min-width:0;text-align:right;color:var(--heading);overflow-wrap:anywhere}
+.dp-dl dd b{font-weight:500}
+.dp-dl small{display:block;font-size:12px;line-height:16px;color:var(--subtle);font-variant-numeric:tabular-nums}
+.dp-rp-c .dp-warn code{display:block;font-size:11px;line-height:16px;color:var(--subtle);overflow-wrap:anywhere}
+@media (max-width:899px){.dp-rp{grid-template-columns:minmax(0,1fr)}.dp-rp-c{position:static;order:-1}}
+
+/* ── 3 pricing: the live plans table under the shared builder; each plan name is the live link ── */
+.dp-plans-w{margin-top:clamp(32px,4vw,48px)}
+.dp-plans{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:28px;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -30px rgb(16 24 40/.3);overflow:hidden;font-size:14px;line-height:20px}
+.dp-plans caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dp-plans th,.dp-plans td{padding:14px 18px;text-align:left;vertical-align:top}
+.dp-plans thead th{font-size:12px;line-height:16px;font-weight:500;color:var(--faint);padding-bottom:6px;padding-top:18px}
+.dp-plans tbody th{font-weight:500}
+.dp-plans tbody th a{color:var(--heading);text-decoration:none}
+.dp-plans td{color:var(--subtle)}.dp-plans td b{font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}.dp-plans td span{font-size:12px;color:var(--faint)}
+.dp-plans tbody tr:last-child td,.dp-plans tbody tr:last-child th{padding-bottom:18px}
+@media (hover:hover) and (pointer:fine){.dp-plans tbody tr:hover{background:var(--surface-2)}.dp-plans tbody th a:hover{color:var(--accent)}}
+@media (max-width:759px){
+  .dp-plans,.dp-plans tbody,.dp-plans tr,.dp-plans th,.dp-plans td{display:block}.dp-plans thead{display:none}
+  .dp-plans tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 18px}.dp-plans th,.dp-plans td{padding:0!important}
+  .dp-plans tbody th a{display:inline-block;padding-block:12px;margin-block:-12px}
+  .dp-plans td:nth-of-type(1),.dp-plans td:nth-of-type(2){grid-column:1}
+  .dp-plans td:nth-of-type(3){grid-row:1/span 3;grid-column:2;text-align:right;max-width:150px}.dp-plans td:nth-of-type(3) span{display:block}}
+
+/* ── arrivals: each [data-rv] rises once as it comes on screen (dp.js); reduced motion: there at once ── */
+.dpp.rv-js [data-rv]{opacity:0;translate:0 14px;transition:opacity .7s var(--dp-out) calc(var(--i,0) * 90ms),translate .9s var(--dp-out) calc(var(--i,0) * 90ms)}
+.dpp.rv-js [data-rv].in{opacity:1;translate:0 0}
+@media (prefers-reduced-motion:reduce){.dpp *{animation:none!important}}

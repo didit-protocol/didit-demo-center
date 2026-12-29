@@ -1,0 +1,222 @@
+/* Biometric 2FA (solutions/biometric-2fa): what this page adds, prefix bf- (hero bfh/bfp, step pictures bs-).
+   Card kit (.vz .cz, .cz-h, .bn-pill, .ix-st) and the phone (.iv-ph) are idv-next's; the step frame is shared/steps.css. */
+:root{--bf-out:cubic-bezier(.23,1,.32,1);--bf-ok:#0f9d58;--bf-a:#2567ff}
+
+/* ── shared bits: code cells, the filling unlock glyph, faces in the logo frame ───────────────────────────────────────── */
+.bf-cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.bf-cells i{display:grid;place-items:center;aspect-ratio:5/6;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px rgb(16 24 40/.1);font-style:normal;
+  transition:box-shadow .25s ease}
+.bf-cells b{font-weight:500;color:var(--heading,#0d1526);font-variant-numeric:tabular-nums;transition:opacity .2s ease,translate .25s var(--bf-out)}
+.bf-gl{position:relative;display:inline-grid;place-items:center}
+.bf-gl>svg,.bf-gl-f>svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5}
+.bf-gl>svg{color:rgb(16 24 40/.22)}
+.bf-gl-f{position:absolute;inset:0;color:var(--bf-a);clip-path:inset(0 0 0 0);transition:clip-path 1s cubic-bezier(.65,0,.35,1),opacity .25s ease}
+.bf-gl-ok{position:absolute;right:-12%;bottom:-12%;display:grid;place-items:center;width:42%;height:42%;border-radius:50%;background:var(--bf-ok);color:#fff;
+  box-shadow:0 0 0 2px #fff;opacity:1;scale:1;transition:opacity .2s ease,scale .3s var(--bf-out)}
+.bf-gl-ok svg{width:70%;height:70%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.bf-face .bf-fph{fill:#eef0f4}
+.bf-face .bf-un path{stroke:#d5d9e1}
+.bf-face .bf-lit path{transition:opacity .2s ease calc(var(--q) * 12ms)}
+
+/* ── hero ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.bf-hero-r{min-width:0;display:grid;place-items:center;container-type:inline-size}
+.bfh{position:relative;width:100%;max-width:620px}
+.bfh-in{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:24px}
+.bfh-card{margin-top:0}
+.bfh-ph{--pw:224px;--k:.5122;z-index:1}
+.bfh-card{position:relative;z-index:2;padding:16px 16px 12px;border-radius:20px;background:#fff;
+  box-shadow:0 0 0 1px rgb(16 24 40/.06),0 30px 60px -34px rgb(10 42 102/.32);font-size:14px;line-height:20px;min-width:0}
+.bfh-card .cz-h{margin:0 0 6px}
+.bfh-card code{font-size:12px;padding:.05em .35em;border-radius:6px;background:rgb(10 42 102/.05);color:var(--heading)}
+.bfh-rows{list-style:none;margin:0;padding:0}
+.bfh-r{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0 -8px;padding:9px 8px;border-top:1px solid rgb(16 24 40/.06);border-radius:12px;transition:background-color .2s ease}
+.bfh.fin .bfh-r.hl{background:rgb(10 42 102/.04);border-top-color:transparent}
+.bfh.fin .bfh-r.hl+.bfh-r,.bfh.fin .bfh-r.hl+.bfh-sms{border-top-color:transparent}
+.bfh-t{display:grid;min-width:0}
+.bfh-t>.bfh-2{grid-area:1/1;min-width:0}
+.bfh-r b{display:block;font-weight:500;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bfh-r small{display:block;font-size:12px;line-height:16px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bfh-ic{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgb(10 42 102/.045);color:var(--heading)}
+.bfh-ic>*{grid-area:1/1;display:grid;place-items:center}
+.bfh-ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+/* the second factor row: one of its two faces, the one the switch picks */
+.bfh-2{transition:opacity .25s ease}
+.bfh[data-f=pk] .bfh-2--app,.bfh[data-f=app] .bfh-2--pk{opacity:0;visibility:hidden}
+.bfh-st{display:grid;justify-items:end;font-style:normal}
+.bfh-st>*{grid-area:1/1;opacity:0;translate:0 3px;transition:opacity .25s ease,translate .3s var(--bf-out)}
+.bfh-st i{font-style:normal;font-size:12px;color:var(--subtle);white-space:nowrap}
+.bfh-st .r{display:flex;align-items:center;gap:6px;color:var(--heading)}
+.bfh-st .r b{width:12px;height:12px;border-radius:50%;border:1.5px solid rgb(37 103 255/.22);border-top-color:var(--bf-a)}
+.bfh-r.run .r b{animation:bfh-spin .8s linear infinite}
+@keyframes bfh-spin{to{rotate:1turn}}
+.bfh-r:not(.run):not(.ok) .w,.bfh.pre .bfh-r .w{opacity:1;translate:0}
+.bfh:not(.pre) .bfh-r.run:not(.ok) .r{opacity:1;translate:0}
+.bfh:not(.pre) .bfh-r.ok .bn-pill{opacity:1;translate:0}
+.bfh-r .bfh-t,.bfh-r .bfh-ic{transition:opacity .3s ease}
+.bfh-r:not(.run):not(.ok) .bfh-t,.bfh-r:not(.run):not(.ok) .bfh-ic,.bfh.pre .bfh-r .bfh-t,.bfh.pre .bfh-r .bfh-ic{opacity:.42}
+/* the SMS line: the code that is never sent (live: "SMS and email codes are not offered as second factors") */
+.bfh-sms{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0;padding:10px 0 2px;border-top:1px solid rgb(16 24 40/.06);color:var(--subtle)}
+.bfh-sms>i{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgb(10 42 102/.03)}
+.bfh-sms>i svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+.bfh-sms>span{text-decoration:line-through;text-decoration-color:transparent;transition:text-decoration-color .4s ease}
+.bfh:not(.pre) .bfh-sms.ok>span{text-decoration-color:rgb(16 24 40/.45)}
+.bfh-sms:not(.ok) .w,.bfh.pre .bfh-sms .w{opacity:1;translate:0}
+.bfh:not(.pre) .bfh-sms.ok .d{opacity:1;translate:0;color:var(--heading)}
+
+.bfh-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
+.bfh-seg{position:relative;display:inline-flex;padding:3px;border-radius:99px;background:rgb(10 42 102/.05);--pill-bg:#fff;--pill-sh:0 1px 2px rgb(10 42 102/.1),0 0 0 1px rgb(10 42 102/.05)}
+.bfh-seg button{position:relative;height:38px;padding:0 16px;border:0;border-radius:99px;background:none;font:inherit;font-size:14px;color:var(--subtle);cursor:pointer;transition:color .2s ease,scale .15s ease}
+.bfh-seg button[aria-checked=true]{color:var(--heading);background:#fff}
+.bfh-seg.has-pill button[aria-checked=true]{background:none}
+.bfh-seg button:hover{color:var(--heading)}
+.bfh-seg button:focus-visible{outline:2px solid var(--bf-a);outline-offset:2px}
+.bfh-re{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px 0 12px;border:0;border-radius:99px;
+  background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.08);font:inherit;font-size:14px;color:var(--heading);cursor:pointer;transition:scale .15s ease,box-shadow .2s ease,opacity .25s ease}
+.bfh-re.off{opacity:0;pointer-events:none}
+.bfh-re:hover{box-shadow:0 0 0 1px rgb(16 24 40/.14),0 6px 16px -8px rgb(16 24 40/.3)}
+.bfh-re:active,.bfh-seg button:active{scale:.96}
+.bfh-re:focus-visible{outline:2px solid var(--bf-a);outline-offset:2px}
+.bfh-re svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* the drawn hosted screens (402 × 812, the captured screens' own canvas) */
+.bfp{display:flex;flex-direction:column;padding:28px 28px 26px;background:#fff;color:#0d1526;font-family:inherit;box-sizing:border-box}
+.bfp-app{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600}
+.bfp-app img{width:28px;height:28px;border-radius:8px}
+.bfp-h{margin-top:40px;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-.02em}
+.bfp-p{margin:10px 0 0;font-size:17px;line-height:24px;color:#5b6478}
+.bfp-p b{font-weight:500;color:#0d1526}
+.bfp-code{margin-top:28px;gap:8px}
+.bfp-code i{border-radius:14px;font-size:26px}
+.bfp-btn{display:grid;place-items:center;height:54px;margin-top:auto;border-radius:99px;background:var(--bf-a);color:#fff;font-size:17px;font-weight:500;transition:scale .15s ease}
+.bfp-btn.press{scale:.96}
+.bfp-btn2{background:#f1f3f6;color:#0d1526}
+.bfp-sec{margin-top:16px;text-align:center;font-size:13px;color:#8a92a3}
+.bfp-opts{display:grid;gap:10px;margin-top:28px}
+.bfp-opt{display:grid;grid-template-columns:44px minmax(0,1fr) 22px;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;box-shadow:inset 0 0 0 1.5px #e6e8ee;
+  transition:box-shadow .25s ease,background-color .25s ease,scale .15s ease}
+.bfp-opt>i{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#f3f5f9}
+.bfp-opt>i svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5}
+.bfp-opt b{display:block;font-size:17px;font-weight:500}.bfp-opt small{display:block;font-size:14px;color:#5b6478}
+.bfp-opt em{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #c9ced8;transition:box-shadow .2s ease}
+.bfh[data-f=pk] .bfp-opt[data-k=pk].sel,.bfh[data-f=app] .bfp-opt[data-k=app].sel{box-shadow:inset 0 0 0 2px var(--bf-a);background:#f5f8ff}
+.bfh[data-f=pk] .bfp-opt[data-k=pk].sel em,.bfh[data-f=app] .bfp-opt[data-k=app].sel em{box-shadow:inset 0 0 0 7px var(--bf-a)}
+.bfp-opt.press{scale:.98}
+.bfp-app-code{margin-top:26px;opacity:0;translate:0 10px;transition:opacity .3s ease,translate .4s var(--bf-out)}
+.bfp-app-code small{font-size:14px;color:#5b6478}
+.bfp-app-code .bfp-code{margin-top:10px}
+.bfh[data-f=app] .bfp-mfa.code .bfp-app-code{opacity:1;translate:0}
+.bfp-mfa .bfp-sec{margin-top:auto}
+.bfp-sheet{position:absolute;left:10px;right:10px;bottom:10px;display:grid;justify-items:center;gap:4px;padding:16px 24px 30px;border-radius:38px;background:#fff;
+  box-shadow:0 -1px 0 rgb(16 24 40/.04),0 30px 80px -10px rgb(10 20 40/.35);translate:0 110%;visibility:hidden;transition:translate .5s cubic-bezier(.32,.72,0,1),visibility 0s .5s}
+.bfp-mfa::after{content:"";position:absolute;inset:0;background:rgb(10 20 40/.18);opacity:0;transition:opacity .4s ease;pointer-events:none}
+.bfh[data-f=pk] .bfp-mfa.sheet .bfp-sheet{translate:0 0;z-index:2;visibility:visible;transition-delay:0s}
+.bfh[data-f=pk] .bfp-mfa.sheet::after{opacity:1}
+.bfp-grab{width:36px;height:5px;border-radius:3px;background:#d9dce3;margin-bottom:18px}
+.bfp-gl{width:64px;height:64px;margin-bottom:12px}
+.bfp-sheet b{font-size:19px;font-weight:600}.bfp-sheet>span{font-size:15px;color:#5b6478}.bfp-sheet small{margin-top:14px;font-size:14px;color:var(--bf-a)}
+.bfp-dl{margin:28px 0 0;border-radius:16px;background:#f5f6f8;padding:4px 18px}
+.bfp-dl div{display:flex;justify-content:space-between;padding:14px 0;font-size:16px}
+.bfp-dl div+div{border-top:1px solid rgb(16 24 40/.07)}
+.bfp-dl dt{color:#5b6478}.bfp-dl dd{margin:0;font-weight:500}
+.bfp-ck{display:grid;place-items:center;width:56px;height:56px;margin-top:36px;border-radius:50%;background:rgb(15 157 88/.1);color:var(--bf-ok)}
+.bfp-ck svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bfp-ok .bfp-h{margin-top:18px}
+/* screen states the script steps through: cells empty until typed, glyph empty until the face is read */
+.bfh .bfp:not(.fill) .bfp-code b{opacity:0;translate:0 6px}
+.bfh .bfp.fill .bfp-code b{transition-delay:calc(var(--i) * 110ms)}
+.bfh .bfp.fill .bfp-code i{box-shadow:inset 0 0 0 1.5px var(--bf-a)}
+.bfh .bfp.done .bfp-code i{box-shadow:inset 0 0 0 1px rgb(16 24 40/.1)}
+.bfh .bfp-mfa:not(.read) .bfp-gl .bf-gl-f{clip-path:inset(100% 0 0 0)}
+.bfh .bfp-mfa:not(.ok) .bfp-gl .bf-gl-ok{opacity:0;scale:.4}
+.bfh.pre [data-screen]{opacity:0}
+.bfh.pre [data-screen=signin]{opacity:1;z-index:1}
+.bfh-ph .iv-scr-cv>.bfp{position:absolute;height:806px}   /* 806, not 812: the screen glass ends 4 px above the canvas (ui_lint CLIP) */
+
+@container (max-width:459px){
+  .bfh-in{grid-template-columns:minmax(0,1fr);justify-items:center;gap:20px}
+  .bfh-ph{--pw:200px;--k:.4573}
+  .bfh-card{width:100%}
+  .bfh-card .vz-s{white-space:normal}
+  .bfh-r small{white-space:normal}
+}
+@container (max-width:359px){
+  .bfh-card{padding:14px 12px 10px}
+  .bfh-uid{display:none}
+  .bfh-re{width:38px;padding:0;justify-content:center}
+  .bfh-re span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .bfh-seg button{padding:0 13px}
+}
+
+/* ── how it works: the four step pictures ─────────────────────────────────────────────────────────────────────────────── */
+.bf-back{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 12px 0 44px;font-size:13px;line-height:18px;color:var(--subtle)}
+.bf-back-k{width:100%;font-size:12px;color:var(--faint,#8e8e93)}
+.bf-pic{display:grid;place-items:center;padding:24px 20px}
+.bs-card{position:relative;z-index:1;width:min(100%,280px);padding:16px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.06),0 20px 40px -28px rgb(10 42 102/.35);font-size:14px;line-height:20px}
+.bs-h{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.bs-h>i,.bs-opt>i{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:rgb(10 42 102/.045)}
+.bs-h>i svg,.bs-opt>i>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5}
+.bs-h b,.bs-opt b{display:block;font-weight:500;color:var(--heading)}
+.bs-h small,.bs-opt small{display:block;font-size:12px;line-height:16px;color:var(--subtle)}
+.bs-code .bf-cells i{font-size:17px}
+.bs-ok{margin:14px 0 0;display:flex;justify-content:flex-end}
+/* picture 1: the code is typed digit by digit, then the first factor passes */
+.bf-pic1.go .bs-code .bf-cells b{animation:bs-type .3s var(--bf-out) both calc(.2s + var(--i) * 140ms)}
+@keyframes bs-type{from{opacity:0;translate:0 5px}}
+.bf-pic1.go .bs-ok .bn-pill{animation:bs-in .3s var(--bf-out) both 1.25s}
+@keyframes bs-in{from{opacity:0;translate:0 4px}}
+/* picture 2: the passkey glyph fills, then the tick; the authenticator stays the quiet option */
+.bs-two{display:grid;gap:8px;padding:8px}
+.bs-opt{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0;padding:10px;border-radius:12px}
+.bs-opt.on{background:#f5f8ff;box-shadow:inset 0 0 0 1.5px var(--bf-a)}
+.bs-opt.on>i{background:#fff}
+.bs-opt .bf-gl{width:20px;height:20px}
+.bs-opt .bf-gl-ok{display:none}
+.bf-pic2.go .bs-opt.on .bf-gl-f{animation:bs-fill 1s cubic-bezier(.65,0,.35,1) both .3s}
+@keyframes bs-fill{from{clip-path:inset(100% 0 0 0)}}
+.bf-pic2.go .bs-opt.on .bn-pill{animation:bs-in .3s var(--bf-out) both 1.35s}
+/* picture 3: the selfie's sticks fill round, the verified face lights, the match lands */
+.bs-faces{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;width:min(100%,300px)}
+.bs-faces{align-items:stretch}
+.bs-eq{align-self:center}
+/* both faces centred on one line, both labels on one baseline */
+.bs-faces>span:not(.bs-eq){display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:8px}
+.bs-faces .bf-face{width:100%;max-width:108px;height:auto}
+/* the stored face: the photo's own 4:5 proportions, rounded corners, no frame or sticks (repo CLAUDE.md, 18 Dec); sized to the live selfie's inner path */
+.bs-stored{display:block;width:72%;max-width:84px;height:auto;aspect-ratio:240/300;object-fit:cover;border-radius:12px;box-shadow:0 0 0 1px rgb(16 24 40/.06)}
+.bs-faces small{font-size:12px;line-height:16px;color:var(--subtle)}
+.bf-pic3.go .bs-now .bf-lit path{animation:bs-stick .2s ease both calc(.2s + var(--q) * 12ms)}
+.bf-pic3.go .bs-stored{animation:bs-in .35s var(--bf-out) both 1.3s}
+@keyframes bs-stick{from{opacity:0}}
+.bf-pic3.go .bs-eq .bn-pill{animation:bs-in .3s var(--bf-out) both 1.8s}
+/* picture 4: the live sample list, one row after the other */
+.bs-lh{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px}
+.bs-lh b{font-weight:500;color:var(--heading)}.bs-lh span{font-size:12px;color:var(--subtle)}
+.bs-list ul{list-style:none;margin:0;padding:0}
+.bs-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid rgb(16 24 40/.06);color:var(--heading)}
+.bf-pic4.go .bs-list li{animation:bs-in .35s var(--bf-out) both calc(.2s + var(--i) * 320ms)}
+.bs-tok{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding-top:10px;border-top:1px solid rgb(16 24 40/.06);font-size:12px;color:var(--subtle)}
+.bs-tok code{font-size:12px;padding:.05em .4em;border-radius:6px;background:rgb(10 42 102/.05);color:var(--heading)}
+.bf-pic4.go .bs-tok{animation:bs-in .35s var(--bf-out) both 1.3s}
+.bf-js .bf-pic1:not(.go) .bf-cells b,.bf-js .bf-pic1:not(.go) .bs-ok .bn-pill,.bf-js .bf-pic2:not(.go) .bs-opt.on .bn-pill,
+.bf-js .bf-pic3:not(.go) .bs-now .bf-lit path,.bf-js .bf-pic3:not(.go) .bs-stored,.bf-js .bf-pic3:not(.go) .bs-eq .bn-pill,.bf-js .bf-pic4:not(.go) .bs-list li{opacity:0}
+.bf-js .bf-pic2:not(.go) .bs-opt.on .bf-gl-f{clip-path:inset(100% 0 0 0)}
+.st-steps.bf-four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1099px){.st-steps.bf-four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.st-steps.bf-four{grid-template-columns:minmax(0,1fr)}}
+.bf-links{margin-top:28px}
+.bf-links>span{color:var(--subtle)}
+
+@media (prefers-reduced-motion:reduce){
+  .bfh *,.bf-pic *{transition:none!important;animation:none!important}
+}
+.cz-d.bf-no{background:#ff3b30}
+
+
+/* hero split (MOTION.md 3b): the live headline is long (62 characters), so 3 lines at 1440 (was 4) take a wider text column and a headline
+   capped at 58 px on this page; the visual keeps a 200 px phone and the Sign-ins card, whose second lines may wrap instead of truncating */
+.bf-hero .co-hgrid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media (max-width:1199px){.bf-hero .co-hgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.bfh-uid{display:none}}
+.bf-hero .co-h{max-width:none;font-size:clamp(38px,4vw,58px)}
+@media (min-width:1000px){.bf-hero .bfh-ph{--pw:200px;--k:.4573}.bf-hero .bfh-in{gap:18px}.bf-hero .bfh-r small{white-space:normal}}
+@media (max-width:999px){.bf-hero .co-hgrid{grid-template-columns:minmax(0,1fr)}}
+.bf-nw{font-weight:inherit;white-space:nowrap}   /* the live word is never split at its hyphens */
