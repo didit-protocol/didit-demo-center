@@ -1,0 +1,39 @@
+/* Give the original website hero illustration the entire preview viewport. */
+@font-face {
+  font-family: "Didit Grotesk";
+  src: url(/media/kiku/fonts/DiditGrotesk-English.woff2) format("woff2");
+  font-weight: 300 800;
+  font-display: swap;
+}
+html, body {
+  background: transparent !important;
+  overflow: hidden;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+body .ln-page {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(350px, 94vw, 556px);
+  transform: translate(-50%, -50%) scale(var(--fit, 1));
+  transform-origin: center;
+}
+body .ln-page, body #main-content, body #main, body .ln-page .co-hero,
+body .ln-page .co-hero .co-hgrid {
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+body .ln-page .co-hero .co-hgrid {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+body .ln-page .co-hgrid > :first-child { margin: 0 auto !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
