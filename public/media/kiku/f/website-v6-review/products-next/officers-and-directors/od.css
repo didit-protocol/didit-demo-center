@@ -1,0 +1,172 @@
+/* Director verification (products-next/officers-and-directors). Loaded after the family's kyb.css (business-verification), whose kit it uses as is:
+   kb-av tiles, kb-head, kb-tk ticks, ix-st chips, kh-card, kh-re Replay, hw- step objects. Own: the hero (od-), the step pictures (op-),
+   and the family picker for ten parts (kx-), which the Shareholders and UBOs page links too. Opus-made 18 Dec, re-judge with Fable after 24 Dec. */
+.od-hero .co-hgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center}
+@media (max-width:999px){.od-hero .co-hgrid{grid-template-columns:minmax(0,1fr)}}
+.od-hero .co-h{text-wrap:balance}
+
+/* ═════ the hero: the officers from the registry, the company's answer, a switch per role, each required person approved ═════ */
+.od{display:grid;font-size:14px;line-height:20px}
+.od .kh-card{opacity:0;translate:0 14px;scale:.98}
+.od.s-card .kh-card{opacity:1;translate:none;scale:1}
+.od.s-yes .kh-st>:first-child{opacity:0;scale:.94;filter:blur(3px)}.od.s-yes .kh-st>:last-child{opacity:1;scale:1;filter:none}
+.od.s-yes .kh-card .kb-head .kb-sd{background:var(--ok-dot)}
+.od.s-yes .kh-card::after{animation:kh-okay 1.6s var(--out) 1}
+.od.s-rev .kh-st>*{opacity:0}.od.s-rev .kh-st>.od-rv{opacity:1;scale:1;filter:none}
+.kh-st>.od-rv{opacity:0;scale:.94;filter:blur(3px)}
+/* the registry line: the check that brought the officers */
+.od-reg{display:flex;align-items:center;gap:10px;margin:0 8px;padding:10px 0;border-top:1px solid rgb(16 24 40/.07);color:var(--subtle)}
+.od-reg .i{flex:none;width:18px;height:18px}
+.od-reg>span{flex:1;min-width:0}
+.od-reg b{font-weight:500;color:var(--heading)}
+.od-reg em{font-style:normal;margin-right:2px;white-space:nowrap}
+.od.s-reg .od-reg{}
+/* what the people step holds, in the console's words; the count changes in place */
+.od-sum{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0;padding:12px 8px 4px;border-top:1px solid rgb(16 24 40/.07)}
+.od-sum b{font-size:13px;line-height:18px;font-weight:500;color:var(--heading)}
+.od-sum span{font-size:12.5px;line-height:18px;color:var(--subtle);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.od-sum span.swap{animation:kh-swap .45s var(--out)}
+/* the people: tile, name and roles, the "Requires verification" switch, the status */
+.od-ppl{list-style:none;margin:0;padding:2px 8px 6px;display:grid}
+.od-ppl>li{display:grid;grid-template-rows:0fr;opacity:0;translate:0 -6px;filter:blur(3px);
+  transition:grid-template-rows .5s var(--out),opacity .4s var(--out),translate .5s var(--out),filter .4s var(--out)}
+.od-ppl>li.in{grid-template-rows:1fr;opacity:1;translate:none;filter:none}
+.od-row{position:relative;display:flex;align-items:center;gap:10px;min-height:0;overflow:hidden;isolation:isolate}
+.od-row>.kb-av{margin-block:8px}
+.od-row>p{margin:0;display:grid;min-width:0;flex:1}
+.od-row b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od-row p span{font-size:12.5px;line-height:18px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od-row p em{font-style:normal;color:#2c4dae}
+.od .ok>.od-row>.kb-av{animation:kb-pulse .9s var(--out) 1}
+/* the switch (DS v4.1 look): track 34 × 20, knob 16; on = the accent; a press shrinks it a little */
+.od-sw{position:relative;flex:none;width:34px;height:20px;padding:0;border:0;border-radius:10px;background:#e3e5ea;cursor:pointer;opacity:0;
+  transition:background-color .3s var(--out),opacity .35s var(--out),scale .15s var(--out)}
+.od-sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(16 24 40/.2),0 2px 6px -2px rgb(16 24 40/.25);transition:translate .3s var(--pop)}
+.od-sw[aria-checked="true"]{background:var(--accent,#2567ff)}
+.od-sw[aria-checked="true"]::after{translate:14px 0}
+.od-sw::before{content:"";position:absolute;inset:-12px -6px}   /* a finger-sized target without a bigger switch */
+.od-sw:active{scale:.94}
+.od-sw:focus-visible{outline:0;box-shadow:0 0 0 1px rgb(37 103 255/.4),0 0 10px .5px rgb(37 103 255/.35)}
+.od.s-gate .od-sw{opacity:1}
+.od-wrap:not(.done) .od-sw{pointer-events:none}
+/* the status: three words in one place; only one shows */
+.od-ch{display:grid;flex:none;width:104px;justify-items:end}
+.od-ch>*{grid-area:1/1;opacity:0;scale:.94;filter:blur(3px);transition:opacity .35s var(--out),scale .35s var(--out),filter .35s var(--out)}
+.od.s-gate li[data-req="1"]:not(.ok) .od-ch>.od-p,.od.s-gate li[data-req="1"].ok .od-ch>.od-a,.od.s-gate li[data-req="0"] .od-ch>.od-n{opacity:1;scale:1;filter:none}
+.od.s-gate li[data-req="0"] .od-row>.kb-av,.od.s-gate li[data-req="0"] .od-row>p{opacity:.6;transition:opacity .35s var(--out)}
+/* touched: a row lifts on its own ground (after the play) */
+.od-row::after{content:"";position:absolute;z-index:-1;inset:2px -8px;border-radius:12px;background:#f6f7f9;opacity:0;transition:opacity .2s ease}
+@media (hover:hover) and (pointer:fine){.od-wrap.done .od-row:hover::after{opacity:1}}
+.od-ppl .tip{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.od.s-still,.od.s-still *,.od.s-still *::before,.od.s-still *::after{transition:none!important;animation:none!important}
+@container (max-width:420px){
+  .od .kh-card{padding:6px;border-radius:20px}
+  .od .kh-card .kb-head{gap:10px;padding:8px 6px}
+  .od .kh-card .kb-no,.od .kb-meta-n{display:none}
+  .od-reg{margin-inline:6px}.od-sum{padding-inline:6px}.od-ppl{padding-inline:6px}
+  .od-row{gap:8px}.od-row .kb-av{width:28px;height:28px;border-radius:9px;font-size:11px}
+  .od-row b{font-size:13.5px}.od-row p span{font-size:12px}
+  /* the status keeps its dot and colour; the word moves under the name */
+  .od-ch{width:24px;justify-items:center}
+  .od-ch .ix-st{width:24px;padding:0;justify-content:center;font-size:0;gap:0}
+}
+
+/* ═════ the step pictures: one console object each, one beat ═════ */
+.op{display:grid;width:calc(100% - 32px);text-align:left;font-size:13.5px;line-height:20px}
+.op-card{display:grid;padding:6px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.06),0 12px 24px -18px rgb(16 24 40/.3)}
+.op-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 8px;font-size:12.5px;line-height:18px;color:var(--subtle)}
+.op-hd b{font-weight:500;color:var(--heading)}
+.op-li{display:flex;align-items:center;gap:10px;min-width:0;padding:5px 8px;border-top:1px solid rgb(16 24 40/.06)}
+.op-li .kb-av{width:26px;height:26px;border-radius:8px;font-size:10.5px}.op-li .kb-av .i{width:15px;height:15px}
+.op-li>span:not([class]){display:grid;min-width:0;flex:1}
+.op-li b{font-weight:500;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op-li small{font-size:12px;line-height:16px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op-li small em{font-style:normal;color:#2c4dae}
+.op .od-sw{opacity:1;width:30px;height:18px;border-radius:9px;pointer-events:none}.op .od-sw::after{width:14px;height:14px}.op .od-sw[aria-checked="true"]::after{translate:12px 0}
+.op-in{transition:opacity .45s var(--out) var(--d,0s),translate .55s var(--out) var(--d,0s),filter .45s var(--out) var(--d,0s)}
+.st-pic:not(.go) .op-in{opacity:0;translate:0 -6px;filter:blur(3px);transition:none}
+.op-ft{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;padding:8px 8px 4px;border-top:1px solid rgb(16 24 40/.06);font-size:12.5px;line-height:18px;color:var(--subtle)}
+.op-ft b{font-weight:500;color:var(--heading);white-space:nowrap}
+/* 1 · the registry answers: the company, then its officers */
+.op-off .op-li{--d:calc(.5s + var(--i) * .32s)}
+/* 2 · the company confirms: each listed person is ticked, then the missing one is added */
+.op-cf .kb-tk{margin-left:auto}
+.st-pic.go .op-cf .kb-tk{background:var(--ok-soft);transition-delay:calc(.35s + var(--i) * .3s)}
+.st-pic.go .op-cf .kb-tk svg{stroke-dashoffset:0;transition-delay:calc(.45s + var(--i) * .3s)}
+.st-pic:not(.go) .op-cf .kb-tk,.st-pic:not(.go) .op-cf .kb-tk svg{transition:none}
+.op-add{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--out) 1.55s}
+.op-add>.op-li{min-height:0;overflow:hidden;background:#f4f7ff;border-radius:8px;border-top:0;margin-top:2px;opacity:0;transition:opacity .4s var(--out) 1.7s}
+.st-pic.go .op-add{grid-template-rows:1fr}.st-pic.go .op-add>.op-li{opacity:1}
+.st-pic:not(.go) .op-add,.st-pic:not(.go) .op-add>.op-li{transition:none}
+.op-tag{flex:none;padding:0 7px;border-radius:7px;background:#e3eafc;font-size:11.5px;line-height:20px;font-weight:500;color:#2c4dae}
+/* 3 · a switch per role: the required ones turn on, the secretary stays skippable */
+.op-rl .op-li{padding-block:6px}
+.op-rl .op-li>b{flex:1}
+.op-rl .od-sw{transition:background-color .3s var(--out) calc(.4s + var(--i) * .28s)}
+.op-rl .od-sw::after{transition:translate .3s var(--pop) calc(.4s + var(--i) * .28s)}
+.st-pic:not(.go) .op-rl .od-sw{background:#e3e5ea;transition:none}.st-pic:not(.go) .op-rl .od-sw::after{translate:none;transition:none}
+.op-rl .op-sk{font-size:12px;color:var(--faint,#8e8e93);white-space:nowrap}
+/* 4 · each person screened; the people step, then the session, roll up to Approved */
+.op-ru .kb-tk{margin-left:auto}
+.st-pic.go .op-ru .kb-tk{background:var(--ok-soft);transition-delay:calc(.35s + var(--i) * .38s)}
+.st-pic.go .op-ru .kb-tk svg{stroke-dashoffset:0;transition-delay:calc(.45s + var(--i) * .38s)}
+.st-pic:not(.go) .op-ru .kb-tk,.st-pic:not(.go) .op-ru .kb-tk svg{transition:none}
+.op-ru .op-li small{color:var(--faint,#8e8e93)}
+.op .kb-ch>*{transition-delay:var(--cd,1.7s)}
+.st-pic.go .op .kb-ch>:first-child{opacity:0;scale:.94;filter:blur(3px)}.st-pic.go .op .kb-ch>:last-child{opacity:1;scale:1;filter:none}
+.st-pic:not(.go) .op .kb-ch>*{transition:none}
+.st-pic[data-pic^="o"]{--st-done:3200ms}
+.kyb .st-pic .op .ix-st{font-size:11.5px;height:22px}
+@media (max-width:350px){.op{width:calc(100% - 20px);font-size:13px}}
+
+/* ═════ the family picker for ten parts: a two-column list beside one console card; the picked part lights its place ═════ */
+.kx{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media (max-width:999px){.kx{grid-template-columns:minmax(0,1fr)}.kx .kg-fig{order:-1}}
+.kx-f{position:relative;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;isolation:isolate}
+@media (max-width:620px){.kx-f{grid-template-columns:minmax(0,1fr)}}
+.kx-thumb{position:absolute;z-index:-1;left:0;top:0;width:var(--w,0);height:var(--h,0);border-radius:16px;background:var(--tint);transform:translate(var(--x,0),var(--y,0));
+  transition:transform .4s var(--pop),height .4s var(--pop),width .4s var(--pop)}
+.kx-f li{display:grid}
+.kx-f button{--size:20px;display:flex;align-items:start;gap:14px;width:100%;padding:14px 16px;border:0;border-radius:16px;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer;transition:scale .15s var(--out)}
+.kx-f button:active{scale:.985}
+.kx-f button .i{flex:none;width:var(--size);height:var(--size);margin-block:calc((24px - var(--size)) / 2);color:var(--subtle);transition:color .25s ease}
+.kx-f button[aria-pressed="true"] .i{color:var(--accent)}
+.kx-f button>span{display:grid;gap:4px;min-width:0}
+.kx-f b{font-size:16px;line-height:24px;font-weight:500;color:var(--heading);text-wrap:balance}
+.kx-f span span{font-size:15px;line-height:22px;color:var(--subtle);text-wrap:pretty}
+.kx-f button:focus-visible{outline:0;box-shadow:0 0 0 1px rgb(37 103 255/.4),0 0 10px .5px rgb(37 103 255/.35)}
+.kx .kg-fig{position:sticky;top:96px}
+@media (max-width:999px){.kx .kg-fig{position:static}}
+/* the card's own pieces: a people table with KYC and AML cells, flags, lines that light */
+.kx-c .kg-ppl{gap:2px}
+.kx-th{display:flex;justify-content:flex-end;gap:8px;padding:0 0 4px 26px;font-size:11.5px;line-height:16px;font-weight:500;color:var(--faint,#8e8e93)}
+.kx-th i,.kx-cell{flex:none;display:grid;place-items:center;width:26px;font-style:normal}
+.kx-c .kg-ppl li{padding:4px 6px;margin-inline:-6px;border-radius:10px;transition:background-color .4s var(--out),box-shadow .4s var(--out)}
+.kx-c .kg-ppl li>span:not([class]){display:grid;min-width:0;flex:1}
+.kx-cell .kb-tk{width:18px;height:18px;background:var(--ok-soft)}.kx-cell .kb-tk svg{stroke-dashoffset:0}
+.kx-cell .kx-na{color:var(--faint,#8e8e93)}
+.kx-cell .kx-w{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#fff1de;color:#9a5200;font-size:11px;font-weight:600;line-height:1}
+.kx-cell .kx-p{width:8px;height:8px;border-radius:50%;background:#ff9500}
+.kx-c .kx-col{transition:background-color .4s var(--out),box-shadow .4s var(--out);border-radius:8px}
+.kx-c .lit,.kx-c .kx-col.lit{background:var(--lit);box-shadow:var(--glow)}
+.kx-c small em,.kx-c small i{font-style:normal}
+.kx-c small i.lit{border-radius:4px;box-shadow:0 0 0 3px var(--lit),var(--glow);background:var(--lit)}
+.kx-flag{flex:none;font-size:12px;line-height:18px;color:#9a5200;white-space:nowrap}
+.kx-c .kx-note{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin:6px 0 0 26px;padding:6px 8px;margin-left:20px;border-radius:10px;font-size:13px;color:var(--subtle);transition:background-color .4s var(--out),box-shadow .4s var(--out)}
+.kx-c .kx-note b{font-weight:500;color:var(--heading)}
+@media (max-width:420px){.kx-th{padding-left:0}.kx-c .kx-note{margin-left:0}}
+
+@media (prefers-reduced-motion:reduce){.od *,.od *::before,.od *::after,.kyb .st-pic .op *,.kx-thumb{transition:none!important;animation:none!important}}
+.st-pic.go .op-rl .od-sw[data-on]{background:var(--accent,#2567ff)}.st-pic.go .op-rl .od-sw[data-on]::after{translate:12px 0}
+.od-reg em{opacity:0;transition:opacity .4s var(--out) .2s}
+.od.s-reg .od-reg em{opacity:1}
+.od.s-reg .od-reg>.kb-tk{background:var(--ok-soft)}.od.s-reg .od-reg>.kb-tk svg{stroke-dashoffset:0}
+.kx-c .kg-ppl li>.kx-cell{flex:none;display:grid}
+.kx-c .kx-flag{color:#9a5200}
+.kx-th{padding-right:0}
+.kx-th{gap:10px}
+.od-short{display:none}
+@container (max-width:420px){.od-long{display:none}.od-short{display:inline}}
+@container (max-width:360px){.od-lite,.od-reg em{display:none}.od .kh-card .kb-head b{font-size:14px}}
+.op-li .kb-av{font-size:11px}
+.op-tag{padding:0 8px}
