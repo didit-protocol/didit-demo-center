@@ -116,7 +116,9 @@ test("withdrawal presets preserve the amount, asset and selected destination on 
 test("product routes create only published live sessions and return the decision only to their visitor", async (t) => {
   let created;
   let sessionId;
-  const upstream = t.mock.method(globalThis, "fetch", async (_url, init) => {
+  const upstream = t.mock.method(globalThis, "fetch", async (url, init) => {
+    // The multi-factor demo counts today's starts first.
+    if (String(url).includes("/v3/sessions/?")) return Response.json({ results: [] });
     if (init.method === "POST") {
       created = JSON.parse(init.body);
       return Response.json(
@@ -156,7 +158,7 @@ test("product routes create only published live sessions and return the decision
           continue;
         }
         assert.equal(started.status, 200);
-        assert.equal(upstream.mock.callCount(), 1);
+        assert.equal(upstream.mock.callCount(), demo.id === "multi-factor" ? 2 : 1);
         assert.equal(created.workflow_id, demo.workflow);
         assert.notEqual(created.vendor_data, stranger);
         const read = (visitor) =>
