@@ -74,7 +74,7 @@ test("the twentieth start of the day runs, the next is refused, whoever asks and
   assert.equal(api.posts(), 2, "a refused start never asks Didit for a session");
 });
 
-test("it reads this workflow's sessions since midnight UTC", async () => {
+test("it requests only identifiers for this workflow's sessions since midnight UTC", async () => {
   const api = fakeDidit(0);
 
   assert.equal(await overDailyBudget(WORKFLOW, api.env, new Date("2026-12-25T23:59:59-03:00")), null);
@@ -82,7 +82,7 @@ test("it reads this workflow's sessions since midnight UTC", async () => {
     {
       method: "GET",
       pathname: "/v3/sessions/",
-      query: { workflow_id: WORKFLOW, date_from: "2026-12-26", limit: "1", offset: "19" },
+      query: { workflow_id: WORKFLOW, date_from: "2026-12-26", fields: "ids", limit: "1", offset: "19" },
     },
   ]);
 });
@@ -113,12 +113,12 @@ test("without the setting it only counts: nobody is refused, and the log says wh
   assert.equal((await viaProductDemo(fakeDidit(0, unreadable).env)).status, 200);
   assert.equal((await viaCatalogue(fakeDidit(0).env, SESSION)).status, 200);
   assert.deepEqual(
-    log.calls.map((call) => call.arguments[0]),
+    log.calls.map((call) => call.arguments),
     [
-      "multi_factor_limit used_up refused=no",
-      "multi_factor_limit used_up refused=no",
-      "multi_factor_limit unreadable status=403 refused=no",
-      `catalogue_workflow_not_listed id=${SESSION}`,
+      ["multi_factor_limit used_up refused=no"],
+      ["multi_factor_limit used_up refused=no"],
+      ["multi_factor_limit unreadable status=403 refused=no"],
+      ["catalogue_workflow_not_listed"],
     ],
   );
 });
@@ -154,7 +154,8 @@ test("the workflow's id in capitals meets the same limit", async () => {
   assert.equal((await viaCatalogue(fakeDidit(20).env, WORKFLOW.toUpperCase())).status, 429);
 });
 
-test("an id no page of the site starts is refused before Didit is asked", async () => {
+test("an id no page of the site starts is refused before Didit is asked and stays out of logs", async (t) => {
+  const { mock: log } = t.mock.method(console, "warn", () => {});
   // The API reads every one of the first six as this workflow; the last could be a version's own id.
   const ids = [
     `uuid:${WORKFLOW}`,
@@ -174,6 +175,7 @@ test("an id no page of the site starts is refused before Didit is asked", async 
     assert.deepEqual(answer.body, { error: "Invalid workflow_id." });
     assert.equal(api.calls.length, 0, String(id));
   }
+  assert.deepEqual(log.calls.map((call) => call.arguments), ids.map(() => ["catalogue_workflow_not_listed"]));
 });
 
 test("every workflow a page starts through /api/verification is accepted", async () => {

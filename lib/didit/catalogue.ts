@@ -155,10 +155,8 @@ export async function createCatalogueSession(
   const listed = catalogueWorkflow(input.workflow_id);
 
   if (!listed) {
-    // Refused only with the limit it protects; until then the log shows what it would refuse.
-    const id = isUuid(input.workflow_id) ? input.workflow_id : "not_a_uuid";
-
-    console.warn(`catalogue_workflow_not_listed id=${id}`);
+    // Even a valid UUID may be a visitor's session ID.
+    console.warn("catalogue_workflow_not_listed");
     if (limitIsOn())
       return { status: 400, body: { error: "Invalid workflow_id." } };
   }
