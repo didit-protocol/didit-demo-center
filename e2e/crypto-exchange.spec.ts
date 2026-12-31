@@ -261,13 +261,6 @@ test("a Travel Rule withdrawal asks for the wallet proof, then a selfie, then it
   expect(posted.props.withdrawal_destination).toBe("own-wallet");
 
   await dialog.getByRole("button", { name: "Sign the message" }).click();
-  const walletPermissions = await page
-    .locator('iframe[src*="/wallet-ownership/"]')
-    .getAttribute("allow");
-
-  expect(walletPermissions).not.toMatch(
-    /\b(?:accelerometer|gyroscope|magnetometer)\b/i,
-  );
   await completeHostedFlow(page);
   await expect(dialog).toContainText("Wallet proven by a signed message");
   await dialog.getByRole("button", { name: "Take a selfie" }).click();

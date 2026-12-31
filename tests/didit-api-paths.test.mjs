@@ -18,9 +18,12 @@ process.env.API_KEY = "test-api-key";
 
 const { apiPath, apiUrl, callDidit, didit, isUuid } = await import("../lib/didit/server.ts");
 const catalogue = await import("../lib/didit/catalogue.ts");
+const accs = await import("../lib/accs-workflows.ts");
 
 const SESSION = "6f1c2a9e-4b7d-4c3e-9a10-2b5d8e7f0c11";
 const OTHER = "fd4b5757-478f-426f-8cc0-787ed5ea70c6";
+// A workflow the site itself starts: /api/verification takes no other.
+const LISTED = accs.ACCS_ESTIMATION_WORKFLOW_ID;
 
 // The reporter's payloads, as `searchParams.get("sessionId")` hands them over.
 const REPORTED = [
@@ -131,7 +134,7 @@ test("POST /api/verification: the server owns vendor_data and the callback origi
   const { calls, env } = recorder(() => ({ status: 201, body: { session_id: SESSION, url: "https://verify.test/x" } }));
   const answer = await catalogue.createCatalogueSession(
     {
-      workflow_id: OTHER,
+      workflow_id: LISTED,
       vendor_data: "product-demo-3831798e90984c2684cb43ee00fe8207",
       callback: "https://attacker.example/after?x=1",
       portrait_image: "b64",
@@ -144,7 +147,7 @@ test("POST /api/verification: the server owns vendor_data and the callback origi
   assert.equal(answer.body.session_id, SESSION);
   assert.equal(calls[0].url, "https://api.test/v3/session/");
   assert.deepEqual(calls[0].body, {
-    workflow_id: OTHER,
+    workflow_id: LISTED,
     vendor_data: "demo-center-fresh-id",
     callback: "https://demos.staging.didit.me/after?x=1",
     callback_method: "both",
@@ -154,14 +157,14 @@ test("POST /api/verification: the server owns vendor_data and the callback origi
   // Two visitors never share a session: each call gets its own vendor_data.
   const twice = recorder(() => ({ status: 201, body: {} }));
 
-  await catalogue.createCatalogueSession({ workflow_id: OTHER, callback: "/verification/callback" }, twice.env);
-  await catalogue.createCatalogueSession({ workflow_id: OTHER, callback: "/verification/callback" }, twice.env);
+  await catalogue.createCatalogueSession({ workflow_id: LISTED, callback: "/verification/callback" }, twice.env);
+  await catalogue.createCatalogueSession({ workflow_id: LISTED, callback: "/verification/callback" }, twice.env);
   assert.notEqual(twice.calls[0].body.vendor_data, twice.calls[1].body.vendor_data);
   assert.match(twice.calls[0].body.vendor_data, /^demo-center-[0-9a-f-]{36}$/);
   assert.equal(twice.calls[0].body.callback, "https://demos.staging.didit.me/verification/callback");
 
   for (const callback of [undefined, "", "javascript:alert(1)", "data:text/html,x"]) {
-    const refused = await catalogue.createCatalogueSession({ workflow_id: OTHER, callback }, env);
+    const refused = await catalogue.createCatalogueSession({ workflow_id: LISTED, callback }, env);
 
     assert.equal(refused.status, 400, String(callback));
   }
@@ -169,7 +172,7 @@ test("POST /api/verification: the server owns vendor_data and the callback origi
 
   const apiRefusal = recorder(() => ({ status: 400, body: { workflow_id: ["Invalid workflow_id."] } }));
   const error = await catalogue.createCatalogueSession(
-    { workflow_id: OTHER, callback: "https://demos.staging.didit.me/cb" },
+    { workflow_id: LISTED, callback: "https://demos.staging.didit.me/cb" },
     apiRefusal.env,
   );
 
