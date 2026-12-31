@@ -1,0 +1,247 @@
+/* Age estimation (/products/age-estimation). Only this page's pieces; the frame (hero grid, headings, kicker, FAQ, closing card) is co.css, iv.css,
+   the agents kicker block and landing-next/shared.css; the step panels are shared/steps.css. Calm at rest; motion is transform and opacity. */
+.aep{--ae-ease:cubic-bezier(.32,.72,0,1);--ae-out:cubic-bezier(.23,1,.32,1);--ae-glow:0 0 0 3px rgb(37 103 255/.14),0 0 18px rgb(37 103 255/.32);
+  --ok:#34c759;--rv:#ff9500;--no:#ff3b30;--sh:0 1px 2px rgb(10 42 102/.05),0 12px 32px -8px rgb(10 42 102/.12)}
+.aep :where(button,a,input):focus-visible{outline:none;box-shadow:var(--ae-glow)}
+:where(.aep button){font:inherit;color:inherit;cursor:pointer}
+.aep .ln-head span{color:#8a8f98}
+.aep .ln-lede code,.aep .fq-q code{padding:.1em .35em;border-radius:6px;background:rgb(10 42 102/.05);color:var(--heading);font-size:.94em;overflow-wrap:anywhere}
+.ae-trust{margin:14px 0 0;font-size:14px;line-height:20px;color:var(--subtle)}
+.ae-also{margin-top:8px}
+.aep .ag-sec>.ae-also{margin-top:-8px}
+
+/* ── the console card kit, as the bento draws it (pill with its dot concentric in the round end; component math) ── */
+.aep .bn-pill{--py:4px;--pill:calc(var(--py) + .5lh);position:relative;display:inline-flex;align-items:center;flex:none;font-size:12px;line-height:16px;font-weight:500;
+  padding:var(--py) calc(var(--py) + .5lh * (1 - pi / 4) + 2px) var(--py) calc(var(--pill) + 3px + 7px);border-radius:var(--pill);white-space:nowrap;
+  background:#f1f2f5;color:#5b6475;--dot:#a2a2a8;transition:background-color .3s ease,color .3s ease}
+.aep .bn-pill::before{content:"";position:absolute;left:calc(var(--pill) - 3px);top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--dot);transition:background-color .3s ease}
+.aep .bn-pill.ok{background:#e7f7ec;color:#1b7a3a;--dot:var(--ok)}
+.aep .bn-pill.rv{background:#fff1de;color:#9a5200;--dot:var(--rv)}
+.aep .bn-pill.no{background:#ffebe9;color:#c4281c;--dot:var(--no)}
+.aep .bn-ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.aep .cz-h{display:flex;align-items:center;gap:12px}
+.aep .cz-av{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-style:normal}
+.aep .cz-tt{display:grid;min-width:0;margin-right:auto}
+.aep .cz-tt b{font-size:15px;line-height:20px;font-weight:500;color:var(--heading);letter-spacing:-.01em}
+.aep .cz-tt .vz-s{font-size:12px;line-height:16px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aep .cz-tt code{padding:0;background:none;font-weight:400;color:inherit}
+.ae-card{display:grid;gap:18px;padding:20px 22px;border-radius:24px;background:#fff;box-shadow:var(--sh);min-width:0}
+
+/* ── a face as the Didit logo: photo in the inner path, unlit grey sticks under, lit blue sticks over (filled round by --q) ── */
+.ae-face{display:block;width:100%;height:auto;overflow:visible}
+.ae-face .ae-ph{fill:#eef0f4}
+.ae-face .ae-un path{stroke:#d5d9e1}
+.ae-face .ae-lit path{transition:opacity .22s ease calc(var(--q) * 12ms)}
+
+/* ── the ID card, level; the two things the fallback reads glow softly (no ring, no line) ── */
+.ae-id{position:relative;margin:0;border-radius:3.7%/5.9%;box-shadow:0 1px 2px rgb(10 42 102/.08),0 18px 40px -14px rgb(10 42 102/.3)}
+.ae-id img{display:block;width:100%;height:auto;border-radius:inherit}
+.ae-hl{position:absolute;border-radius:6px;background:rgb(37 103 255/.14);box-shadow:0 0 14px 5px rgb(37 103 255/.42);opacity:0;transition:opacity .45s ease}
+.hl-dob{left:41%;top:47.6%;width:24.5%;height:9.6%}
+.hl-pt{left:6.9%;top:22.9%;width:29.5%;height:57.3%;background:none;border-radius:3px;box-shadow:0 0 16px 6px rgb(37 103 255/.5)}
+
+/* ── Age ranges, as the console's workflow setting draws them: three badges (Declined < 18, Require ID 18–25, Approved ≥ 25), one track in
+      the three ranges, a handle on each border, the estimate as the knob, the age on the document as a green tick (the console's AgeBar).
+      Positions are % of the 13–33 scale: --lo, --hi the borders, --p the estimate, --d the document age. Moving parts use cqw + translate ── */
+@property --hi{syntax:"<number>";inherits:true;initial-value:60}
+.ae-ar{--c-no:rgb(255 59 48/.24);--c-id:rgb(255 149 0/.4);--c-ok:rgb(52 199 89/.32);position:relative;container-type:inline-size;display:grid;gap:10px;min-width:0;transition:--hi .9s cubic-bezier(.45,0,.2,1)}
+.ae-ar.drag{transition:none}
+.ar-bs{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ar-b{display:inline-flex;align-items:center;gap:6px;flex:none;padding:3px 3px 3px 10px;border-radius:12px;font-size:10px;line-height:18px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;transition:opacity .35s ease}
+.ar-b b{min-width:26px;padding:0 6px;border-radius:9px;font-size:11px;font-weight:500;letter-spacing:0;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
+.ar-b i{font-style:normal}
+.ar-b.no{background:#ffebe9;color:#c4281c}.ar-b.no b{background:#d92d20}
+.ar-b.id{background:#fff1de;color:#9a5200}.ar-b.id b{background:#c96a00}
+.ar-b.ok{background:#e7f7ec;color:#1b7a3a}.ar-b.ok b{background:#1a8a3f}
+.ae-ar[data-z=no] .ar-b:not(.no),.ae-ar[data-z=id] .ar-b:not(.id),.ae-ar[data-z=ok] .ar-b:not(.ok){opacity:.36}
+@container (max-width:372px){
+  .ar-b{padding-left:3px}.ar-b .l{display:none}
+  .ae-ar[data-z=no] .ar-b.no,.ae-ar[data-z=id] .ar-b.id,.ae-ar[data-z=ok] .ar-b.ok{padding-left:10px}
+  .ae-ar[data-z=no] .ar-b.no .l,.ae-ar[data-z=id] .ar-b.id .l,.ae-ar[data-z=ok] .ar-b.ok .l{display:inline}
+}
+.ar-t{position:relative;height:28px;margin-inline:9px}
+.ar-trk{position:absolute;left:-9px;right:-9px;top:10px;height:8px;border-radius:4px;
+  background:linear-gradient(90deg,var(--c-no) calc(9px + var(--lo) * (100% - 18px) / 100),var(--c-id) 0 calc(9px + var(--hi) * (100% - 18px) / 100),var(--c-ok) 0)}
+.ar-h{position:absolute;left:-3px;top:3px;width:6px;height:22px;border-radius:3px;background:#fff;box-shadow:0 0 0 .5px rgb(10 42 102/.14),0 1px 4px rgb(10 42 102/.3);translate:calc(var(--x) * 1cqw - var(--x) * .18px) 0;
+  transition:scale .2s var(--ae-out),box-shadow .2s ease}
+.ar-h.lo{--x:var(--lo);left:-1px;top:5px;width:2px;height:18px;border-radius:1px;background:var(--heading);box-shadow:none}.ar-h.hi{--x:var(--hi)}
+.ar-d{position:absolute;left:-1px;top:1px;width:2px;height:26px;border-radius:1px;background:#1f9d49;translate:calc(var(--d) * 1cqw - var(--d) * .18px) 0;opacity:0;scale:1 .4;transition:opacity .35s ease,scale .5s var(--ae-out)}
+.ae-ar.doc .ar-d{opacity:1;scale:1}
+.ar-kw{position:absolute;left:0;top:14px;width:0;height:0;translate:calc(var(--p) * 1cqw - var(--p) * .18px) 0;transition:translate 1.1s var(--ae-out)}
+.ar-k{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #fff,0 2px 8px rgb(10 42 102/.3);transition:opacity .3s ease,scale .3s var(--ae-out),box-shadow .2s ease}
+.ar-tk{position:relative;height:14px;margin-inline:9px;font-size:10.5px;line-height:14px;color:#9aa0aa;font-variant-numeric:tabular-nums}
+.ar-tk span{position:absolute;left:0;top:0;translate:calc(var(--v) * 1cqw - var(--v) * .18px - 50%) 0}
+/* the part you drag: a native range over the track (keyboard and touch for free); the handle or the knob answers hover, press and focus */
+.ae-ar input{position:absolute;left:-9px;right:-9px;top:-8px;width:calc(100% + 18px);height:44px;margin:0;opacity:0;cursor:grab;touch-action:pan-y}
+.ae-ar input:active{cursor:grabbing}
+@media (hover:hover){.ae-ar[data-drag=hi] .ar-t:hover .ar-h.hi{scale:1.34 1.1}.ae-ar[data-drag=p] .ar-t:hover .ar-k{scale:1.12}}
+.ae-ar[data-drag=hi] .ar-t:has(input:active) .ar-h.hi,.ar-h.hi.held{scale:1.5 1.16;box-shadow:0 0 0 .5px rgb(37 103 255/.4),0 0 0 4px rgb(37 103 255/.16),0 2px 8px rgb(10 42 102/.3)}
+.ae-ar[data-drag=p] .ar-t:has(input:active) .ar-k{scale:1.2}
+.ae-ar[data-drag=hi] .ar-t:has(input:focus-visible) .ar-h.hi{box-shadow:var(--ae-glow)}
+.ae-ar[data-drag=p] .ar-t:has(input:focus-visible) .ar-k{box-shadow:0 0 0 3px #fff,var(--ae-glow)}
+
+/* ── 0 hero: the selfie and the ID slot above the console's Age estimation card. In flow, so the words stay readable on a phone; every part
+      has its place from the start, so nothing moves the page. The markup is the finished frame; ae.js takes the classes away and plays them back. ── */
+.aeh-wrap{display:grid;justify-items:center;min-width:0}
+.aeh{position:relative;display:grid;gap:22px;width:100%;max-width:480px}
+.aeh-top{display:grid;grid-template-columns:minmax(0,.46fr) minmax(0,1fr);grid-template-rows:auto auto;grid-auto-flow:column;gap:10px clamp(14px,5%,28px);align-items:center;justify-items:center;padding-inline:clamp(0px,2%,10px)}
+.aeh-f,.aeh-idw{display:contents}
+.aeh-f .ae-face{filter:drop-shadow(0 14px 22px rgb(10 42 102/.16)) drop-shadow(0 0 0 rgb(37 103 255/0));transition:filter .6s ease}
+.aeh.pm .aeh-f .ae-face{filter:drop-shadow(0 14px 22px rgb(10 42 102/.16)) drop-shadow(0 0 12px rgb(37 103 255/.5))}
+.aeh.ok .aeh-f .ae-face{filter:drop-shadow(0 14px 22px rgb(10 42 102/.16)) drop-shadow(0 0 0 rgb(37 103 255/0))}
+.aeh-cap{font-size:13px;line-height:18px;font-weight:500;color:var(--subtle)}
+.aeh-idb{position:relative;width:100%;aspect-ratio:1140/717}
+.aeh-slot{position:absolute;inset:0;display:grid;place-items:center;border-radius:3.7%/5.9%;background:rgb(10 42 102/.045);font-size:13px;line-height:18px;font-weight:500;color:var(--subtle)}
+.aeh-slot{gap:6px;align-content:center}
+.aeh-slot .bn-ico{width:22px;height:22px;opacity:.45}
+.aeh-slot span{transition:opacity .35s ease}
+.aeh:not(.dec) .aeh-slot span,.aeh.id .aeh-slot span{opacity:0}
+.aeh-card{position:absolute;inset:0;transition:opacity .5s var(--ae-out),translate .8s var(--ae-ease),scale .8s var(--ae-ease)}
+.aeh:not(.id) .aeh-card{opacity:0;translate:0 14px;scale:.97}
+.aeh.dob .hl-dob,.aeh.pm .hl-pt{opacity:1}
+.aeh.ok .ae-hl{opacity:.55}
+.aeh:not(.cap) .ae-lit path{opacity:0}
+.aeh-n{display:grid;gap:4px;justify-items:start}
+.aeh-n b{font-size:32px;line-height:36px;font-weight:500;letter-spacing:-.025em;color:var(--heading);font-variant-numeric:tabular-nums;white-space:nowrap}
+.aeh-n b small{margin-left:6px;font-size:15px;font-weight:500;letter-spacing:-.01em}
+.aeh-n>span{font-size:13px;line-height:18px;color:var(--subtle);text-wrap:balance}
+.aeh-n>span.sw{animation:ae-sw .45s var(--ae-out)}
+.aeh:not(.est) .ae-ar{--p:0!important}
+.aeh:not(.est) .ar-k{opacity:0;scale:.5}
+.aeh-arw{display:grid;gap:12px}
+.aeh-arh>span{white-space:nowrap}
+.aeh-arh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14px;line-height:20px;font-weight:500;color:var(--heading)}
+.aeh-arh small{font-size:12px;line-height:16px;font-weight:400;color:var(--subtle);text-align:right}
+.aeh-dl{display:grid;gap:8px;margin:0;padding-top:16px;box-shadow:inset 0 1px 0 rgb(10 42 102/.07)}
+.aeh-dl div{display:flex;justify-content:space-between;gap:16px;font-size:14px;line-height:20px}
+.aeh-dl dt{color:var(--subtle)}
+.aeh-dl dd{white-space:nowrap;margin:0;font-weight:500;color:var(--heading);text-align:right;font-variant-numeric:tabular-nums}
+.aeh-dl dd.sw{animation:ae-sw .45s var(--ae-out)}
+@keyframes ae-sw{from{opacity:0;translate:0 5px}}
+.aeh-re{justify-self:end;display:inline-flex;align-items:center;gap:6px;margin-top:-8px;padding:6px 14px 6px 10px;border:0;border-radius:16px;background:rgb(255 255 255/.8);
+  box-shadow:0 0 0 1px rgb(10 42 102/.06);font-size:13px;line-height:20px;font-weight:500;color:var(--subtle);transition:opacity .4s ease,scale .15s ease-out}
+.aeh-re svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.aeh-re:active{scale:.97}
+@media (hover:hover){.aeh-re:hover{color:var(--heading);background:#fff}}
+.aeh:not(.fin) .aeh-re,.aeh:not(.run) .aeh-re{opacity:0;pointer-events:none}
+.aeh.rs *,.aeh.rs *::before,.aeh.rs *::after{transition:none!important;animation:none!important}
+@media (max-width:999px){.aeh-wrap{margin-top:8px}}
+@media (max-width:379px){.ae-card{padding:18px 16px}.aeh-slot{font-size:12px}}
+
+/* ── 1 how it works: the pictures inside the shared step panels (232 px stage, cqw units). Each plays from .st-pic.go ── */
+.st-pic .bn-pill{transition:opacity .4s ease,scale .4s var(--ae-out),background-color .3s,color .3s}
+.hw-chip{display:grid;gap:1px;padding:8px 14px;border-radius:14px;background:#fff;box-shadow:var(--sh);text-align:left;transition:opacity .5s ease,translate .6s var(--ae-out)}
+.hw-chip small{font-size:11px;line-height:14px;color:var(--subtle)}
+.hw-chip b{font-size:18px;line-height:22px;font-weight:500;letter-spacing:-.01em;color:var(--heading);font-variant-numeric:tabular-nums}
+.hw-sf{display:flex;align-items:center;gap:6cqw}
+.hw-sf .ae-face{width:30cqw}
+.st-pic:not(.go) .hw-sf .ae-lit path{opacity:0}
+.hw-sf .hw-chip{transition-delay:1.2s}
+.st-pic:not(.go) .hw-sf .hw-chip{opacity:0;translate:-8px 0}
+.hw-pd{display:block;width:84cqw}
+.hw-pd .ae-ar,.hw-pd .ar-bs,.hw-pd .ar-t,.hw-pd .ar-tk,.hw-pd .ar-kw{display:block}
+.hw-pd .ae-ar{display:grid;gap:12px}.hw-pd .ar-bs{display:flex}
+.hw-pd .ar-b{padding-left:10px}.hw-pd .ar-b .l{display:inline}
+.ar-kw.k2{translate:calc(var(--p2) * 1cqw - var(--p2) * .18px) 0}
+.hw-pd .ar-tk{font-size:12px;line-height:16px;font-weight:500;color:var(--heading)}
+.hw-pd .ar-tk span{transition:opacity .4s ease}
+.hw-pd .ar-b.ok,.hw-pd .ar-tk span:last-child{transition-delay:1s}
+.hw-pd .ar-kw.k2,.hw-pd .k2 .ar-k{transition-delay:.7s}
+.hw-pd .ar-b.no,.hw-pd .ar-tk span:first-child{transition-delay:1.7s}
+.st-pic:not(.go) .hw-pd .ae-ar{--p2:0!important}
+.st-pic:not(.go) .hw-pd .ar-tk span{opacity:0}
+.st-pic:not(.go) .ae-ar{--p:0!important}
+.st-pic:not(.go) .ar-k{opacity:0;scale:.5}
+.st-pic .ar-b{transition:opacity .4s ease,scale .4s var(--ae-out)}
+.st-pic:not(.go) .ar-b{opacity:0;scale:.94}
+.st-pic:not(.go) .bn-pill{opacity:0;scale:.94}
+.hw-bd{display:grid;justify-items:center;gap:22px;width:80cqw}
+.hw-bd .ae-ar{width:100%;transition-delay:.2s}
+.st-pic:not(.go) .hw-bd .ae-ar{--hi:25!important;transition:none}
+.hw-bd .ar-kw{transition-delay:.9s}.hw-bd .ar-k{transition-delay:.9s}
+.hw-bd .ar-b{transition-delay:1.9s}
+.hw-dob{position:relative;display:grid;width:72cqw}
+.hw-dob .hw-chip{position:absolute;right:-8cqw;bottom:-9cqw;transition-delay:1.1s}
+.st-pic:not(.go) .hw-dob .hw-chip{opacity:0;translate:0 8px}
+.st-pic.go .hw-dob .hl-dob{opacity:1;transition-delay:.5s}
+.st-pic.go .hw-dob .hl-pt{opacity:1;transition-delay:1.6s}
+
+/* ── the three outcomes, to try: the estimate you drag, the pill, the scale, the outcomes under their part of it (low to high) ── */
+.hw-oc{max-width:860px;width:100%;margin-inline:auto}
+.oc{display:grid;gap:22px;padding:clamp(22px,3vw,32px);border-radius:28px;background:#fff;box-shadow:var(--sh)}
+.oc-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.oc-n{display:grid;gap:4px}
+.oc-n span{font-size:14px;line-height:20px;font-weight:500;color:var(--subtle)}
+.oc-n output{font-size:56px;line-height:56px;font-weight:500;letter-spacing:-.035em;color:var(--heading);font-variant-numeric:tabular-nums;min-width:2.2ch}
+.oc-out{display:grid;justify-items:end;gap:8px}
+.oc-out>span:last-child{font-size:13px;line-height:18px;color:var(--subtle)}
+.oc .ar-kw{transition:none}
+.oc-key{display:grid;grid-template-columns:25fr 35fr 40fr;gap:0;margin:0;padding-inline:0}
+.oc-key div{display:grid;gap:4px;align-content:start;padding-right:20px;min-width:0}
+.oc-key dt{display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;font-weight:500;color:var(--subtle);transition:color .2s ease}
+.oc-key dt::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--c);opacity:.35;transition:opacity .2s ease}
+.oc-key dd{margin:0;font-size:13px;line-height:19px;color:var(--subtle);opacity:.6;text-wrap:pretty;transition:opacity .2s ease}
+.oc-key dd small{display:block;margin-top:6px;font-size:12px;line-height:16px}
+.oc-key dd code{font-size:.94em;color:var(--heading);overflow-wrap:anywhere}
+.oc-key .on dt{color:var(--heading)}.oc-key .on dt::before,.oc-key .on dd{opacity:1}
+.k-ok{--c:var(--ok)}.k-id{--c:var(--rv)}.k-no{--c:var(--no)}
+@media (max-width:699px){.oc-key{grid-template-columns:minmax(0,1fr);gap:14px;padding-inline:0}.oc-key div{padding-right:0}.oc-out{justify-items:start}.oc-n output{font-size:48px;line-height:48px}}
+
+/* ── 2 what you get: the five fields; the console card; a field lights its part with a soft glow ── */
+.rp{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,64px);align-items:start}
+.rp-f{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rp-f button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;width:100%;padding:14px 18px;border:0;border-radius:20px;background:none;text-align:left;transition:background-color .3s ease}
+.rp-f .i{width:20px;height:20px;margin-block:2px;color:var(--heading)}
+.rp-f b{display:block;font-size:17px;line-height:24px;font-weight:500;color:var(--heading)}
+.rp-f b code{padding:0;background:none;font-size:1em}
+.rp-f button>span>span{display:block;font-size:15px;line-height:22px;color:var(--subtle)}
+.rp-f code{padding:.1em .35em;border-radius:6px;background:rgb(10 42 102/.05);color:var(--heading);font-size:.94em;overflow-wrap:anywhere}
+.rp-f button.on{background:#fff}
+@media (hover:hover){.rp-f button:not(.on):hover{background:rgb(255 255 255/.55)}}
+@media (max-width:899px){.rp{grid-template-columns:minmax(0,1fr)}}
+@media (pointer:coarse){.rp-f button{min-height:44px}}
+.rt{gap:20px;padding:clamp(20px,3vw,30px);border-radius:28px}
+.rt [data-f]{transition:opacity .3s ease}
+.rt.dim [data-f]:not(.hl){opacity:.3}
+.rt-age{display:grid;gap:10px}
+.rt-n{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.rt-n b{font-size:32px;line-height:36px;font-weight:500;letter-spacing:-.025em;color:var(--heading);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt-n span{font-size:13px;line-height:18px;color:var(--subtle)}
+.rt-bar{position:relative;height:28px}
+.rt-bar::before{content:"";position:absolute;left:0;right:0;top:10px;height:8px;border-radius:4px;background:#e9ebf0}
+.rt-bar i{position:absolute;top:8px;left:calc(var(--e) * 1%);width:5%;height:12px;border-radius:6px;background:var(--accent)}
+.rt-tk{display:flex;justify-content:space-between;margin-top:-8px;font-size:10.5px;line-height:14px;color:#9aa0aa;font-variant-numeric:tabular-nums}
+.rt-lg{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--subtle)}
+.rt-lg i{width:10px;height:6px;border-radius:3px;background:var(--accent)}
+.rt-dl{display:grid;margin:0;box-shadow:inset 0 1px 0 rgb(10 42 102/.07)}
+.rt-dl div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;font-size:14px;line-height:20px}
+.rt-dl div+div{box-shadow:inset 0 1px 0 rgb(10 42 102/.07)}
+.rt-dl dt{color:var(--subtle)}
+.rt-dl dd{margin:0;font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+.rt-dl dd code{padding:0;background:none;font-size:1em;color:inherit}
+
+/* ── arrivals: each [data-rv] rises once as it comes on screen (ae.js); reduced motion: there at once ── */
+.aep.rv-js [data-rv]{opacity:0;translate:0 14px;transition:opacity .7s var(--ae-out) calc(var(--i,0) * 90ms),translate .9s var(--ae-out) calc(var(--i,0) * 90ms)}
+.aep.rv-js [data-rv].in{opacity:1;translate:0 0}
+@media (prefers-reduced-motion:reduce){.aep *,.aep *::before,.aep *::after{transition-duration:.01ms!important;transition-delay:0s!important;animation-duration:.01ms!important}}
+
+/* hero: NIST result, linked (wording from the NIST page) */
+.ae-nist{display:flex;width:fit-content;align-items:center;gap:14px;margin:24px 0 0;max-width:520px;font-size:14px;line-height:20px;color:var(--subtle);text-decoration:none}
+.ae-nist-m{flex:none;width:56px;height:auto;color:var(--heading)}
+.ae-nist span{min-width:0}
+.ae-nist b{font-weight:500;color:var(--heading)}
+.ae-nist .ct-chev{flex:none;width:6px;height:10px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:translate .2s ease-out}
+.ae-nist:hover b{text-decoration:underline;text-underline-offset:.2em}
+.ae-nist:hover .ct-chev{translate:2px 0}
+.ae-nist:focus-visible{outline:none;border-radius:8px;box-shadow:0 0 0 4px rgb(37 103 255/.22)}
+
+/* round 2: step-picture chips carry a third quiet line; the lone Require ID badge in step 3 */
+.hw-chip .hw-lv{margin-top:3px}
+.hw-chip b{white-space:nowrap}
+.hw-bd .ar-b{justify-self:center}
+.hw-bd .ar-b{padding-left:10px}.hw-bd .ar-b .l{display:inline}
+/* press feedback on the returned-field rows */
+.rp-f button{transition:background-color .3s ease,scale .15s ease-out}
+.rp-f button:active{scale:.985}
+/* 320: the second line of the sub text and of the first row's label have their room from the start, so the card never grows mid-run */
+@media (max-width:359px){.aeh-n>span{min-height:36px}.aeh-dl div:first-child{min-height:40px}}
