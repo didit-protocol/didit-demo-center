@@ -1,0 +1,56 @@
+# The production build (Amplify, `pnpm build`) type-checks the whole app, and
+# until this workflow no pull request did: a dependency bump that removed a
+# field the demos read was merged green on 30 Nov 2026 and failed every
+# production build for a week, so demos.didit.me silently stopped deploying.
+# This runs the same install and the type check on every pull request.
+name: typecheck
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: typecheck-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: package.json
+
+      # The same package manager and install as amplify.yml.
+      - name: Install dependencies
+        run: pnpm install
+
+      # next-env.d.ts is generated, not committed: it declares the image and
+      # route types the app's imports rely on.
+      - name: Generate Next.js types
+        run: pnpm exec next typegen
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint:check
+
+      - name: Check unused files
+        run: pnpm check:unused-files
+
+      - name: Run unit tests
+        run: timeout 300 pnpm test
