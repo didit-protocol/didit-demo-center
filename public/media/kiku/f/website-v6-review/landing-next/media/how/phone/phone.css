@@ -1,0 +1,20 @@
+html,body{overflow:hidden!important;scrollbar-width:none}html::-webkit-scrollbar{display:none}*{caret-color:transparent!important}
+nextjs-portal{display:none!important}[data-hp-press]{transition:transform .1s cubic-bezier(.23,1,.32,1),filter .1s,box-shadow .26s cubic-bezier(.32,.72,0,1)}
+[data-hp-press].hp-down{transform:scale(.97);filter:brightness(.9);box-shadow:0 0 0 0 transparent,0 6px 22px rgb(37 99 235/.28)}
+[data-testid=face-capture-ring],[data-testid=face-camera-live-view] .rounded-\[50\%\]{visibility:hidden}
+[data-hp-ring]>*{position:absolute;inset:0;-webkit-mask:var(--hp-mask) center/100% 100% no-repeat;mask:var(--hp-mask) center/100% 100% no-repeat}
+[data-hp-ring]>i{background:rgb(255 255 255/.32)}
+@property --hp-a{syntax:"<angle>";inherits:true;initial-value:0deg}
+[data-hp-ring]>b{background:conic-gradient(from 0deg at 50% 50%,#2567FF 0%,#2F4AE8 9.02%,#4440DD 38.2%,#2CA4F5 50%,#4CBCFF 61.8%,#4CBCFF 76.39%,#2567FF 100%);-webkit-mask:var(--hp-mask) center/100% 100% no-repeat,conic-gradient(#000 var(--hp-a),#0000 0);-webkit-mask-composite:source-in;mask:var(--hp-mask) center/100% 100% no-repeat,conic-gradient(#000 var(--hp-a),#0000 0);mask-composite:intersect}
+[data-vf-mark=success]{position:relative}
+[data-hp-check]{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px;overflow:visible}
+[data-hp-check] .r,[data-hp-check] .k{stroke-dasharray:100 100}
+[data-hp-check] g{transform-box:fill-box;transform-origin:center}
+[data-hp-check].go .r{animation:hpR .5s cubic-bezier(.77,0,.175,1) .15s both}
+[data-hp-check].go .k{animation:hpK .3s cubic-bezier(.77,0,.175,1) .53s both}
+[data-hp-check].go g{animation:hpS .8s cubic-bezier(.22,1,.36,1) .15s both}
+[data-hp-check]:not(.go):not(.done) g{opacity:0}
+@keyframes hpR{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes hpK{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes hpS{from{transform:scale(.94)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

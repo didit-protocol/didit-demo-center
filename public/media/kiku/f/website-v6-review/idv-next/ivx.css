@@ -1,0 +1,638 @@
+/* Identity verification, index page only (15 Dec polish). Loaded after iv.css and industries-next/ind.css; follow-ups does not load it.
+   The page in the language of Industries, Pricing, Marketplace and Case management: trays with a white card, the site's blue / violet /
+   pink washes, the industries cards (frosted, one hue each, a cloud on hover), DS v4.1 status pills, one set of curves. */
+.ivx{--ivx-out:cubic-bezier(.16,1,.3,1);--ivx-in:cubic-bezier(.23,1,.32,1)}
+@keyframes ivx-drift{50%{transform:translate(-3%,2%) rotate(6deg) scale(1.04)}100%{transform:translate(2%,-2%) rotate(-4deg) scale(.98)}}
+
+/* ── arrivals: each block rises once into place as it comes on screen (Pricing's data-rv) ── */
+.ivx-js .ivx [data-rv]{opacity:0;translate:0 16px}
+.ivx-js .ivx [data-rv].in{opacity:1;translate:0;transition:opacity .6s ease-out calc(var(--i,0) * 70ms),translate .8s var(--ivx-out) calc(var(--i,0) * 70ms)}
+@media (prefers-reduced-motion:reduce){.ivx-js .ivx [data-rv]{opacity:1;translate:none}}
+
+/* ── headers: two tones, the grey phrase on its own line, balanced (as on Case management) ── */
+.ivx .ag-say .ln-head{text-wrap:balance;max-width:none}
+.ivx .ag-say .ln-head>span{display:block}
+.ivx .ag-say .ln-lede{max-width:60ch}
+.ivx .co-h>span{display:block}
+
+/* ── round 1 · hero: the ID stage in the hero tray, a halo of the three washes behind it ── */
+.ivx .iv-hst{position:relative;isolation:isolate;overflow:visible;padding:6px;border-radius:30px;background:var(--surface-2,#fbfbfd);box-shadow:0 0 0 1px rgb(16 24 40/.05)}
+.ivx .iv-hst>.bn-stage{border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -28px rgb(16 24 40/.22);margin-top:0;overflow:hidden}
+.ivx .iv-hst-cap{padding:12px 14px 8px;font-size:14px;line-height:20px;color:var(--subtle)}
+.ivx .iv-hst::before{content:"";position:absolute;inset:-14% -16% -10%;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(40px);
+  background:radial-gradient(36% 38% at 26% 30%,oklch(.84 .13 255/.8),transparent 70%),radial-gradient(32% 36% at 76% 42%,oklch(.86 .12 292/.7),transparent 70%),
+             radial-gradient(30% 32% at 46% 84%,oklch(.9 .1 345/.65),transparent 70%);animation:ivx-drift 18s ease-in-out infinite alternate}
+.ivx .iv-facts{margin-top:32px}
+.ivx .iv-facts b{font-size:24px;line-height:30px}
+.ivx .iv-video{margin-top:28px;padding:8px 14px 8px 10px;border-radius:16px;background:rgb(255 255 255/.7);box-shadow:inset 0 0 0 1px rgb(16 24 40/.06);transition:background-color .2s ease}
+@media (hover:hover) and (pointer:fine){.ivx .iv-video:hover{background:#fff}}
+
+/* ── round 3 · the flow: one quiet list (Case management's), the phone standing on its own glow, no plate under it ── */
+.ivx .iv-steps{gap:6px}
+.ivx .iv-step{padding:18px 20px;border-radius:20px;box-shadow:none;transition:background-color .3s var(--ivx-out)}
+.ivx .iv-step.on{background:linear-gradient(135deg,oklch(.965 .03 255),var(--surface-3,#f5f5f7) 70%);box-shadow:none}
+.ivx .co-soft .iv-step.on{background:linear-gradient(135deg,oklch(.97 .03 255),#fff 75%)}
+.ivx .iv-step-t b{font-size:19px;line-height:26px}
+.ivx .iv-phw{position:relative;isolation:isolate;background:none;box-shadow:none;padding:clamp(12px,2vw,24px)}
+.ivx .iv-phw::before{content:"";position:absolute;inset:4% 10%;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(44px);opacity:.9;
+  background:radial-gradient(40% 44% at 34% 34%,oklch(.86 .12 255/.8),transparent 70%),radial-gradient(36% 40% at 70% 66%,oklch(.9 .1 300/.6),transparent 70%);
+  animation:ivx-drift 20s ease-in-out infinite alternate}
+.ivx .iv-opt{padding:14px 18px;border-radius:16px;background:rgb(255 255 255/.7);box-shadow:inset 0 0 0 1px rgb(16 24 40/.05)}
+
+/* ── round 4 · the checks: the industries cards (frosted white, one hue each, the hue's cloud on hover), soft pools behind ── */
+.ivx #checks{position:relative;isolation:isolate;overflow:clip}
+.ivx #checks::before,.ivx #checks::after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(60px);opacity:.85}
+.ivx #checks::before{width:min(56vw,780px);aspect-ratio:1.4;right:-6%;top:6%;background:radial-gradient(closest-side,oklch(.9 .07 255/.8),oklch(.92 .06 292/.4) 55%,transparent);animation:ivx-drift 22s ease-in-out infinite alternate}
+.ivx #checks::after{width:min(46vw,640px);aspect-ratio:1.3;left:-8%;bottom:4%;background:radial-gradient(closest-side,oklch(.93 .06 345/.6),oklch(.94 .05 300/.3) 55%,transparent);animation:ivx-drift 26s ease-in-out infinite alternate-reverse}
+.ivx .iv-checks .bn-w-tile{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;background:rgb(255 255 255/.66);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -28px rgb(16 24 40/.2);transition:translate .3s var(--ivx-out),box-shadow .3s var(--ivx-out)}
+/* the tile's colour is the Marketplace smoke (Francesc, 17 Dec: "the same smoke ... as we have used in the marketplace so it feels more
+   organic"): the shared .ix-cloud of ind.css, two blurred layers of uneven blobs that each wander on their own slow path, in the tile's hue.
+   It condenses in from a blur on hover, focus or a tap (.on) and drifts while it is on show; at rest it is paused and unseen. */
+.ivx .iv-checks .bn-w-tile>.ix-cloud{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;filter:blur(24px);scale:1.12;
+  transition:opacity .8s cubic-bezier(.4,0,.2,1),filter .9s cubic-bezier(.4,0,.2,1),scale 1.2s cubic-bezier(.22,1,.36,1)}
+.ivx .iv-checks .bn-w-tile:is(.on,:focus-within)>.ix-cloud{opacity:1;filter:blur(0px);scale:1;transition:opacity .7s cubic-bezier(.22,1,.36,1),filter .9s cubic-bezier(.22,1,.36,1),scale 1.2s cubic-bezier(.22,1,.36,1)}
+.ivx .iv-checks .bn-w-tile:is(.on,:focus-within)>.ix-cloud::before,.ivx .iv-checks .bn-w-tile:is(.on,:focus-within)>.ix-cloud::after{animation-play-state:running}
+@media (hover:hover) and (pointer:fine){
+  .ivx .iv-checks .bn-w-tile:hover{translate:0 -2px;box-shadow:0 0 0 1px rgb(16 24 40/.06),0 32px 56px -28px rgb(16 24 40/.26)}
+  .ivx .iv-checks .bn-w-tile:hover>.ix-cloud{opacity:1;filter:blur(0px);scale:1;transition:opacity .7s cubic-bezier(.22,1,.36,1),filter .9s cubic-bezier(.22,1,.36,1),scale 1.2s cubic-bezier(.22,1,.36,1)}
+  .ivx .iv-checks .bn-w-tile:hover>.ix-cloud::before,.ivx .iv-checks .bn-w-tile:hover>.ix-cloud::after{animation-play-state:running}}
+@media (prefers-reduced-motion:reduce){.ivx .iv-checks .bn-w-tile>.ix-cloud{filter:none;scale:1;transition:opacity .3s linear}.ivx .iv-checks .ix-cloud::before,.ivx .iv-checks .ix-cloud::after{animation:none}}
+.ivx .iv-checks .iv-ck:nth-child(1){--h:255}.ivx .iv-checks .iv-ck:nth-child(2){--h:300}.ivx .iv-checks .iv-ck:nth-child(3){--h:205}
+.ivx .iv-checks .iv-ck:nth-child(4){--h:160}.ivx .iv-checks .iv-ck:nth-child(5){--h:25}
+.ivx .iv-ckh .iv-g{color:oklch(.55 .17 var(--h,255))}
+.ivx .iv-ckh h3{font-size:22px;line-height:28px}
+.ivx .iv-pr{padding:2px 10px;border-radius:999px;background:oklch(.965 .025 var(--h,255));color:oklch(.42 .13 var(--h,255));font-size:14px;line-height:22px}
+/* the console pieces inside: the site's card (radius 20, soft shadow) */
+.ivx .iv-checks .cz,.ivx .iv-rs .cz{border-radius:20px;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 18px 36px -22px rgb(16 24 40/.24)}
+
+/* ── round 5 · status pills: DS v4.1 StatusChip size (24 px, 13 / 16 at 450, 6 px dot, gap 6), the size of every other page ── */
+.ivx .bn-pill{height:24px;gap:6px;padding:0 10px 0 8px;font-size:13px;line-height:16px;font-weight:450}
+
+/* ── round 5 · the result: the tray, the case panel's light behind it ── */
+.ivx .iv-rs{position:relative;isolation:isolate;overflow:visible;padding:6px;border-radius:30px;background:var(--surface-2,#fbfbfd);box-shadow:0 0 0 1px rgb(16 24 40/.05);gap:0}
+.ivx .iv-rs>.vz-w{width:100%;padding:clamp(16px,2.4vw,28px);border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -28px rgb(16 24 40/.22)}
+.ivx .iv-rs>.vz-w+.vz-w{margin-top:0;background:none;box-shadow:none;padding:12px 14px 8px}
+.ivx .iv-rs .cz{box-shadow:none}
+.ivx .iv-rs::before{content:"";position:absolute;inset:-12% -10%;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(44px);opacity:.85;
+  background:radial-gradient(40% 44% at 30% 36%,oklch(.88 .1 155/.7),transparent 70%),radial-gradient(36% 40% at 72% 64%,oklch(.88 .1 220/.6),transparent 70%);animation:ivx-drift 20s ease-in-out infinite alternate}
+
+/* ── round 6 · coverage: the eID table on a white card in a tray ── */
+.ivx .iv-cov>div:last-child{padding:6px;border-radius:30px;background:var(--surface-2,#fbfbfd);box-shadow:0 0 0 1px rgb(16 24 40/.05)}
+.ivx .iv-cov>div:last-child>.iv-tb{display:table;width:100%;padding:20px 24px 12px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -28px rgb(16 24 40/.18);border-collapse:separate;border-spacing:0}
+.ivx .iv-cov>div:last-child>.co-note{padding:12px 14px 8px;margin:0;font-size:14px;line-height:20px}
+.ivx .iv-cov .iv-tb caption{padding:20px 24px 8px;background:#fff;border-radius:24px 24px 0 0}
+
+/* ── round 7 · the price: Pricing's receipt panel left, what you can add and the plans right ── */
+.ivx-price{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:start;margin-top:clamp(32px,4vw,48px)}
+.ivx-rcpt{position:relative;isolation:isolate}
+.ivx-rcpt::before{content:"";position:absolute;inset:-12% -14% -8%;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(44px);opacity:.85;
+  background:radial-gradient(38% 40% at 30% 30%,oklch(.86 .12 255/.75),transparent 70%),radial-gradient(32% 36% at 74% 70%,oklch(.9 .1 345/.55),transparent 70%)}
+.ivx-rcpt .pz-rc{max-width:none}
+.ivx-adds{list-style:none;margin:14px 0 0;padding:0;display:grid}
+.ivx-adds li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:14px 0;border-top:1px solid rgb(16 24 40/.07)}
+.ivx-adds li:last-child{border-bottom:1px solid rgb(16 24 40/.07)}
+.ivx-adds b{font-size:16px;line-height:24px;font-weight:500;color:var(--heading)}
+.ivx-adds span{grid-column:1;font-size:14px;line-height:20px;color:var(--subtle)}
+.ivx-adds em{grid-column:2;grid-row:1 / span 2;align-self:center;font-style:normal;font-size:16px;line-height:24px;font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.ivx-plh{margin-top:36px}
+.ivx-more .iv-plans{grid-template-columns:repeat(2,minmax(0,1fr));border-top:0;gap:10px;margin-top:14px}
+.ivx-more .iv-plans li{padding:14px 16px;border-radius:16px;background:rgb(255 255 255/.7);box-shadow:inset 0 0 0 1px rgb(16 24 40/.06)}
+@media (max-width:939px){.ivx-price{grid-template-columns:minmax(0,1fr)}}
+
+/* ── round 8 · integrate: the industries cards for the three ways in; DS v4.1 tags for the chips; the code in a tray ── */
+.ivx .iv-ins li{background:rgb(255 255 255/.7);box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -28px rgb(16 24 40/.18);transition:translate .3s var(--ivx-out),box-shadow .3s var(--ivx-out)}
+@media (hover:hover) and (pointer:fine){.ivx .iv-ins li:hover{translate:0 -2px;box-shadow:0 0 0 1px rgb(16 24 40/.06),0 30px 54px -28px rgb(16 24 40/.24)}}
+.ivx .iv-ins .iv-g{color:var(--accent)}
+.ivx .iv-chips>*{--py:0;padding:0 8px;height:22px;display:inline-flex;align-items:center;border-radius:6px;background:var(--surface-3,#f5f5f7);font-size:12px;line-height:16px;font-weight:500}
+.ivx .iv-chips code{font-size:12px}
+.ivx .iv-code{padding:6px;border-radius:30px;background:var(--surface-2,#fbfbfd);box-shadow:0 0 0 1px rgb(16 24 40/.05)}
+.ivx .iv-code-h,.ivx .iv-code pre{background:#fff}
+.ivx .iv-code-h{border-radius:24px 24px 0 0}
+.ivx .iv-code pre{border-radius:0 0 24px 24px;box-shadow:0 24px 48px -28px rgb(16 24 40/.18)}
+.ivx .iv-code-f{padding:12px 14px 8px;font-size:14px}
+
+/* ── round 9 · icons at the library weight, never under 1.5 px drawn at their size ── */
+.ivx .ln-sec svg.i *,.ivx .iv-g *{stroke-width:1.8}
+.ivx .bn-ico *{stroke-width:2}
+.ivx .bn-id-rot *{stroke-width:2.25}
+
+@media (prefers-reduced-motion:reduce){.ivx .iv-hst::before,.ivx .iv-phw::before,.ivx #checks::before,.ivx #checks::after,.ivx .iv-rs::before{animation:none}}
+/* the bento pill's dot was absolutely placed for its own padding: in the flow now, so the DS spacing holds */
+.ivx .bn-pill{display:inline-flex;align-items:center;position:relative}
+.ivx .bn-pill::before{position:static;flex:none;margin:0}
+.ivx .bn-pill.sc{padding-left:10px}
+/* the flow: the list and the phone share a top (they floated on each other's middle, leaving a band of air under the lede) */
+@media (min-width:860px){.ivx .iv-flow-b{align-items:start;margin-top:clamp(24px,3vw,40px)}.ivx .iv-flow-l{padding-top:clamp(8px,2vw,24px)}}
+/* phones: the step row keeps its small titles (the 19 px desktop title wrapped to three lines in a quarter of the width) */
+@media (max-width:859px){.ivx .iv-step{padding:10px 4px;border-radius:16px}.ivx .iv-step-t b{font-size:13px;line-height:16px}}
+/* the receipt assembles when it comes on screen (its rows were played at page load, long before anyone scrolled down to it) */
+.ivx-js .ivx .ivx-rcpt:not(.in) :is(.pz-rc-rows li,.pz-rc-ok,.pz-rc-bal,.pz-rc-facts){animation-play-state:paused}
+.ivx .pz-rc-bal svg{stroke-width:1.75}
+.ivx .bn-lv-acts svg[viewBox="0 0 24 24"] *{stroke-width:2.25}   /* the liveness action arrows: 1.5 px at 16 px */
+
+/* ── 16 Dec · hero, round 2: the process as one scene, nothing boxed in. The phone scans the 3D card's front and back, then the
+   selfie; chips pop beside each check; the decision pops out of the phone. Transitions only (a reset mid-way never jumps). ── */
+.ivh-wrap{position:relative;isolation:isolate}
+.ivh-wrap::before{content:"";position:absolute;inset:-8% -12% -6%;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(44px);
+  background:radial-gradient(36% 38% at 28% 34%,oklch(.86 .12 255/.75),transparent 70%),radial-gradient(32% 36% at 78% 46%,oklch(.88 .11 292/.65),transparent 70%),
+             radial-gradient(30% 32% at 50% 86%,oklch(.91 .09 345/.6),transparent 70%);animation:ivx-drift 18s ease-in-out infinite alternate}
+.ivh-wrap .iv-hst-cap{padding:14px 0 0;font-size:14px;line-height:20px;color:var(--subtle)}
+/* ONE MOTION SCALE for the whole scene (16 Dec audit). Curves: --out arriving and settling, --io travelling across the scene, --pop growing,
+   materialising and pushing (the iOS sheet curve). Durations: --d-out leaving, --d-in fading or drawing in, --d-move growing / pushing,
+   --d-go travelling, --d-arrive the first arrival. Nothing in the scene names a raw time or a built-in ease any more, except two
+   things with their own clocks: the lens's focus pull and the background drift. */
+.ivh{--pop:cubic-bezier(.32,.72,0,1);--out:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.65,0,.35,1);--d-out:.2s;--d-in:.4s;--d-move:.6s;--d-go:1.1s;--d-arrive:1s;position:relative;height:600px;container-type:inline-size;background:none;overflow:visible}
+.ivh>.bn-stage{position:absolute;inset:0;margin:0}
+.ivh .bn-id-p{display:none}
+.ivh .bn-id-sc{left:0;top:16%;width:68%;translate:none;transition:scale var(--d-go) var(--io),translate var(--d-go) var(--io),filter var(--d-go) var(--io),opacity var(--d-go) var(--io)}
+/* round 6, depth of field: when the phone leaves for the selfie the card steps back and goes soft, so the eye follows the phone */
+.ivh.s-face>.bn-stage>.bn-id-sc{scale:.94;filter:blur(2.5px) saturate(.9);opacity:.86}
+.ivh>.bn-stage>.bn-id-sc{transform-origin:0 50%}
+.ivh .bn-id-bar{left:0;right:auto;top:auto;bottom:0;justify-content:flex-start}
+/* the phone: the flow's real screens. While it scans it stands square over the card, as in the product videos */
+.ivh-ph{position:absolute;left:44%;top:45%;z-index:3;translate:calc(-10cqw - 110px) -50%;rotate:0deg;transition:rotate var(--d-go) var(--io),translate var(--d-go) var(--io)}
+.ivh-ph .iv-ph{--pw:220px;--k:.5031}
+.ivh-ph{pointer-events:none}   /* the phone is a picture: the pointer passes through to the card, which tilts to it (the phone's iframes were swallowing the hover) */
+.ivh.s-face .ivh-ph{rotate:2deg;translate:38% -50%}
+.ivh.s-end .ivh-ph{rotate:0deg;translate:38% -54%}
+/* round 2, depth: the phone's soft contact shadow on the card while it scans; it thins out when the phone lifts away */
+.ivh-ph::before{content:"";position:absolute;z-index:-1;inset:10% -7% -3%;border-radius:22%;background:rgb(10 24 60/.5);filter:blur(26px);opacity:.55;transition:opacity var(--d-go) var(--io),scale var(--d-go) var(--io)}
+.ivh.s-face .ivh-ph::before{opacity:.22;scale:.94}
+/* The complete first frame is revealed by the section, without a second opacity transition. */
+.ivh.s-in>.bn-stage>.bn-id-bar{animation:ivh-fade var(--d-move) var(--out) .7s both}
+@keyframes ivh-fade{from{opacity:0}}
+/* the phone's scan screen (402 px canvas), from the kyc-end-to-end film: the camera is on. The feed is the desk with the card on
+   show; outside the white frame it is dimmed. The card drifts in and settles, "Hold still...", then the frame turns green. */
+/* the top of the phone (16 Dec): every screen in the hero runs to the top of the glass and owns the strip under the status bar, so the strip
+   is always the screen's own ground and travels with it in a push. The status icons sit above all screens: white on the dark ones, ink on the
+   white result, changing colour during the push. */
+:is(.ivh,.ivf) .iv-scr-cv{background-image:none}
+:is(.ivh,.ivf) .iv-scr-cv>iframe[data-screen="i-selfcam"],:is(.ivh,.ivf) .iv-scr-cv>.ivh-done{top:0;height:874px}
+:is(.ivh,.ivf) .iv-scr-cv>.ivh-done{padding-top:62px}
+:is(.ivh,.ivf) .iv-scr-cv::before{content:"";position:absolute;z-index:5;left:0;top:0;width:402px;height:62px;background:#fff;transition:background-color var(--d-in) var(--pop);
+  -webkit-mask:url(/media/kiku/f/website-v6-review/landing-next/media/status-bar.svg) 0 0/402px 62px no-repeat;mask:url(/media/kiku/f/website-v6-review/landing-next/media/status-bar.svg) 0 0/402px 62px no-repeat}
+.ivh.s-end .iv-scr-cv::before{background:#0b0b0f}
+.ivf[data-lite] .iv-scr-cv::before{background:#0b0b0f}
+/* screen changes (16 Dec, his: "apple smooth eases"): each step is a push, as iOS moves forward in a flow. The next screen slides in from the right
+   over the current one; the current one slips a third of the way left, dims and softens under it. One curve for both: the iOS sheet curve. */
+:is(.ivh,.ivf) .iv-scr-cv>[data-screen]{opacity:1;translate:100% 0;transition:none;z-index:0}
+:is(.ivh,.ivf) .iv-scr-cv>[data-screen].on{translate:0 0;z-index:2;transition:translate var(--d-move) var(--pop)}
+:is(.ivh,.ivf) .iv-scr-cv>[data-screen].was{translate:-32% 0;z-index:1;opacity:0;filter:brightness(.72) blur(1.5px);transition:translate var(--d-move) var(--pop),filter var(--d-move) var(--pop),opacity 0s .62s}   /* gone once it is covered: the camera screen is taller than the next one and would show above it */
+/* 17 Dec, the push between a tall screen and a short one (Francesc: "fix the transition bugs here"). The captured screens start under the status
+   bar (top 62), the camera, selfie and result screens run to the top of the glass. When a short screen pushed in over a tall one, the tall one
+   showed through the 62 px strip above it until it was gone: a grey block behind the clock. A short screen now carries its own white strip
+   above it (a shadow, so it travels and dims with the screen), and the push covers the whole glass. */
+:is(.ivh,.ivf) .iv-scr-cv>iframe:not([data-screen="i-selfcam"]){box-shadow:0 -62px 0 0 #fff}
+:is(.ivh,.ivf) .iv-scr-cv>.ivh-scan{top:0;height:874px}   /* the camera runs under the status bar: no white strip */
+.ivh-scan{position:absolute;left:0;top:0;width:402px;height:874px;overflow:hidden;background:#0c0d10;color:#fff;text-align:center;opacity:0;transition:opacity 0s .4s}
+.ivh-scan.on{z-index:1;opacity:1;transition:opacity var(--d-in) var(--out)}
+.ivh-feed{position:absolute;inset:0;overflow:hidden;background:#fff}
+/* the camera image: one layer for everything it sees, so the hand's drift, the focus and the settle move card and ground together */
+.ivh-cam{position:absolute;inset:0;filter:blur(3.5px) brightness(1.06);transition:filter var(--d-in) var(--out)}
+/* a fixed camera (Francesc, 16 Dec, twice): the view never moves, slides or re-frames, at the start or between shots. Only the lens works:
+   it finds the card, overshoots a touch and comes back. */
+.ivh-scan.go .ivh-cam{animation:ivh-focus 1.2s ease-out both}
+@keyframes ivh-focus{from{filter:blur(3.5px) brightness(1.06)}55%{filter:blur(0) brightness(1)}74%{filter:blur(.9px) brightness(1)}to{filter:blur(0) brightness(1)}}
+/* the world behind the phone, at the camera's zoom (iv.js sets --s from the real card's width): the same washes, the dots, the card */
+.ivh-world{position:absolute;left:32px;top:222px;transform-origin:0 0;transform:scale(var(--s,.83))}
+.ivh-world::before{content:"";position:absolute;inset:-8% -12% -6%;border-radius:50%;filter:blur(44px);pointer-events:none;
+  background:radial-gradient(36% 38% at 28% 34%,oklch(.86 .12 255/.75),transparent 70%),radial-gradient(32% 36% at 78% 46%,oklch(.88 .11 292/.65),transparent 70%),radial-gradient(30% 32% at 50% 86%,oklch(.91 .09 345/.6),transparent 70%)}
+.ivh-world::after{content:"";position:absolute;inset:-40%;pointer-events:none;background:radial-gradient(circle,rgb(37 103 255/.5) 1px,transparent 1.5px) 0 0/14px 14px;
+  -webkit-mask:radial-gradient(22% 18% at 22% 30%,#000,transparent),radial-gradient(20% 22% at 74% 24%,#000,transparent),radial-gradient(26% 20% at 62% 74%,#000,transparent),radial-gradient(18% 16% at 30% 78%,#000,transparent);
+  mask:radial-gradient(22% 18% at 22% 30%,#000,transparent),radial-gradient(20% 22% at 74% 24%,#000,transparent),radial-gradient(26% 20% at 62% 74%,#000,transparent),radial-gradient(18% 16% at 30% 78%,#000,transparent)}
+.ivh .ivh-world .bn-id-sc{z-index:1;left:0;top:0;translate:none;scale:none;transition:none}
+/* the camera shows the card only: none of the reading overlays (field highlights, the typed MRZ, its band, the guide lines) (Francesc, 16 Dec) */
+.ivh-world :is(.bn-hl,.bn-mrz,.bn-mrzband,.bn-gl){display:none!important}
+.ivh-fr{position:absolute;z-index:2;left:22px;top:214px;width:358px;height:229px;border-radius:18px;box-shadow:inset 0 0 0 2px rgb(255 255 255/.92),0 0 0 1000px rgb(12 13 16/.52);transition:box-shadow var(--d-in) var(--out)}
+.ivh-scan.ok .ivh-fr{box-shadow:inset 0 0 0 3px #41d97f,0 0 0 1000px rgb(12 13 16/.52)}
+.ivh-fr::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#fff;opacity:0}
+.ivh-scan.ok .ivh-fr::after{animation:ivh-shot var(--d-move) var(--out)}
+/* round 3, the shot: the frame gives a little, like a press */
+.ivh-scan.ok .ivh-fr{animation:ivh-press var(--d-in) var(--out)}
+@keyframes ivh-press{from{scale:.975}}
+@keyframes ivh-shot{0%{opacity:.45}to{opacity:0}}
+.ivh-s-t{margin:0;font-size:26px;line-height:32px;font-weight:600;color:#0b0b0f;letter-spacing:-.01em}
+.ivh-s-d{margin:8px 0 0;font-size:17px;line-height:24px;color:#6b7280}
+.ivh-scan .ivh-s-t{position:absolute;z-index:3;left:0;right:0;top:120px;font-size:22px;line-height:28px;font-weight:500;color:#fff}
+.ivh-scan .ivh-s-d{position:absolute;z-index:3;left:0;right:0;top:154px;margin:0;font-size:15px;line-height:20px;color:rgb(255 255 255/.62)}
+.ivh-hint{position:absolute;z-index:3;left:50%;top:476px;translate:-50% 0;display:grid;place-items:center;height:40px;margin:0;padding:0 19px;border-radius:20px;background:rgb(28 29 33/.9);font-size:15px;white-space:nowrap;opacity:0;transition:opacity var(--d-out) var(--out)}
+.ivh-scan.go .ivh-hint{opacity:1;transition:opacity var(--d-in) var(--out) .7s}
+.ivh-scan.ok .ivh-hint{opacity:0;transition:opacity var(--d-out) var(--out)}
+/* Safari's bottom bar, measured on Francesc's own iPhone screenshot (16 Dec; 924 px wide = 402 pt): three glass pieces 48 pt tall, 36 pt in from
+   each side and from the bottom, 10 pt apart: back (48), the address capsule (214: page menu, the domain only, reload), tabs (48).
+   Dark glass: the page shows through, a fine light rim. No home indicator in the shot. Text in the system font (San Francisco on Apple devices), 17 pt. */
+.ivh-bar{position:absolute;z-index:3;left:36px;right:36px;bottom:36px;display:flex;gap:10px;margin:0;color:#fff}
+.ivh-bar>*{height:48px;border-radius:24px;background:rgb(34 36 42/.58);box-shadow:inset 0 0 0 1px rgb(255 255 255/.1),inset 0 1px 0 rgb(255 255 255/.14),0 6px 18px rgb(0 0 0/.22);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7)}
+.ivh-bar i{flex:none;width:48px;display:grid;place-items:center}
+.ivh-bar span{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 15px}
+/* the address is set in the system font, as Safari sets it: San Francisco on Apple devices, the platform's UI font elsewhere. The one exception to
+   "Didit Grotesk everywhere", asked for by Francesc for this piece of Apple chrome (16 Dec). The font is not shipped, only named. */
+.ivh-bar b{flex:1;min-width:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-weight:400;font-size:17px;line-height:22px;letter-spacing:-.022em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ivh-bar svg{flex:none;fill:#fff}
+/* SF Symbols at their point sizes: 21.5 pt in the round buttons, 16.5 pt in the capsule (units ÷ 2048 × size) */
+.ivh-bar .sf-back{width:10.7px;height:18.6px;margin-right:2px}
+.ivh-bar .sf-tabs{width:22.7px;height:22.5px}
+.ivh-bar .sf-reload{width:14.4px;height:17.5px}
+.ivh-bar .sf-menu{width:15.6px;height:11.4px}
+.ivh-s-by{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:6px;height:78px;padding-bottom:30px;margin:0;font-size:14px;color:#6b7280;background:#f7f7f8;border-top:1px solid #ececf0}
+.ivh-s-by img{height:15px;width:auto}
+.ivh-done{position:absolute;left:0;top:62px;width:402px;height:812px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 28px 90px;background:#fff;text-align:center}
+.ivh-d-ck{display:grid;place-items:center;width:96px;height:96px;margin-bottom:28px;border-radius:50%;background:#e7f7ec;scale:.7;opacity:0;transition:scale var(--d-out) var(--out),opacity var(--d-out) var(--out)}
+.ivh-d-ck svg{width:52px;height:52px;fill:none;stroke:#1b7a3a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset var(--d-out) var(--out)}
+.ivh-done.on .ivh-d-ck{scale:1;opacity:1;transition:scale var(--d-move) var(--pop) .15s,opacity var(--d-in) var(--out) .15s}
+.ivh-done.on .ivh-d-ck svg{stroke-dashoffset:0;transition:stroke-dashoffset var(--d-move) var(--out) .45s}
+
+/* THE LIVE PANEL (16 Dec): one frosted sheet for everything the checks say. It materialises with the first check, grows one row per check
+   (each row opens its own height, the sheet follows), counts on a ring, and at the end its header turns into the person and the decision.
+   Sizes from the type: 13 / 18 rows, 15 / 20 title; padding 14, radius 22, rows 32 tall; the tick is drawn in, one green for "passed". */
+.ivh-pan{position:absolute;z-index:5;left:0;top:calc(16% + 68cqw*.632 + 14px);width:min(300px,78%);padding:14px 16px 6px;border-radius:22px;pointer-events:none;
+  background:rgb(255 255 255/.74);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);
+  box-shadow:inset 0 0 0 .5px rgb(16 24 40/.1),inset 0 1px 0 rgb(255 255 255/.7),0 1px 2px rgb(16 24 40/.05),0 22px 44px -22px rgb(16 24 40/.32);
+  transform-origin:0 0;opacity:0;scale:.94;translate:0 10px;filter:blur(8px);transition:opacity var(--d-out) var(--out),scale var(--d-in) var(--out),translate var(--d-in) var(--out),filter var(--d-out) var(--out),width var(--d-move) var(--pop),padding var(--d-move) var(--pop),border-radius var(--d-move) var(--pop)}
+.ivh.s-pan .ivh-pan{opacity:1;scale:1;translate:0;filter:blur(0);transition:opacity var(--d-in) var(--out),scale var(--d-move) var(--pop),translate var(--d-move) var(--pop),filter var(--d-in) var(--out),width var(--d-move) var(--pop),padding var(--d-move) var(--pop),border-radius var(--d-move) var(--pop)}
+/* compact while the phone is over the card (there is only a strip free beside it): the ring and the count, nothing else. When the phone
+   moves away for the selfie the same sheet opens to its full width and its rows open one after another. */
+.ivh:not(.s-open) .ivh-pan{width:104px;padding:8px 14px 8px 8px;border-radius:24px}
+.ivh:not(.s-open) .ivh-pan header{padding-bottom:0;gap:8px}
+.ivh:not(.s-open) .ivh-pan :is(.ivh-run b,.ivh-sts){display:none}
+.ivh:not(.s-open) .ivh-cnt::after{content:none}
+.ivh:not(.s-open) .ivh-cnt{font-size:13px;line-height:18px;color:var(--heading);font-weight:500}
+.ivh:not(.s-open) .ivh-chip.on{grid-template-rows:0fr;opacity:0;filter:blur(5px);transition:none}
+.ivh.s-open .ivh-chip:nth-child(1).on{transition-delay:.3s,.38s,.38s}.ivh.s-open .ivh-chip:nth-child(2).on{transition-delay:.42s,.5s,.5s}   /* after the sheet has its width */
+.ivh-pan header{display:flex;align-items:center;gap:12px;padding-bottom:10px}
+/* the ring counts the checks (five equal parts), then holds the person's initials */
+.ivh-ring{position:relative;flex:none;display:grid;place-items:center;width:32px;height:32px}
+.ivh-ring svg{position:absolute;inset:0;rotate:-90deg;fill:none;stroke-width:2.5}
+.ivh-ring circle{stroke:rgb(16 24 40/.1)}
+.ivh-ring .p{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:5;stroke-dashoffset:calc(5 - var(--n,0));transition:stroke-dashoffset var(--d-move) var(--pop),stroke var(--d-in) var(--out)}
+.ivh.s-ok .ivh-ring .p{stroke:#34c759}
+.ivh-av{font-size:11px;line-height:1;font-weight:600;letter-spacing:.01em;color:var(--heading);opacity:0;scale:.8;filter:blur(3px);transition:opacity var(--d-in) var(--out),scale var(--d-in) var(--pop),filter var(--d-in) var(--out)}
+.ivh.s-end .ivh-av{opacity:1;scale:1;filter:blur(0)}
+/* header text: "Verifying identity · n of 5" while it runs, the person when it is done; one swaps for the other in place */
+.ivh-hd{display:grid;flex:1;min-width:0}
+.ivh-hd>*{grid-area:1/1;display:grid;align-content:center;min-width:0;transition:opacity var(--d-in) var(--out),translate var(--d-move) var(--pop),filter var(--d-in) var(--out)}
+.ivh-hd b{font-size:15px;line-height:20px;font-weight:500;letter-spacing:-.01em;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ivh-hd span span,.ivh-cnt{font-size:12.5px;line-height:17px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ivh-cnt{counter-reset:n var(--n,0)}.ivh-cnt::before{content:counter(n) " of 5"}.ivh-cnt::after{content:" checks"}
+.ivh-who em{font-style:normal}.ivh-cty{display:none}   /* the flag already says the country; the line keeps the document */
+.ivh-who{opacity:0;translate:0 6px;filter:blur(3px)}
+.ivh.s-end .ivh-run{opacity:0;translate:0 -6px;filter:blur(3px)}
+.ivh.s-end .ivh-who{opacity:1;translate:0;filter:blur(0)}
+.ivh-sts{display:grid;justify-items:end;flex:none}.ivh-sts>*{grid-area:1/1;transition:opacity var(--d-in) var(--out),translate var(--d-in) var(--pop),filter var(--d-in) var(--out)}
+.ivh-sts>.ix-st--approved{opacity:0;translate:0 6px;filter:blur(3px)}
+.ivh.s-ok .ivh-sts>.ix-st--approved{opacity:1;translate:0;filter:blur(0)}
+/* rows: label left, value right, the tick last. A row opens its height (0fr → 1fr) and comes out of a blur; hairlines between rows, inset */
+.ivh-rows{list-style:none;margin:0;padding:0}
+.ivh-chip{display:grid;grid-template-rows:0fr;opacity:0;filter:blur(5px);transition:grid-template-rows var(--d-in) var(--out),opacity var(--d-out) var(--out),filter var(--d-out) var(--out)}
+.ivh-chip.on{grid-template-rows:1fr;opacity:1;filter:blur(0);transition:grid-template-rows var(--d-move) var(--pop),opacity var(--d-in) var(--out) .08s,filter var(--d-in) var(--out) .08s}
+.ivh-chip>div{min-height:0;overflow:hidden;display:flex;align-items:center;gap:10px;font-size:13px;line-height:18px;letter-spacing:-.005em;box-shadow:inset 0 .5px 0 rgb(16 24 40/.09)}
+.ivh-chip>div>*{padding-block:7px}
+.ivh-chip span{flex:1;min-width:0;color:var(--subtle);white-space:nowrap}
+.ivh-chip b{font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ivh-chip i{flex:none;display:grid;place-items:center;width:16px}
+.ivh-chip svg{width:16px;height:16px;fill:none;stroke:#34c759;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset var(--d-out) var(--out)}
+.ivh-chip.on svg{stroke-dashoffset:0;transition:stroke-dashoffset var(--d-in) var(--out) .3s}
+/* the last line: where the result goes */
+.ivh-hook{display:grid;grid-template-rows:0fr;margin:0;opacity:0;filter:blur(4px);transition:grid-template-rows var(--d-in) var(--out),opacity var(--d-out) var(--out),filter var(--d-out) var(--out)}
+.ivh-hook>span{min-height:0;overflow:hidden;display:flex;align-items:center;gap:8px;font-size:12px;line-height:17px;white-space:nowrap;color:var(--subtle);box-shadow:inset 0 .5px 0 rgb(16 24 40/.09)}
+.ivh-hook>span>*{margin-block:9px}
+.ivh.s-ok .ivh-hook{grid-template-rows:1fr;opacity:1;filter:blur(0);transition:grid-template-rows var(--d-move) var(--pop) .2s,opacity var(--d-in) var(--out) .3s,filter var(--d-in) var(--out) .3s}
+.ivh-hook svg{flex:none;width:15px;height:15px;fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* wide screens (16 Dec): the scene is centred in its column and the phone is bigger; the flag picker is a short vertical dock at the right */
+@media (min-width:700px){
+  .ivh{height:650px}   /* a taller stage and a 300 px phone: the scene weighs as much as the headline beside it */
+  .ivh .bn-id-sc{left:8cqw;top:21%;width:66cqw}
+  .ivh-ph{left:41cqw;top:50%;translate:-50% -50%}
+  .ivh-ph .iv-ph{--pw:300px;--k:.6861}
+  .ivh.s-face>.bn-stage>.bn-id-sc{translate:-8cqw 0}   /* the card steps left as the phone steps right: its edge meets the panel's */
+  .ivh.s-face .ivh-ph{translate:calc(-50% + 27cqw) -50%}
+  .ivh.s-end .ivh-ph{translate:calc(-50% + 27cqw) -52%}
+  .ivh-pan{left:0;top:calc(21% + 66cqw*.632 - 26px);width:296px}   /* the sheet laps over the card's lower edge: it stays inside the stage at its tallest */
+  .ivh .bn-id-bar{left:auto;right:0;top:50%;bottom:auto;translate:0 -50%;flex-direction:column}
+  .ivh .bn-id-bar [data-c]+[data-c]{margin-inline-start:0;margin-block-start:0}
+  /* the picked flag has one ring that glides to it (--y from iv.js), instead of a ring per flag switching on and off */
+  .ivh .bn-id-bar::before{content:"";position:absolute;left:50%;top:0;width:48px;height:48px;border-radius:50%;pointer-events:none;opacity:var(--on,0);
+    translate:-50% calc(var(--y,8px) - 4px);box-shadow:0 0 0 2px var(--accent,#2567FF),0 0 0 6px rgb(37 103 255/.14),0 6px 16px -4px rgb(37 103 255/.4);
+    transition:translate var(--d-move) var(--pop),opacity var(--d-in) var(--out)}
+  .ivh .bn-id-bar [data-c][aria-pressed="true"]{box-shadow:0 0 0 .5px rgb(0 10 40/.16),0 3px 8px -2px rgb(8 16 40/.3)}
+  .ivh .bn-id-bar [data-c]:nth-of-type(n+9){display:none}   /* seven countries are enough here; the home's dock has them all */
+  .ivh .bn-id-tip{display:none}
+  .ivh .bn-id-bar .bn-id-rot{display:none}   /* no turn button here: the scene turns the card itself (the button stays in the DOM for it) */
+  .ivh .bn-id-bar{padding-inline-end:5px!important}   /* the home dock widens its tray as it magnifies; this one stays put */
+}
+@media (hover:hover) and (pointer:fine){.ivh .bn-id-bar [data-c]:not([aria-pressed="true"]):hover{scale:.96;opacity:1}}
+/* the hero's flag selector (16 Dec): the same coin as the coverage ring. Flat, bright face; thin pale bevel, brighter lower right; hairline; soft
+   shadow. Flags not picked sit a little smaller and quieter; the picked one comes up to full size and a band of light crosses it once.
+   They arrive one after another, soft to sharp. Sizes: coin 40, tray padding 8, gap 8, tray radius 28 (= 20 + 8, concentric). */
+.ivh .bn-id-bar{gap:8px;padding:8px!important;border-radius:28px;background:rgb(255 255 255/.86);box-shadow:0 0 0 .5px rgb(10 42 102/.1),0 10px 28px -10px rgb(10 42 102/.26),0 2px 6px -2px rgb(10 42 102/.1)}
+.ivh .bn-id-bar [data-c]{width:40px;height:40px;transform:none!important;overflow:hidden;scale:.86;opacity:.9;filter:saturate(1.14) brightness(1.05);
+  box-shadow:0 0 0 .5px rgb(0 10 40/.16),0 3px 8px -2px rgb(8 16 40/.26);transition:scale var(--d-in) var(--pop),opacity var(--d-in) var(--out)}
+.ivh .bn-id-bar [data-c][aria-pressed="true"]{scale:1;opacity:1}
+.ivh .bn-id-bar [data-c]:active{scale:.82}.ivh .bn-id-bar [data-c][aria-pressed="true"]:active{scale:.96}
+.ivh .bn-id-bar [data-c]::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:linear-gradient(135deg,rgb(255 255 255/.14),rgb(255 255 255/0) 55%);box-shadow:inset 0 0 0 1px rgb(255 255 255/.28),inset -1px -1px 1px 0 rgb(255 255 255/.3)}
+.ivh .bn-id-bar [data-c]::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgb(255 255 255/.5),rgb(255 255 255/.22) 45%,rgb(255 255 255/0)) 170% -70%/170% 150% no-repeat}
+.ivh .bn-id-bar [data-c][aria-pressed="true"]::before{background-position:-70% 170%;transition:background-position 1s var(--io) .08s}
+.ivh.s-in .bn-id-bar [data-c]{animation:ivh-coin var(--d-move) var(--pop) backwards}
+.ivh.s-in .bn-id-bar button:nth-of-type(2){animation-delay:700ms}.ivh.s-in .bn-id-bar button:nth-of-type(3){animation-delay:750ms}.ivh.s-in .bn-id-bar button:nth-of-type(4){animation-delay:800ms}.ivh.s-in .bn-id-bar button:nth-of-type(5){animation-delay:850ms}.ivh.s-in .bn-id-bar button:nth-of-type(6){animation-delay:900ms}.ivh.s-in .bn-id-bar button:nth-of-type(7){animation-delay:950ms}.ivh.s-in .bn-id-bar button:nth-of-type(8){animation-delay:1000ms}.ivh.s-in .bn-id-bar button:nth-of-type(9){animation-delay:1050ms}
+@keyframes ivh-coin{from{opacity:0;scale:.7;filter:blur(5px) saturate(1.14) brightness(1.05)}}
+@media (prefers-reduced-motion:reduce){.ivh.s-in .bn-id-bar [data-c]{animation:none}.ivh .bn-id-bar [data-c]::before{transition:none!important}.ivh .bn-id-bar::before{transition:none}}
+@media (max-width:999px){.ivh{max-width:640px}}
+@media (max-width:699px){
+  .ivx .iv-facts b{font-size:clamp(17px,5.6vw,24px);white-space:nowrap}
+  .ivh{height:548px;min-height:0}   /* card, phone, the sheet beside the phone, the dock: no empty band under them (the home bento's card asks for 770) */
+  .ivh .bn-id-sc{left:50%;top:6px;width:86%;translate:-50% 0}
+  .ivh .bn-id-bar{left:0;right:0;bottom:auto;top:calc(54.4cqw + 26px);gap:6px;padding:6px!important;border-radius:26px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+    -webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .ivh .bn-id-bar::-webkit-scrollbar{display:none}
+  .ivh .bn-id-bar [data-c][aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent,#2567FF)}   /* a scrolling row: the picked flag wears its own ring */
+  /* Keep the mobile result sheet laid out. Reveal its fixed rows without
+     moving the title, progress ring or earlier checks between scan states. */
+  .ivh[data-ivh] .ivh-pan{
+    left:0;top:calc(56cqw + 18px);width:calc(100% - 168px);padding:10px 10px 4px;border-radius:18px;
+    clip-path:inset(0 0 calc((5 - var(--n,0)) * 32px) 0 round 18px);
+    transition:opacity var(--d-in) var(--out),scale var(--d-move) var(--pop),translate var(--d-move) var(--pop),filter var(--d-in) var(--out),clip-path var(--d-move) var(--out)
+  }
+  .ivh[data-ivh]:not(.s-open) .ivh-pan{clip-path:inset(0 calc(100% - 104px) calc(100% - 52px) 0 round 26px)}
+  .ivh[data-ivh] .ivh-pan header{gap:8px;padding-bottom:8px;height:45px}
+  .ivh[data-ivh] .ivh-pan .ivh-run b{display:block;transition:opacity var(--d-in) var(--out)}
+  .ivh[data-ivh]:not(.s-open) .ivh-run b{opacity:0}
+  .ivh[data-ivh] .ivh-pan .ivh-cnt{font-size:12.5px;line-height:17px;font-weight:400;transition:translate var(--d-in) var(--out)}
+  .ivh[data-ivh]:not(.s-open) .ivh-cnt{translate:0 -12px}
+  .ivh[data-ivh] .ivh-pan .ivh-chip{grid-template-rows:1fr}
+  .ivh-hook{display:none}.ivh-chip i{display:none}.ivh-chip b{color:#1b7a3a}   /* narrow sheet: the value itself goes green, no tick column, no last line */
+  .ivh-pan .ivh-sts,.ivh-pan .ivh-hd span span{display:none}.ivh-pan .ivh-hd .ivh-cnt{display:block}
+  .ivh-chip>div{font-size:12px;gap:6px}.ivh-hd b{font-size:13.5px}
+  .ivh .bn-id-bar .bn-id-rot{display:none}
+  .ivh .bn-id-bar button{width:40px;height:40px}
+  .ivh .bn-id-bar [data-c]+[data-c]{margin-inline-start:0}
+  .ivh .bn-id-bar{top:auto;bottom:0}
+  .ivh-ph{left:auto;right:0;top:calc(30cqw);translate:none}
+  .ivh.s-face .ivh-ph,.ivh.s-end .ivh-ph{translate:0 0}
+  .ivh-ph .iv-ph{--pw:156px;--k:.3567}
+}
+@media (prefers-reduced-motion:reduce){.ivh *,.ivh-wrap::before{transition:none!important;animation:none!important}}
+
+/* ── 16 Dec · the flow's steps: no number discs. A thin rail beside each step; the playing step's rail fills for as long as it
+   plays (--dur from iv.js), so the auto-advance reads as progress, not a jump. The pressed step is a white card that fades in. ── */
+.ivx .iv-step{transition:background-color .35s ease-out,box-shadow .35s ease-out}
+.ivx .iv-step.on,.ivx .co-soft .iv-step.on{background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 12px 28px -18px rgb(16 24 40/.22)}
+.ivx .iv-step-n{position:relative;align-self:stretch;width:3px;height:auto;margin:2px 0;border-radius:2px;background:rgb(16 24 40/.08);font-size:0;color:transparent;overflow:hidden}
+.ivx .iv-step-n::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#2567ff;transform-origin:top;scale:1 0;opacity:0;transition:opacity .25s ease-out,scale 0s .25s}
+.ivx .iv-step.on .iv-step-n{background:rgb(37 103 255/.14)}
+.ivx .iv-step.on .iv-step-n::after{opacity:1;scale:1 1;transition:opacity .2s ease-out,scale var(--dur,.45s) var(--ease,cubic-bezier(.16,1,.3,1))}
+@media (max-width:859px){.ivx .iv-step-n{align-self:auto;width:100%;height:3px;margin:0}.ivx .iv-step-n::after{transform-origin:left;scale:0 1}.ivx .iv-step.on .iv-step-n::after{scale:1 1}}
+@media (prefers-reduced-motion:reduce){.ivh *,.ivh-st>*{transition:none!important;animation:none!important}}
+
+/* ── THE RESULT (16 Dec): one decision sheet and a status switch that really changes it. Same motion scale and the same sheet language as the hero.
+   Type: 13 / 18 rows, 16 / 22 name. Rows 40 px. One tone per outcome (--tone); what is the same in every outcome never moves. ── */
+.rsx{--pop:cubic-bezier(.32,.72,0,1);--out:cubic-bezier(.23,1,.32,1);--d-out:.2s;--d-in:.4s;--d-move:.6s;--tone:#34c759;display:grid;gap:14px;width:100%;container-type:inline-size}
+.rsx[data-s=rv]{--tone:#ff9500}.rsx[data-s=no]{--tone:#ff3b30}
+.ivx .iv-rs.rsx-tray{padding:14px;display:block}
+/* the switch: a quiet track, one white thumb that glides to the picked outcome (the console's tab rail) */
+/* hugging rail (site rule, 16 Dec): each option is as wide as its words, the rail as wide as the options, the thumb takes the picked one's place and width (--x, --w from iv.js) */
+/* "Segmented 2" (Francesc, 17 Dec), the pill kind as on AI agents: one soft track rgb(0 0 30/.05) with 3 px inside, items 32 px (38 px track; 38 in 44 on touch),
+   14 / 18 at 500, each as wide as its words, a white thumb with a hairline sliding on the --pop curve in .4 s. */
+.rsx-seg{position:relative;display:inline-flex;justify-self:start;max-width:100%;gap:2px;padding:3px;border-radius:999px;background:rgb(0 0 30/.05)}
+.rsx-thumb{position:absolute;left:0;top:3px;bottom:3px;width:var(--w,0px);border-radius:999px;background:#fff;box-shadow:0 0 0 .5px rgb(0 0 30/.1),0 1px 2px rgb(0 0 30/.1);
+  translate:var(--x,4px) 0;transition:translate var(--d-in) var(--pop),width var(--d-in) var(--pop)}
+.rsx-seg button{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px 0 11px;border:0;border-radius:999px;background:none;font:inherit;font-size:14px;line-height:18px;font-weight:500;
+  color:var(--subtle);white-space:nowrap;cursor:pointer;transition:color var(--d-out) var(--out),scale var(--d-out) var(--out)}
+.rsx-seg button[aria-checked=true]{color:var(--heading)}
+.rsx-seg button:active{scale:.97}
+.rsx-seg button:focus-visible{outline:0;box-shadow:0 0 10px .5px rgba(37,103,255,.2),inset 0 0 7px rgba(37,103,255,.28)}   /* A15 focus, inside */
+@media (pointer:coarse){.rsx-seg button{height:38px}}
+.rsx-seg button i{width:7px;height:7px;border-radius:50%;background:#34c759;opacity:.45;transition:opacity var(--d-out) var(--out)}
+.rsx-seg button[data-s=rv] i{background:#ff9500}.rsx-seg button[data-s=no] i{background:#ff3b30}
+.rsx-seg button[aria-checked=true] i{opacity:1}
+/* the sheet */
+.rsx-card{padding:20px 22px 8px;border-radius:22px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 1px 2px rgb(16 24 40/.04),0 26px 50px -28px rgb(16 24 40/.26)}
+.rsx-card header{display:flex;align-items:center;gap:14px;padding-bottom:14px}
+.rsx-ring{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px}
+.rsx-ring svg{position:absolute;inset:0;rotate:-90deg;fill:none;stroke-width:2.5}
+.rsx-ring circle{stroke:rgb(16 24 40/.08)}
+.rsx-ring .p{stroke:var(--tone);stroke-linecap:round;transition:stroke var(--d-in) var(--out)}
+.rsx-ring b{font-size:13px;line-height:1;font-weight:600;letter-spacing:.01em;color:var(--heading)}
+.rsx-who{display:grid;flex:1;min-width:0}
+.rsx-who b{font-size:16px;line-height:22px;font-weight:500;letter-spacing:-.01em;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsx-who span{font-size:13px;line-height:18px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* anything that differs between outcomes: its versions are stacked; the one for the picked outcome is in, the others are out (up, blurred) */
+.rsx-sw{display:inline-grid}
+.rsx-sw>*{grid-area:1/1;opacity:0;translate:0 6px;filter:blur(3px);transition:opacity var(--d-out) var(--out),translate var(--d-out) var(--out),filter var(--d-out) var(--out)}
+.rsx[data-s=ok] .rsx-sw>[data-s=ok],.rsx[data-s=rv] .rsx-sw>[data-s=rv],.rsx[data-s=no] .rsx-sw>[data-s=no]{opacity:1;translate:0;filter:blur(0);
+  transition:opacity var(--d-in) var(--out) .08s,translate var(--d-in) var(--pop) .08s,filter var(--d-in) var(--out) .08s}
+.rsx-st{flex:none;justify-items:end}
+.rsx-rows{list-style:none;margin:0;padding:0}
+.rsx-rows li{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px;box-shadow:inset 0 .5px 0 rgb(16 24 40/.1)}
+.rsx-k{flex:1;min-width:0;color:var(--subtle);white-space:nowrap}
+.rsx-v{justify-items:end;text-align:right}
+.rsx-v b{font-weight:500;color:var(--heading);white-space:nowrap}
+.rsx-ic{flex:none;width:18px;height:18px;place-items:center}
+.rsx-ic:not(.rsx-sw){display:grid}
+.rsx-ic svg{width:18px;height:18px;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.t-ok{stroke:#34c759}.t-rv{stroke:#ff9500}.t-no{stroke:#ff3b30}
+/* the foot: the risk, and the word your server is sent */
+.rsx-card footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;min-height:44px;font-size:13px;line-height:18px;color:var(--subtle);box-shadow:inset 0 .5px 0 rgb(16 24 40/.1)}
+.rsx-card footer b{font-weight:500;color:var(--heading)}
+.rsx-hook{display:inline-flex;align-items:center;gap:6px}
+.rsx-hook code{padding:.15em .45em;border-radius:6px;background:rgb(10 42 102/.05);color:var(--heading);font-size:12.5px}
+.rsx-hook svg{width:14px;height:14px;fill:none;stroke:var(--faint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rsx-hook .rsx-sw b{color:var(--tone);transition-property:opacity,translate,filter,color}
+/* the Webhook line on the left answers each change with a soft pulse of its event name */
+#result .iv-ways li:first-child code{transition:background-color var(--d-move,.6s) cubic-bezier(.23,1,.32,1),color var(--d-move,.6s) cubic-bezier(.23,1,.32,1)}
+#result .iv-ways li:first-child code.rsx-ping{background:var(--accent-soft);color:var(--accent-text);transition-duration:.12s}
+@container (max-width:380px){.rsx-seg button{font-size:13px;gap:6px;padding:0 11px 0 9px}.rsx-card{padding:16px 16px 6px}.rsx-rows li{font-size:13px;gap:8px}.rsx-who span{display:none}}
+@media (prefers-reduced-motion:reduce){.rsx *,.rsx-thumb{transition:none!important}}
+
+/* ── COVERAGE (16 Dec): the three ways are the switch (the pressed one is a soft white tile, as the flow's steps); one sheet shows the picked
+   way. The sheets are stacked in one grid cell, so the tray keeps the height of the tallest and nothing below it moves. Hero motion scale. ── */
+.cvx{--pop:cubic-bezier(.32,.72,0,1);--out:cubic-bezier(.23,1,.32,1);--d-out:.2s;--d-in:.4s;--d-move:.6s}
+.cvx-ways{gap:6px!important;max-width:none}
+.cvx-ways li{display:block}
+.cvx-ways button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;width:100%;padding:14px 16px;margin-inline:-16px;border:0;border-radius:18px;background:none;font:inherit;text-align:left;cursor:pointer;
+  transition:background-color var(--d-in) var(--out),box-shadow var(--d-in) var(--out),scale var(--d-out) var(--out)}
+.cvx-ways button .iv-g{margin-block:calc((24px - 20px)/2);color:var(--faint);transition:color var(--d-in) var(--out)}
+.cvx-ways button[aria-checked=true]{background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 14px 28px -20px rgb(16 24 40/.22)}
+.cvx-ways button[aria-checked=true] .iv-g{color:var(--accent)}
+.cvx-ways button:active{scale:.985}
+.cvx-ways button:focus-visible{outline:0;box-shadow:0 0 0 3px rgb(37 103 255/.35)}
+.ivx .iv-cov.cvx>.cvx-tray{padding:0;border-radius:0;background:none;box-shadow:none}
+/* no panels in this section (Francesc, 16 Dec): the three sheets stand on the page, centred; what they list is shown as labels (pills) */
+.cvx-card{display:grid}
+.cvx-card>section{grid-area:1/1;min-width:0;padding:8px 0 14px;align-content:center;text-align:center;display:grid;opacity:0;translate:0 8px;filter:blur(4px);pointer-events:none;
+  transition:opacity var(--d-out) var(--out),translate var(--d-out) var(--out),filter var(--d-out) var(--out)}
+.cvx-card>section.is{opacity:1;translate:0;filter:blur(0);pointer-events:auto;
+  transition:opacity var(--d-in) var(--out) .1s,translate var(--d-move) var(--pop) .1s,filter var(--d-in) var(--out) .1s}
+.cvx-card header{display:grid;justify-items:center;gap:2px;padding-bottom:16px}
+.cvx-card header b{font-size:17px;line-height:24px;font-weight:500;letter-spacing:-.01em;color:var(--heading)}
+.cvx-card header span{font-size:13px;line-height:18px;color:var(--subtle)}
+/* the flag ring (16 Dec, fifth build: position and lighting matched to the reference). A compact cluster: the coins overlap by a few per cent,
+   the far ones are nearly as large as the near ones and sit behind them, well out of focus. Finish read at 3.3x: a flat, matte, vivid face (no
+   dome, no gloss); a thin pale bevel all round the edge, a touch brighter toward the lower right; a hairline outside it; and a soft dark shadow
+   that falls on the coin behind. --d is the coin's diameter; iv.js reads it and drives transform, order and the sharp / soft mix per frame. */
+.cvx-ring{--d:104px;position:relative;height:244px;margin:0 0 4px;overflow:hidden;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.cvx-orbit{position:absolute;left:50%;top:50%;width:0;height:0;will-change:filter}
+.cvx-coin{position:absolute;left:calc(var(--d)/-2);top:calc(var(--d)/-2);width:var(--d);height:var(--d);border-radius:50%;will-change:transform,filter;
+  box-shadow:0 0 0 .5px rgb(0 10 40/.16),0 5px 16px -3px rgb(8 16 40/.28),0 1px 2px rgb(8 16 40/.12)}
+/* brighter, as the reference (16 Dec): the flag is lifted a little, nothing darkens the face. The far coins get a real, continuous blur from iv.js (no cross-fade to a soft copy) */
+.cvx-coin .dd-flag{position:absolute;inset:0;width:auto;height:auto;filter:saturate(1.18) brightness(1.07)}   /* the coin's face is the DS Flag, as large as the coin */
+/* the reflection (16 Dec, second take: Francesc, "must not turn them red but change the light or the tone", "more natural, not just a line").
+   No colour in it. A soft pool of light, wide with a brighter core, drifts over the face as the coin travels (--g across, --h down, from iv.js) and
+   the far side falls a little into shade. Blended as soft light, so it changes the tone of the flag's own colours instead of painting over them;
+   a faint plain sheen in ::after follows it so pure reds and blues catch the light too. */
+.cvx-coin::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;mix-blend-mode:soft-light;
+  background:radial-gradient(38% 30% at var(--g,50%) var(--h,30%),rgb(255 255 255/.95),rgb(255 255 255/0)),
+    radial-gradient(85% 68% at var(--g,50%) var(--h,30%),rgb(255 255 255/.7),rgb(255 255 255/0)),
+    radial-gradient(90% 75% at calc(100% - var(--g,50%)) calc(110% - var(--h,30%)),rgb(0 16 50/.5),rgb(0 16 50/0))}
+.cvx-coin::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:2;
+  background:radial-gradient(70% 56% at var(--g,50%) var(--h,30%),rgb(255 255 255/.11),rgb(255 255 255/0));
+  box-shadow:inset 0 0 0 calc(var(--d)*.022) rgb(255 255 255/.26),inset calc(var(--d)*-.02) calc(var(--d)*-.02) calc(var(--d)*.02) 0 rgb(255 255 255/.3)}
+@media (max-width:480px){.cvx-ring{--d:72px;height:190px}}
+/* Documents and National eIDs with DS v4.1 components only (16 Dec): the document kinds are DS StatusChips, the schemes are the DS DataTable.
+   Only placement and arrival here; ds41-lookup.css holds the components' own rules. */
+.cvx-chips{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.cvx-chips li{display:flex;opacity:0;translate:0 6px;transition:opacity var(--d-out) var(--out),translate var(--d-out) var(--out)}
+.cvx-card>section.is .cvx-chips li{opacity:1;translate:0;transition:opacity var(--d-in) var(--out) calc(.25s + var(--n,0)*50ms),translate var(--d-move) var(--pop) calc(.25s + var(--n,0)*50ms)}
+.cvx-chips li:nth-child(2){--n:1}.cvx-chips li:nth-child(3){--n:2}.cvx-chips li:nth-child(4){--n:3}
+.cvx-card .dd-dt{text-align:left}.cvx-sch{display:inline-flex;align-items:center;gap:10px;min-width:0}
+/* phones: the DS table cuts long cells with an ellipsis; here a cut country list would lose content, so cells may wrap (the one override) */
+@media (max-width:560px){.cvx-card .dd-cx-td{white-space:normal;overflow:visible;overflow-wrap:anywhere}.cvx-card .dd-cx-row{padding-block:8px}.cvx-card .dd-cx-thead,.cvx-card .dd-cx-row{padding-inline:14px;gap:10px}.cvx-sch{align-items:flex-start}.cvx-sch .dd-flag{margin-top:0}}
+@media (prefers-reduced-motion:reduce){.cvx-chips li{translate:none;transition:none!important}}
+/* non-document lookup: what the user types (one field, or the other), then where it is checked */
+.cvx-form{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch;padding:4px 0 0;text-align:left;width:min(100%,500px);justify-self:center}
+.cvx-form span{display:grid;align-content:start;gap:10px;padding:16px 18px 20px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.07),0 8px 18px -10px rgb(16 24 40/.2)}
+.cvx-form i{font-style:normal;font-size:12.5px;line-height:16px;color:var(--subtle)}
+.cvx-form u{display:block;height:8px;border-radius:4px;background:rgb(16 24 40/.14);text-decoration:none;width:72%;transform-origin:0 50%}
+.cvx-form u+u{width:46%}
+.cvx-form em{align-self:center;font-style:normal;font-size:12.5px;color:var(--faint)}
+/* the lookup, played with DS v4.1 components only (16 Dec): Input x2, StatusChip, KeyValue x2 (ds41-lookup.css holds their own rules).
+   This block only places them and brings them in; iv.js moves the components through their own states: the ID number field takes focus (the DS
+   label floats, the DS focus ring comes on), is typed and blurs; the chip arrives In progress (the DS pulse) and turns Approved; the compared
+   fields arrive one by one, each with a small "Match" chip. Reduced motion: the finished state. */
+.cvx-nd{display:grid;justify-items:center;gap:14px;width:min(100%,540px);justify-self:center;text-align:left;transition:opacity var(--d-in) var(--out),filter var(--d-in) var(--out)}
+.cvx-nd.out{opacity:0;filter:blur(4px)}
+.cvx-nd-in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;width:100%}
+.cvx-nd-in em{font-style:normal;font-size:12.5px;color:var(--faint)}
+.cvx-nd .dd-ctl-input{pointer-events:none;letter-spacing:.08em}
+.cvx-nd-st{margin:0;min-height:24px}
+.cvx-nd .dd-cx-st{transition:background-color var(--d-in) var(--out),color var(--d-in) var(--out)}.cvx-nd .dd-cx-st-m{transition:background-color var(--d-in) var(--out)}
+.cvx-nd-cmp,.cvx-nd-facts{width:100%}
+.cvx-nd .dd-cx-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;--kw:104px}
+.cvx-nd-facts{padding-top:10px;box-shadow:inset 0 1px 0 rgb(16 24 40/.08)}.cvx-nd .cvx-nd-facts .dd-cx-kv{grid-template-columns:minmax(0,1fr);--kw:160px}   /* the two facts keep one column: their values never wrap */
+.cvx-nd-cmp .dd-cx-kv-r:nth-last-child(-n+2)::after{display:none}
+.cvx-nd .dd-cx-kv-v{animation:none}
+/* arrivals: soft to sharp, on the page's curves */
+.cvx-nd-st,.cvx-nd-cmp .dd-cx-kv-r{transition:opacity var(--d-in) var(--out),translate var(--d-move) var(--pop),filter var(--d-in) var(--out)}
+.cvx-nd.play .cvx-nd-st:not(.on),.cvx-nd.play .cvx-nd-cmp .dd-cx-kv-r:not(.on){opacity:0;translate:0 6px;filter:blur(3px);transition:none}
+@media (max-width:560px){.cvx-nd-in{grid-template-columns:minmax(0,1fr);justify-items:center;gap:6px}.cvx-nd-in>.dd-fld{width:100%}
+  .cvx-nd .dd-cx-kv{grid-template-columns:minmax(0,1fr)}.cvx-nd .dd-cx-kv-r:nth-last-child(2)::after{display:block}.cvx-nd .cvx-nd-facts .dd-cx-kv{--kw:132px}}
+@media (prefers-reduced-motion:reduce){.cvx-nd,.cvx-nd *{transition:none!important}}
+.cvx-src{display:flex;align-items:center;gap:10px;margin:0;min-height:44px;padding:0 14px;border-radius:14px;background:#e7f7ec;color:#1b7a3a;font-size:14px;line-height:20px;font-weight:500;margin-bottom:6px}
+.cvx-src svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cvx-rows{list-style:none;margin:0;padding:0}
+.cvx-rows li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;font-size:14px;line-height:20px;box-shadow:inset 0 .5px 0 rgb(16 24 40/.1)}
+.cvx-rows span{color:var(--subtle)}.cvx-rows b{font-weight:500;color:var(--heading);text-align:right;text-wrap:balance}
+.ivx .iv-cov.cvx .cvx-card .iv-tb{display:table;width:100%;padding:0;border-radius:0;background:none;box-shadow:none;border-collapse:separate;border-spacing:0}
+.ivx .iv-cov.cvx .cvx-card .iv-tb caption{padding:0 0 12px;background:none;border-radius:0;text-align:left}
+.cvx-soon{margin:0;padding:12px 0 2px;text-wrap:balance;font-size:13px;line-height:18px;color:var(--faint)}
+.ivx .iv-cov.cvx>.cvx-tray>.co-note{padding:12px 14px 8px;margin:0;font-size:14px;line-height:20px;text-align:center}
+@media (hover:hover) and (pointer:fine){.cvx-ways button:not([aria-checked=true]):hover{background:rgb(255 255 255/.6)}}
+@media (max-width:939px){.cvx-ways button{margin-inline:0}}
+@media (max-width:480px){.cvx-form{grid-template-columns:minmax(0,1fr)}.cvx-form em{justify-self:center}.cvx-docs li{white-space:normal;text-align:left}.cvx-docs{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.cvx *{transition:none!important}}
+
+/* the flow section's phone (16 Dec): the hero's screens, chrome and motion. It has no card behind it, so its camera shows a still of the card the
+   hero has on show, lying on a plain desk; the same frame, hint, capture and Safari bar. */
+.ivf{--pop:cubic-bezier(.32,.72,0,1);--out:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.65,0,.35,1);--d-out:.2s;--d-in:.4s;--d-move:.6s;--d-go:1.1s;--d-arrive:1s}
+.ivf .ivh-feed{background:#e9ebee}
+.ivf-card{position:absolute;left:32px;top:222px;width:338px;height:213px;object-fit:cover;border-radius:11px;box-shadow:3px 6px 11px rgb(16 24 40/.26)}
+.ivf .ivh-scan{opacity:1}
+
+/* ── PRICING (16 Dec): a live sum. Left, the sheet: the four checks, any add-on you switch on, the total, the credit left. Right, the add-ons:
+   three are switches, three are lines. Sheet language and motion scale of the hero. ── */
+.prx{--pop:cubic-bezier(.32,.72,0,1);--out:cubic-bezier(.23,1,.32,1);--d-out:.2s;--d-in:.4s;--d-move:.6s}
+.prx-card{padding:22px 24px 10px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 1px 2px rgb(16 24 40/.04),0 26px 50px -28px rgb(16 24 40/.26)}
+.prx-card header{display:grid;gap:2px;padding-bottom:14px}
+.prx-card header b{font-size:17px;line-height:24px;font-weight:500;letter-spacing:-.01em;color:var(--heading)}
+.prx-card header span{font-size:13px;line-height:18px;color:var(--subtle)}
+.prx-rows{list-style:none;margin:0;padding:0}
+.prx-rows li:not(.prx-add),.prx-add>div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:40px;font-size:14px;line-height:20px;box-shadow:inset 0 .5px 0 rgb(16 24 40/.1)}
+.prx-rows span{color:var(--subtle)}.prx-rows b{font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+.prx-add{display:grid;grid-template-rows:0fr;opacity:0;filter:blur(5px);transition:grid-template-rows var(--d-in) var(--out),opacity var(--d-out) var(--out),filter var(--d-out) var(--out)}
+.prx-add>div{min-height:0;overflow:hidden}.prx-add>div>*{padding-block:10px}
+.prx-add.on{grid-template-rows:1fr;opacity:1;filter:blur(0);transition:grid-template-rows var(--d-move) var(--pop),opacity var(--d-in) var(--out) .08s,filter var(--d-in) var(--out) .08s}
+.prx-add span{color:var(--accent-text)}
+.prx-tot{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:0;padding:16px 0 10px;box-shadow:inset 0 .5px 0 rgb(16 24 40/.1);font-size:14px;line-height:20px;color:var(--subtle)}
+.prx-num{display:inline-flex;font-size:clamp(40px,4.4vw,56px);line-height:1;font-weight:500;letter-spacing:-.035em;color:var(--heading);font-variant-numeric:tabular-nums}
+.prx-num i{display:inline-block;font-style:normal}
+.prx-bal{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;min-height:44px;font-size:13px;line-height:18px;color:var(--subtle);box-shadow:inset 0 .5px 0 rgb(16 24 40/.1);font-variant-numeric:tabular-nums}
+.prx-bal>span:last-child{display:inline-flex;align-items:center;gap:6px}
+.prx-bal s{color:var(--faint)}.prx-bal b{font-weight:500;color:var(--heading)}
+.prx-bal svg{width:14px;height:14px;fill:none;stroke:var(--faint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.prx-facts{list-style:none;margin:16px 0 0;padding:0 6px;display:grid;gap:4px;font-size:14px;line-height:20px;color:var(--subtle)}
+.prx-facts b{font-weight:500;color:var(--heading)}
+/* the add-ons */
+.prx-adds{list-style:none;margin:14px 0 0;padding:0;display:grid}
+.prx-adds li>*{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 16px;width:100%;min-height:68px;padding:12px 0;border:0;background:none;font:inherit;text-align:left;box-shadow:inset 0 .5px 0 rgb(16 24 40/.12)}
+.prx-adds li:last-child>*{box-shadow:inset 0 .5px 0 rgb(16 24 40/.12),inset 0 -.5px 0 rgb(16 24 40/.12)}
+.prx-adds button{cursor:pointer;border-radius:0}
+.prx-adds button:focus-visible{outline:0;box-shadow:0 0 0 3px rgb(37 103 255/.35);border-radius:12px}
+.prx-t{display:grid;gap:2px;min-width:0}
+.prx-t b{font-size:16px;line-height:24px;font-weight:500;color:var(--heading)}
+.prx-t span{font-size:14px;line-height:20px;color:var(--subtle)}
+.prx-adds em{font-style:normal;font-size:16px;line-height:24px;font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums;white-space:nowrap}
+.prx-info em{grid-column:2 / 4;text-align:right;color:var(--subtle);font-weight:400}
+/* the switch: 40 × 24, the thumb slides on the sheet curve; on = Didit blue */
+.prx-sw{position:relative;width:40px;height:24px;border-radius:12px;background:rgb(118 118 128/.2);transition:background-color var(--d-in) var(--out)}
+.prx-sw::after{content:"";position:absolute;left:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(16 24 40/.2),0 2px 6px -1px rgb(16 24 40/.16);transition:translate var(--d-in) var(--pop),scale var(--d-out) var(--out)}
+.prx-adds button[aria-checked=true] .prx-sw{background:var(--accent)}
+.prx-adds button[aria-checked=true] .prx-sw::after{translate:16px 0}
+.prx-adds button:active .prx-sw::after{scale:.94}
+@media (hover:hover) and (pointer:fine){.prx-adds button:hover .prx-t b{color:var(--accent)}}
+@media (prefers-reduced-motion:reduce){.prx *{transition:none!important}}
+
+/* ── WAYS TO START (16 Dec, second layout): three tabs, one wide panel. Each way reads left to right: what it is, what you use. The tabs are the
+   result section's rail (.rsx-seg); the panes share one grid cell so the panel keeps the height of the tallest. ── */
+.stx{--pop:cubic-bezier(.32,.72,0,1);--out:cubic-bezier(.23,1,.32,1);--d-out:.2s;--d-in:.4s;--d-move:.6s;display:grid;gap:16px;margin-top:0}   /* 17 Dec: no extra top margin: the section's own gap is the gap (it was 88 px, "giant") */
+/* the tabs hug: each is as wide as its icon and words, the rail as wide as the three, and the thumb takes the picked tab's place and width
+   (iv.js measures it into --x and --w). Pill math: 40 tall, the 18 px icon 11 px from the round end, the words 16 px from the far end. */
+.stx-tabs.rsx-seg button{flex:none;gap:8px;padding:0 14px 0 9px}   /* the same 32 px item; the 18 px icon sits concentric in the round end (7 px round it) */
+.stx-tabs.rsx-seg button .iv-g{flex:none;width:18px;height:18px;color:var(--faint);transition:color var(--d-out) var(--out)}
+.stx-tabs.rsx-seg button[aria-checked=true] .iv-g{color:var(--accent)}
+.stx-card{display:grid;padding:6px;border-radius:30px;background:var(--surface-2,#fbfbfd);box-shadow:0 0 0 1px rgb(16 24 40/.05)}
+.stx-card>section{grid-area:1/1;min-width:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:6px;opacity:0;translate:0 8px;filter:blur(4px);pointer-events:none;
+  transition:opacity var(--d-out) var(--out),translate var(--d-out) var(--out),filter var(--d-out) var(--out)}
+.stx-card>section.is{opacity:1;translate:0;filter:blur(0);pointer-events:auto;transition:opacity var(--d-in) var(--out) .1s,translate var(--d-move) var(--pop) .1s,filter var(--d-in) var(--out) .1s}
+.stx-say{display:grid;align-content:start;gap:10px;padding:clamp(20px,2.4vw,32px)}
+.stx-say .iv-g{width:24px;height:24px;color:var(--accent)}
+.ivx .stx .stx-say h3{margin:6px 0 0;font-size:clamp(22px,2vw,28px);line-height:1.15;font-weight:500;letter-spacing:-.02em;color:var(--heading)}
+.stx-say p{margin:0;font-size:16px;line-height:24px;color:var(--subtle);text-wrap:pretty;max-width:44ch}
+.stx-say .cvx-rows,.stx-say .inx-apps{margin-top:12px}
+.stx-use{min-width:0;display:grid;align-content:start;border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 24px 48px -28px rgb(16 24 40/.18);overflow:hidden}
+.ivx .stx-use .iv-code{padding:0;border-radius:0;background:none;box-shadow:none;margin:0}
+.ivx .stx-use .iv-code-h,.ivx .stx-use .iv-code pre{border-radius:0;box-shadow:none}
+.ivx .stx-use .iv-code-f{padding:14px 20px 18px}
+.stx-own{padding:22px 24px 10px;display:grid;gap:10px}
+.stx-own>b{font-size:17px;line-height:24px;font-weight:500;letter-spacing:-.01em;color:var(--heading)}
+.inx-apps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.inx-apps li{display:grid;place-items:center;min-height:44px;padding:0 8px;border-radius:14px;background:var(--surface-2,#fbfbfd);box-shadow:inset 0 0 0 1px rgb(16 24 40/.08);font-size:14px;line-height:20px;font-weight:500;color:var(--heading);text-align:center}
+.inx-own{list-style:none;margin:0;padding:0}
+.inx-own li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;font-size:14px;line-height:20px;box-shadow:inset 0 .5px 0 rgb(16 24 40/.1)}
+.inx-own code{padding:.15em .45em;border-radius:6px;background:rgb(10 42 102/.05);color:var(--heading);font-size:13px;overflow-wrap:anywhere}
+.inx-own b{font-weight:500;color:var(--subtle);white-space:nowrap}
+@media (max-width:859px){.stx-card>section{grid-template-columns:minmax(0,1fr)}}
+/* narrow: the rail spans the width; the picked tab shows its words, the other two fold to their icon, so the thumb still hugs */
+@media (max-width:560px){.inx-apps{grid-template-columns:repeat(2,minmax(0,1fr))}.stx-tabs.rsx-seg{display:flex;justify-self:stretch}
+  .stx-tabs.rsx-seg button{flex:0 0 auto;padding:0 12px;font-size:14px}.stx-tabs.rsx-seg button[aria-checked=true]{flex:1 1 auto;min-width:0}
+  .stx-tabs.rsx-seg button:not([aria-checked=true]) span{display:none}.stx-tabs.rsx-seg button span{overflow:hidden;text-overflow:ellipsis}}
+@media (prefers-reduced-motion:reduce){.stx *{transition:none!important}}
+
+/* 17 Dec, the gap under a section's heading block is one value on this page (Francesc: "this gap is giant", pricing and the flow too).
+   Pricing had the same extra top margin as the ways-to-start switcher. In the flow the steps were centred on the phone's height, which
+   left a tall empty band under the lede: they now start level with the phone's top. */
+.ivx .prx,.ivx-price.prx{margin-top:0}
+@media (min-width:860px){.ivx .iv-flow-b{margin-top:0}.ivx .iv-flow-b .iv-phw{padding-top:0}.ivx .iv-flow-l{padding-top:8px}}   /* the flow: no second top margin, the phone and the first step start 40 px under the lede */
