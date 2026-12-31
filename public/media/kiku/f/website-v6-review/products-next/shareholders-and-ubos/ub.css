@@ -1,0 +1,111 @@
+/* UBO verification (products-next/shareholders-and-ubos). Loaded after the family's kyb.css and od.css (picker kx-, step objects op-).
+   Own: the hero (ub-), its ownership rows through three layers with the threshold, and four step pictures (up-). Opus-made 18 Dec. */
+.ub{display:grid;font-size:14px;line-height:20px;--t:.5}
+.ub .kh-card{opacity:0;translate:0 14px;scale:.98}
+.ub.s-card .kh-card{opacity:1;translate:none;scale:1}
+.kh-st>.ub-rv{opacity:0;scale:.94;filter:blur(3px)}
+.ub.s-yes .kh-st>:first-child{opacity:0;scale:.94;filter:blur(3px)}.ub.s-yes .kh-st>:nth-child(2){opacity:1;scale:1;filter:none}
+.ub.s-rev .kh-st>:first-child{opacity:0;scale:.94;filter:blur(3px)}.ub.s-rev .kh-st>.ub-rv{opacity:1;scale:1;filter:none}
+.ub.s-yes .kh-card .kb-head .kb-sd{background:var(--ok-dot)}.ub.s-rev .kh-card .kb-head .kb-sd{background:#ff9500}
+.ub.s-yes .kh-card::after{animation:kh-okay 1.6s var(--out) 1}
+/* the threshold: a real slider once the play rests */
+.ub-th{display:grid;grid-template-rows:0fr;margin:0 8px;opacity:0;transition:grid-template-rows .5s var(--out),opacity .4s var(--out)}
+.ub-th>*{min-height:0;overflow:hidden}
+.ub.s-th .ub-th{grid-template-rows:auto auto;opacity:1}
+.ub-th label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px;border-top:1px solid rgb(16 24 40/.07);color:var(--subtle)}
+.ub-th label b{font-size:13px;line-height:18px;font-weight:500;color:var(--heading)}
+.ub-th output{font-size:13px;line-height:18px;font-weight:500;color:var(--accent,#2567ff);font-variant-numeric:tabular-nums}
+.ub-th input{--p:calc((var(--t) * 50 - 5) / 45 * 100%);-webkit-appearance:none;appearance:none;display:block;width:100%;height:28px;margin:0;padding:0;background:none;cursor:pointer}
+.ub-th input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent,#2567ff) var(--p),#e3e5ea var(--p))}
+.ub-th input::-moz-range-track{height:4px;border-radius:2px;background:#e3e5ea}
+.ub-th input::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent,#2567ff)}
+.ub-th input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.1),0 2px 6px -1px rgb(16 24 40/.3);transition:scale .15s var(--out)}
+.ub-th input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgb(16 24 40/.1),0 2px 6px -1px rgb(16 24 40/.3)}
+.ub-th input:active::-webkit-slider-thumb{scale:.92}
+.ub-th input:focus-visible{outline:0}.ub-th input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 1px rgb(37 103 255/.4),0 0 10px .5px rgb(37 103 255/.45)}
+.ub-wrap:not(.done) .ub-th input{pointer-events:none}
+@media (pointer:coarse){.ub-th input{height:40px}}
+.ub-sum{border-top:0}
+.ub.s-th .ub-sum{border-top:0}
+/* the ownership rows: each layer hangs from the company above it */
+.ub-tree{--row:48px;list-style:none;margin:0;padding:2px 8px 6px;display:grid}
+.ub-tree>li{--ind:28px;--up:0;position:relative;display:flex;align-items:center;gap:10px;height:0;min-width:0;padding-left:calc((var(--lv,1) - 1) * var(--ind));opacity:0;translate:0 -6px;filter:blur(3px);pointer-events:none;
+  transition:height .5s var(--out),opacity .4s var(--out),translate .5s var(--out),filter .4s var(--out)}
+.ub-tree>li[data-lv="2"]{--lv:2}.ub-tree>li[data-lv="3"]{--lv:3}
+.ub-tree>li.in{height:var(--row);opacity:1;translate:none;filter:none;pointer-events:auto}
+.ub-tree>li:not([data-lv="1"])::before{content:"";position:absolute;left:calc((var(--lv) - 2) * var(--ind) + 15px);bottom:50%;width:calc(var(--ind) - 18px);height:calc(var(--row) * (1 + var(--up)) - 19px);
+  box-sizing:border-box;border:solid var(--line);border-width:0 0 1.5px 1.5px;border-bottom-left-radius:8px;pointer-events:none;clip-path:inset(0 0 100% 0);transition:clip-path .5s var(--io) .1s,border-color .3s ease}
+.ub-tree>li.in::before{clip-path:inset(0)}
+.ub-tree p{margin:0;display:grid;min-width:0;flex:1}
+.ub-tree b{font-size:14px;line-height:20px;font-weight:500;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ub-tree p span{font-size:12.5px;line-height:18px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ub-tree em{font-style:normal;color:#2c4dae;opacity:0;transition:opacity .35s var(--out)}
+.ub-tree .ubo em{opacity:1}
+/* a company runs its own KYB: its tick draws, then its owners appear */
+.ub-kyb{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;line-height:16px;font-weight:500;color:var(--faint,#8e8e93)}
+.ub-co.ok .kb-tk{background:var(--ok-soft)}.ub-co.ok .kb-tk svg{stroke-dashoffset:0}
+/* each person's effective share and its bar; the threshold tick stands at the same place in every bar */
+.ub-eff{flex:none;display:flex;align-items:center;gap:10px;margin-left:auto;opacity:0;transition:opacity .4s var(--out)}
+.ub.s-eff .ub-eff{opacity:1}
+.ub-eff b{width:34px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.ub-bar{position:relative;display:block;width:56px;height:6px;border-radius:3px;background:#eef0f4}
+.ub-bar>i{position:absolute;inset:0;border-radius:inherit;background:#b9c6e6;transform-origin:0 50%;scale:0 1;transition:scale .7s var(--out),background-color .35s var(--out)}
+.ub.s-eff .ub-bar>i,.op .ub-bar>i{scale:var(--v) 1}
+.ub-bar::after{content:"";position:absolute;z-index:1;left:calc(var(--t) * 100% - .75px);top:-5px;bottom:-5px;width:1.5px;border-radius:1px;background:var(--heading);opacity:0;transition:left .3s var(--pop),opacity .3s var(--out)}
+.ub.s-th .ub-bar::after{opacity:.75}
+.ub.s-th .ubo .ub-bar>i{background:var(--accent,#2567ff)}
+/* below the threshold: the person steps back */
+.ub-tree .low>.kb-av,.ub-tree .low>p,.ub-tree .low .ub-eff b{opacity:.5;transition:opacity .35s var(--out)}
+/* the owners' status on the tile's corner, as the console: hidden, pending, approved */
+.ub-tree .kb-sd{opacity:0;scale:.6;transition:opacity .3s var(--out),scale .3s var(--out),background-color .4s var(--out)}
+.ub.s-screen .ubo .kb-sd{opacity:1;scale:1;background:#ff9500}
+.ub.s-screen .ubo.ok .kb-sd{background:var(--ok-dot)}
+.ub .ubo.ok>.kb-av{animation:kb-pulse .9s var(--out) 1}
+.ub-tree>li::after{content:"";position:absolute;z-index:-1;inset:2px -8px;border-radius:12px;background:#f6f7f9;opacity:0;transition:opacity .2s ease}
+@media (hover:hover) and (pointer:fine){.ub-wrap.done .ub-tree>li:hover::after{opacity:1}.ub-wrap.done .ub-tree>li:hover::before{border-color:var(--accent)}}
+.ub-tree{isolation:isolate}
+.ub.s-still,.ub.s-still *,.ub.s-still *::before,.ub.s-still *::after{transition:none!important;animation:none!important}
+@container (max-width:420px){
+  .ub .kh-card{padding:6px;border-radius:20px}
+  .ub .kh-card .kb-head{gap:10px;padding:8px 6px}
+  .ub .kh-card .kb-no,.ub .kb-meta-n{display:none}
+  .ub-th{margin-inline:6px}.ub-tree{padding-inline:4px}
+  .ub-tree>li{--ind:22px;gap:8px}.ub-tree .kb-av{width:28px;height:28px;border-radius:9px;font-size:11px}
+  .ub-tree>li:not([data-lv="1"])::before{left:calc((var(--lv) - 2) * var(--ind) + 13px);width:calc(var(--ind) - 15px)}
+  .ub-tree b{font-size:13.5px}.ub-tree p span{font-size:12px}
+  .ub-bar{width:36px}.ub-eff{gap:8px}.ub-eff b{width:30px}
+  .ub-tree .ub-kyb{font-size:0;gap:0}
+}
+
+/* ═════ the step pictures ═════ */
+.up-pc{flex:none;width:32px;text-align:right;font-size:12.5px;font-weight:500;color:var(--heading);font-variant-numeric:tabular-nums}
+.op .ub-bar{flex:none;width:44px}
+.op .ub-bar>i{transition:scale .7s var(--out) calc(.5s + var(--i) * .3s)}
+.st-pic:not(.go) .op .ub-bar>i{scale:0 1;transition:none}
+.up-ghost{opacity:0}   /* a person held through a company is not in the first registry answer */
+.st-pic[data-pic="upull"] .up-ghost{display:none}
+.up-scr .op-li{--i:0}
+.up-scr .up-out b,.up-scr .up-out small,.up-scr .up-out .kb-av{opacity:.5}
+.up-below{flex:none;margin-left:auto;font-size:12px;color:var(--faint,#8e8e93)}
+.up-send{flex:none;display:grid;place-items:center;width:18px;height:18px;margin-left:auto;color:var(--accent,#2567ff);opacity:0;translate:-4px 0;transition:opacity .35s var(--out),translate .45s var(--out)}
+.up-send .i{width:16px;height:16px}
+.up-scr .up-in .kb-tk{margin-left:0}
+.st-pic.go .up-scr .up-in .kb-tk{background:var(--ok-soft);transition-delay:calc(.5s + var(--i) * .4s)}
+.st-pic.go .up-scr .up-in .kb-tk svg{stroke-dashoffset:0;transition-delay:calc(.6s + var(--i) * .4s)}
+.st-pic.go .up-scr .up-send{opacity:1;translate:none;transition-delay:calc(1.4s + var(--i) * .25s)}
+.st-pic:not(.go) .up-scr .kb-tk,.st-pic:not(.go) .up-scr .kb-tk svg,.st-pic:not(.go) .up-send{transition:none}
+.up-ch .up-l2{padding-left:26px;--d:1.05s;position:relative}
+.up-ch .up-l3{padding-left:52px;--d:1.95s;position:relative}
+.up-ch .up-l2,.up-ch .up-l3{border-top:0}
+.up-ch .up-l2::before,.up-ch .up-l3::before{content:"";position:absolute;bottom:50%;width:10px;height:30px;border:solid var(--line);border-width:0 0 1.5px 1.5px;border-bottom-left-radius:7px}
+.up-ch .up-l2::before{left:20px}.up-ch .up-l3::before{left:46px}
+.up-ch .up-l3 .kb-tk{margin-left:auto;background:var(--ok-soft)}.up-ch .up-l3 .kb-tk svg{stroke-dashoffset:0}
+.st-pic[data-pic^="u"]{--st-done:3400ms}
+@media (prefers-reduced-motion:reduce){.ub *,.ub *::before,.ub *::after{transition:none!important;animation:none!important}}
+.ub-tree em{display:none}.ub-tree .ubo em{display:inline}
+.ub .kh-st>:nth-child(2){opacity:0;scale:.94;filter:blur(3px)}
+.ub.s-yes .kh-st>:nth-child(2){opacity:1;scale:1;filter:none}
+.up-k .kb-tk{transition-delay:var(--k)}.up-k .kb-tk svg{transition-delay:calc(var(--k) + .1s)}
+.st-pic.go .up-k .kb-tk{background:var(--ok-soft)}.st-pic.go .up-k .kb-tk svg{stroke-dashoffset:0}
+.st-pic:not(.go) .up-k .kb-tk,.st-pic:not(.go) .up-k .kb-tk svg{transition:none}
+.up-ch .up-l3{--d:2.6s}
