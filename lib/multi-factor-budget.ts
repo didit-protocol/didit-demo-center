@@ -75,7 +75,7 @@ export async function overDailyBudget(
   // last one allowed: if it exists, the day is used up.
   const today = await callDidit<{ results?: unknown }>(
     "GET",
-    apiPath`/v3/sessions/?workflow_id=${MULTI_FACTOR_WORKFLOW_ID}&date_from=${now.toISOString().slice(0, 10)}&limit=1&offset=${limit - 1}`,
+    apiPath`/v3/sessions/?workflow_id=${MULTI_FACTOR_WORKFLOW_ID}&date_from=${now.toISOString().slice(0, 10)}&fields=ids&limit=1&offset=${limit - 1}`,
     undefined,
     env,
   );
