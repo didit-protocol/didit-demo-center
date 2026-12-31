@@ -33,7 +33,7 @@
     "@didit-protocol/auth": "0.3.3",
     "@didit-protocol/auth-nextjs": "0.3.3",
     "@didit-protocol/auth-react": "0.3.3",
-    "@didit-protocol/sdk-web": "0.8.0",
+    "@didit-protocol/sdk-web": "0.7.0",
     "@didit-protocol/signals": "0.3.0",
     "@radix-ui/react-popover": "^1.1.0",
     "@radix-ui/react-slot": "^1.1.1",
