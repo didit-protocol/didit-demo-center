@@ -103,7 +103,7 @@ async function createSession(answer) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        workflow_id: PRODUCTION_ESTIMATION,
+        workflow_id: staging.ACCS_ESTIMATION_WORKFLOW_ID,
         vendor_data: "accs-test",
         callback: "https://demos.staging.didit.me/verification/callback",
       }),
